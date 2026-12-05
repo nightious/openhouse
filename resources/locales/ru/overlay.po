@@ -221,12 +221,12 @@ msgid "Room map"
 msgstr "Карта комнаты"
 
 #: apps/openhouse-overlay/ui.cpp:321
-#: apps/openhouse-overlay/ui.cpp:1503
+#: apps/openhouse-overlay/ui.cpp:1504
 msgid "Settings"
 msgstr "Настройки"
 
 #: apps/openhouse-overlay/ui.cpp:322
-#: apps/openhouse-overlay/ui.cpp:1548
+#: apps/openhouse-overlay/ui.cpp:1549
 msgid "Debug"
 msgstr "Отладка"
 
@@ -326,12 +326,12 @@ msgid "Room: %s (%d / %d placed)"
 msgstr "Комната: %s (определено %d из %d)"
 
 #: apps/openhouse-overlay/ui.cpp:577
-#: apps/openhouse-overlay/ui.cpp:1459
+#: apps/openhouse-overlay/ui.cpp:1461
 msgid "Ready"
 msgstr "Готово"
 
 #: apps/openhouse-overlay/ui.cpp:577
-#: apps/openhouse-overlay/ui.cpp:1459
+#: apps/openhouse-overlay/ui.cpp:1461
 msgid "Learning"
 msgstr "Калибровка"
 
@@ -495,7 +495,7 @@ msgid "Power off %s"
 msgstr "Выключить %s"
 
 #: apps/openhouse-overlay/ui.cpp:789
-#: apps/openhouse-overlay/ui.cpp:1531
+#: apps/openhouse-overlay/ui.cpp:1532
 msgid "Enabled"
 msgstr "Включено"
 
@@ -991,165 +991,177 @@ msgstr "Прошивка %04X, нужно обновить"
 msgid "Valve and HTC dongles"
 msgstr "Донглы Valve и HTC"
 
-#: apps/openhouse-overlay/ui.cpp:1458
+#: apps/openhouse-overlay/ui.cpp:1460
 msgid "No base stations seen"
 msgstr "Базовые станции не видны"
 
-#: apps/openhouse-overlay/ui.cpp:1459
+#: apps/openhouse-overlay/ui.cpp:1461
 #, c-format
 msgid "%s: %d / %d base stations placed"
 msgstr "%s: определено %d из %d станций"
 
-#: apps/openhouse-overlay/ui.cpp:1469
-#: apps/openhouse-overlay/ui.cpp:1471
-#: apps/openhouse-overlay/ui.cpp:1483
-#: apps/openhouse-overlay/ui.cpp:1483
+#: apps/openhouse-overlay/ui.cpp:1470
+#: apps/openhouse-overlay/ui.cpp:1472
+#: apps/openhouse-overlay/ui.cpp:1484
+#: apps/openhouse-overlay/ui.cpp:1484
 msgid "Calibrate floor"
 msgstr "Откалибровать пол"
 
-#: apps/openhouse-overlay/ui.cpp:1475
+#: apps/openhouse-overlay/ui.cpp:1476
 msgid "Use SteamVR's Room Setup instead"
 msgstr "Используйте «Настройку комнаты» в SteamVR"
 
-#: apps/openhouse-overlay/ui.cpp:1476
+#: apps/openhouse-overlay/ui.cpp:1477
 msgid "The room isn't ready yet"
 msgstr "Комната ещё не откалибрована"
 
-#: apps/openhouse-overlay/ui.cpp:1486
+#: apps/openhouse-overlay/ui.cpp:1487
 msgid "Put your controllers on the floor"
 msgstr "Положите контроллеры на пол"
 
-#: apps/openhouse-overlay/ui.cpp:1519
+#: apps/openhouse-overlay/ui.cpp:1520
 #, c-format
 msgid "%.0f ms"
 msgstr "%.0f мс"
 
-#: apps/openhouse-overlay/ui.cpp:1523
+#: apps/openhouse-overlay/ui.cpp:1524
 msgid "Output"
 msgstr "Отслеживание"
 
-#: apps/openhouse-overlay/ui.cpp:1524
+#: apps/openhouse-overlay/ui.cpp:1525
 msgid "Position smoothing"
 msgstr "Сглаживание положения"
 
-#: apps/openhouse-overlay/ui.cpp:1524
 #: apps/openhouse-overlay/ui.cpp:1525
+#: apps/openhouse-overlay/ui.cpp:1526
 msgid "Higher is steadier, lower reacts faster"
 msgstr "Чем выше значение, тем плавнее движение. Чем ниже, тем быстрее отклик"
 
-#: apps/openhouse-overlay/ui.cpp:1525
+#: apps/openhouse-overlay/ui.cpp:1526
 msgid "Rotation smoothing"
 msgstr "Сглаживание поворота"
 
-#: apps/openhouse-overlay/ui.cpp:1526
+#: apps/openhouse-overlay/ui.cpp:1527
 msgid "Acceleration prediction"
 msgstr "Прогноз по ускорению"
 
-#: apps/openhouse-overlay/ui.cpp:1526
+#: apps/openhouse-overlay/ui.cpp:1527
 msgid "Less lag on fast moves"
 msgstr "Уменьшает задержку при быстрых движениях"
 
-#: apps/openhouse-overlay/ui.cpp:1528
+#: apps/openhouse-overlay/ui.cpp:1529
 msgid "Show repeaters in SteamVR"
 msgstr "Показывать ретрансляторы в SteamVR"
 
-#: apps/openhouse-overlay/ui.cpp:1528
-#: apps/openhouse-overlay/ui.cpp:1543
+#: apps/openhouse-overlay/ui.cpp:1529
+#: apps/openhouse-overlay/ui.cpp:1544
 msgid "Restart SteamVR after changing it"
 msgstr "После изменения перезапустите SteamVR"
 
-#: apps/openhouse-overlay/ui.cpp:1530
+#: apps/openhouse-overlay/ui.cpp:1531
 msgid "Mixed basestations (experimental)"
 msgstr "Станции 1.0 и 2.0 вместе (экспериментально)"
 
-#: apps/openhouse-overlay/ui.cpp:1534
+#: apps/openhouse-overlay/ui.cpp:1535
 msgid "Controllers use both kinds"
 msgstr "Контроллеры используют оба типа станций"
 
-#: apps/openhouse-overlay/ui.cpp:1535
+#: apps/openhouse-overlay/ui.cpp:1536
 msgid "Trackers use both kinds"
 msgstr "Трекеры используют оба типа станций"
 
-#: apps/openhouse-overlay/ui.cpp:1536
+#: apps/openhouse-overlay/ui.cpp:1537
 msgid "Headset times the 2.0 stations"
 msgstr "Шлем измеряет время прихода сигнала 2.0"
 
-#: apps/openhouse-overlay/ui.cpp:1536
+#: apps/openhouse-overlay/ui.cpp:1537
 msgid "Fewer blips"
 msgstr "Меньше кратковременных сбоев отслеживания"
 
-#: apps/openhouse-overlay/ui.cpp:1537
+#: apps/openhouse-overlay/ui.cpp:1538
 msgid "Rotor reference"
 msgstr "Поправка на биение ротора"
 
-#: apps/openhouse-overlay/ui.cpp:1537
+#: apps/openhouse-overlay/ui.cpp:1538
 msgid "The headset measures the 2.0 rotor wobble for the other devices"
 msgstr "Шлем измеряет биение ротора станций 2.0, чтобы уточнить отслеживание других устройств"
 
-#: apps/openhouse-overlay/ui.cpp:1538
+#: apps/openhouse-overlay/ui.cpp:1539
 msgid "1.0 as fallback only"
 msgstr "Станции 1.0 только как резерв"
 
-#: apps/openhouse-overlay/ui.cpp:1538
+#: apps/openhouse-overlay/ui.cpp:1539
 msgid "Use 1.0 light only when 2.0 doesn't see a device well"
 msgstr "Использовать сигнал 1.0, только если устройство плохо видит станции 2.0"
 
-#: apps/openhouse-overlay/ui.cpp:1541
+#: apps/openhouse-overlay/ui.cpp:1542
 msgid "Room"
 msgstr "Комната"
 
-#: apps/openhouse-overlay/ui.cpp:1543
+#: apps/openhouse-overlay/ui.cpp:1544
 msgid "Use SteamVR's rooms"
 msgstr "Использовать комнаты SteamVR"
 
-#: apps/openhouse-overlay/ui.cpp:1575
+#: apps/openhouse-overlay/ui.cpp:1576
 #, c-format
 msgid "Version: v%s"
 msgstr "Версия: v%s"
 
-#: apps/openhouse-overlay/ui.cpp:1577
+#: apps/openhouse-overlay/ui.cpp:1578
 #, c-format
 msgid "Driver: %s"
 msgstr "Драйвер: %s"
 
-#: apps/openhouse-overlay/ui.cpp:1578
+#: apps/openhouse-overlay/ui.cpp:1579
 msgid "Updates"
 msgstr "Обновления"
 
-#: apps/openhouse-overlay/ui.cpp:1579
+#: apps/openhouse-overlay/ui.cpp:1580
 msgid "Disabled (OPENHOUSE_NO_UPDATE_CHECK)"
 msgstr "Отключено (OPENHOUSE_NO_UPDATE_CHECK)"
 
-#: apps/openhouse-overlay/ui.cpp:1580
+#: apps/openhouse-overlay/ui.cpp:1581
 msgid "Checking..."
 msgstr "Проверка…"
 
-#: apps/openhouse-overlay/ui.cpp:1581
+#: apps/openhouse-overlay/ui.cpp:1582
 msgid "Couldn't check"
 msgstr "Не удалось проверить обновления"
 
-#: apps/openhouse-overlay/ui.cpp:1582
+#: apps/openhouse-overlay/ui.cpp:1583
 #, c-format
 msgid "Update available: %s"
 msgstr "Доступно обновление: %s"
 
-#: apps/openhouse-overlay/ui.cpp:1583
+#: apps/openhouse-overlay/ui.cpp:1584
 #, c-format
 msgid "Can't compare this build with %s"
 msgstr "Не удалось сравнить эту сборку с %s"
 
-#: apps/openhouse-overlay/ui.cpp:1587
+#: apps/openhouse-overlay/ui.cpp:1588
 msgid "Check"
 msgstr "Проверить"
 
-#: apps/openhouse-overlay/ui.cpp:1595
+#: apps/openhouse-overlay/ui.cpp:1596
 msgid "Open GitHub Releases"
 msgstr "Открыть релизы на GitHub"
 
-#: apps/openhouse-overlay/ui.cpp:1598
+#: apps/openhouse-overlay/ui.cpp:1599
 msgid "Quit"
 msgstr "Выйти"
 
-#: apps/openhouse-overlay/views.cpp:345
+#: apps/openhouse-overlay/views.cpp:409
+msgid "Top"
+msgstr ""
+
+#: apps/openhouse-overlay/views.cpp:411
+msgid "Side"
+msgstr ""
+
+#: apps/openhouse-overlay/views.cpp:414
 msgid "Drag: orbit   Right-drag: pan   Scroll: zoom   Double-click: fit   (1 m grid)"
 msgstr "ЛКМ: вращать   ПКМ: сдвигать   Колесо: масштаб   2 щелчка: показать всё   (сетка 1 м)"
+
+#: apps/openhouse-overlay/views.cpp:415
+msgid "Floor estimated: calibrate the floor for accurate coverage"
+msgstr ""

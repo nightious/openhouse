@@ -1445,7 +1445,9 @@ void Ui::Map() {
   const json st = Settings(s);
   const float bar = ImGui::GetFrameHeight() * 1.25f + ImGui::GetStyle().ItemSpacing.y;
   ImGui::BeginChild("map", ImVec2(0, -bar), ImGuiChildFlags_Borders);
-  viewer::DrawMap(s);
+  const json cal = st.value("calibration", json::object());
+  const bool available = client_.Connected() && cal.value("available", false);
+  viewer::DrawMap(s, cal.contains("floorY") ? std::optional(cal["floorY"].get<double>()) : std::nullopt, available);
   ImGui::EndChild();
 
   // Room learning: how many of the base stations seen are placed.
@@ -1464,7 +1466,6 @@ void Ui::Map() {
   ImGui::SameLine();
 
   const bool steamvr = st.value("steamvr", false);
-  const bool available = client_.Connected() && st.value("calibration", json::object()).value("available", false);
   ImGui::BeginDisabled(!available || floorAt_ > 0);
   if (BigButton(TR("Calibrate floor"), buttonWidth)) {
     floorAt_ = now_ + 7;

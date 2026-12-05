@@ -229,12 +229,12 @@ msgid "Room map"
 msgstr "방 지도"
 
 #: apps/openhouse-overlay/ui.cpp:321
-#: apps/openhouse-overlay/ui.cpp:1503
+#: apps/openhouse-overlay/ui.cpp:1504
 msgid "Settings"
 msgstr "설정"
 
 #: apps/openhouse-overlay/ui.cpp:322
-#: apps/openhouse-overlay/ui.cpp:1548
+#: apps/openhouse-overlay/ui.cpp:1549
 msgid "Debug"
 msgstr "디버그"
 
@@ -334,12 +334,12 @@ msgid "Room: %s (%d / %d placed)"
 msgstr "방: %s (%d / %d 배치됨)"
 
 #: apps/openhouse-overlay/ui.cpp:577
-#: apps/openhouse-overlay/ui.cpp:1459
+#: apps/openhouse-overlay/ui.cpp:1461
 msgid "Ready"
 msgstr "준비됨"
 
 #: apps/openhouse-overlay/ui.cpp:577
-#: apps/openhouse-overlay/ui.cpp:1459
+#: apps/openhouse-overlay/ui.cpp:1461
 msgid "Learning"
 msgstr "학습 중"
 
@@ -503,7 +503,7 @@ msgid "Power off %s"
 msgstr "%s 전원 끄기"
 
 #: apps/openhouse-overlay/ui.cpp:789
-#: apps/openhouse-overlay/ui.cpp:1531
+#: apps/openhouse-overlay/ui.cpp:1532
 msgid "Enabled"
 msgstr "활성화됨"
 
@@ -999,165 +999,177 @@ msgstr "펌웨어 %04X, 업데이트 필요"
 msgid "Valve and HTC dongles"
 msgstr "Valve 및 HTC 동글"
 
-#: apps/openhouse-overlay/ui.cpp:1458
+#: apps/openhouse-overlay/ui.cpp:1460
 msgid "No base stations seen"
 msgstr "감지된 베이스 스테이션 없음"
 
-#: apps/openhouse-overlay/ui.cpp:1459
+#: apps/openhouse-overlay/ui.cpp:1461
 #, c-format
 msgid "%s: %d / %d base stations placed"
 msgstr "%s: 베이스 스테이션 %d / %d대 배치됨"
 
-#: apps/openhouse-overlay/ui.cpp:1469
-#: apps/openhouse-overlay/ui.cpp:1471
-#: apps/openhouse-overlay/ui.cpp:1483
-#: apps/openhouse-overlay/ui.cpp:1483
+#: apps/openhouse-overlay/ui.cpp:1470
+#: apps/openhouse-overlay/ui.cpp:1472
+#: apps/openhouse-overlay/ui.cpp:1484
+#: apps/openhouse-overlay/ui.cpp:1484
 msgid "Calibrate floor"
 msgstr "바닥 보정"
 
-#: apps/openhouse-overlay/ui.cpp:1475
+#: apps/openhouse-overlay/ui.cpp:1476
 msgid "Use SteamVR's Room Setup instead"
 msgstr "대신 SteamVR의 방 설정을 사용하세요"
 
-#: apps/openhouse-overlay/ui.cpp:1476
+#: apps/openhouse-overlay/ui.cpp:1477
 msgid "The room isn't ready yet"
 msgstr "방이 아직 준비되지 않았습니다"
 
-#: apps/openhouse-overlay/ui.cpp:1486
+#: apps/openhouse-overlay/ui.cpp:1487
 msgid "Put your controllers on the floor"
 msgstr "컨트롤러를 바닥에 놓으세요"
 
-#: apps/openhouse-overlay/ui.cpp:1519
+#: apps/openhouse-overlay/ui.cpp:1520
 #, c-format
 msgid "%.0f ms"
 msgstr "%.0f ms"
 
-#: apps/openhouse-overlay/ui.cpp:1523
+#: apps/openhouse-overlay/ui.cpp:1524
 msgid "Output"
 msgstr "출력"
 
-#: apps/openhouse-overlay/ui.cpp:1524
+#: apps/openhouse-overlay/ui.cpp:1525
 msgid "Position smoothing"
 msgstr "위치 스무딩"
 
-#: apps/openhouse-overlay/ui.cpp:1524
 #: apps/openhouse-overlay/ui.cpp:1525
+#: apps/openhouse-overlay/ui.cpp:1526
 msgid "Higher is steadier, lower reacts faster"
 msgstr "높을수록 안정적이고, 낮을수록 반응이 빠릅니다"
 
-#: apps/openhouse-overlay/ui.cpp:1525
+#: apps/openhouse-overlay/ui.cpp:1526
 msgid "Rotation smoothing"
 msgstr "회전 스무딩"
 
-#: apps/openhouse-overlay/ui.cpp:1526
+#: apps/openhouse-overlay/ui.cpp:1527
 msgid "Acceleration prediction"
 msgstr "가속도 예측"
 
-#: apps/openhouse-overlay/ui.cpp:1526
+#: apps/openhouse-overlay/ui.cpp:1527
 msgid "Less lag on fast moves"
 msgstr "빠른 움직임에서 지연 감소"
 
-#: apps/openhouse-overlay/ui.cpp:1528
+#: apps/openhouse-overlay/ui.cpp:1529
 msgid "Show repeaters in SteamVR"
 msgstr "SteamVR에 리피터 표시"
 
-#: apps/openhouse-overlay/ui.cpp:1528
-#: apps/openhouse-overlay/ui.cpp:1543
+#: apps/openhouse-overlay/ui.cpp:1529
+#: apps/openhouse-overlay/ui.cpp:1544
 msgid "Restart SteamVR after changing it"
 msgstr "변경 후 SteamVR을 다시 시작하세요"
 
-#: apps/openhouse-overlay/ui.cpp:1530
+#: apps/openhouse-overlay/ui.cpp:1531
 msgid "Mixed basestations (experimental)"
 msgstr "베이스 스테이션 혼용 (실험적)"
 
-#: apps/openhouse-overlay/ui.cpp:1534
+#: apps/openhouse-overlay/ui.cpp:1535
 msgid "Controllers use both kinds"
 msgstr "컨트롤러에서 두 종류 모두 사용"
 
-#: apps/openhouse-overlay/ui.cpp:1535
+#: apps/openhouse-overlay/ui.cpp:1536
 msgid "Trackers use both kinds"
 msgstr "트래커에서 두 종류 모두 사용"
 
-#: apps/openhouse-overlay/ui.cpp:1536
+#: apps/openhouse-overlay/ui.cpp:1537
 msgid "Headset times the 2.0 stations"
 msgstr "헤드셋에서 2.0 스테이션의 타이밍 측정"
 
-#: apps/openhouse-overlay/ui.cpp:1536
+#: apps/openhouse-overlay/ui.cpp:1537
 msgid "Fewer blips"
 msgstr "튐 현상이 감소됩니다"
 
-#: apps/openhouse-overlay/ui.cpp:1537
+#: apps/openhouse-overlay/ui.cpp:1538
 msgid "Rotor reference"
 msgstr "로터 기준"
 
-#: apps/openhouse-overlay/ui.cpp:1537
+#: apps/openhouse-overlay/ui.cpp:1538
 msgid "The headset measures the 2.0 rotor wobble for the other devices"
 msgstr "헤드셋이 다른 기기를 위해 2.0 로터의 흔들림을 측정합니다"
 
-#: apps/openhouse-overlay/ui.cpp:1538
+#: apps/openhouse-overlay/ui.cpp:1539
 msgid "1.0 as fallback only"
 msgstr "예비용으로만 1.0 사용"
 
-#: apps/openhouse-overlay/ui.cpp:1538
+#: apps/openhouse-overlay/ui.cpp:1539
 msgid "Use 1.0 light only when 2.0 doesn't see a device well"
 msgstr "2.0이 기기를 잘 보지 못할 때만 1.0 광신호 사용"
 
-#: apps/openhouse-overlay/ui.cpp:1541
+#: apps/openhouse-overlay/ui.cpp:1542
 msgid "Room"
 msgstr "방"
 
-#: apps/openhouse-overlay/ui.cpp:1543
+#: apps/openhouse-overlay/ui.cpp:1544
 msgid "Use SteamVR's rooms"
 msgstr "SteamVR 방 사용"
 
-#: apps/openhouse-overlay/ui.cpp:1575
+#: apps/openhouse-overlay/ui.cpp:1576
 #, c-format
 msgid "Version: v%s"
 msgstr "버전: v%s"
 
-#: apps/openhouse-overlay/ui.cpp:1577
+#: apps/openhouse-overlay/ui.cpp:1578
 #, c-format
 msgid "Driver: %s"
 msgstr "드라이버: %s"
 
-#: apps/openhouse-overlay/ui.cpp:1578
+#: apps/openhouse-overlay/ui.cpp:1579
 msgid "Updates"
 msgstr "업데이트"
 
-#: apps/openhouse-overlay/ui.cpp:1579
+#: apps/openhouse-overlay/ui.cpp:1580
 msgid "Disabled (OPENHOUSE_NO_UPDATE_CHECK)"
 msgstr "비활성화됨 (OPENHOUSE_NO_UPDATE_CHECK)"
 
-#: apps/openhouse-overlay/ui.cpp:1580
+#: apps/openhouse-overlay/ui.cpp:1581
 msgid "Checking..."
 msgstr "확인 중..."
 
-#: apps/openhouse-overlay/ui.cpp:1581
+#: apps/openhouse-overlay/ui.cpp:1582
 msgid "Couldn't check"
 msgstr "확인할 수 없음"
 
-#: apps/openhouse-overlay/ui.cpp:1582
+#: apps/openhouse-overlay/ui.cpp:1583
 #, c-format
 msgid "Update available: %s"
 msgstr "업데이트 있음: %s"
 
-#: apps/openhouse-overlay/ui.cpp:1583
+#: apps/openhouse-overlay/ui.cpp:1584
 #, c-format
 msgid "Can't compare this build with %s"
 msgstr "이 빌드를 %s와(과) 비교할 수 없습니다"
 
-#: apps/openhouse-overlay/ui.cpp:1587
+#: apps/openhouse-overlay/ui.cpp:1588
 msgid "Check"
 msgstr "확인"
 
-#: apps/openhouse-overlay/ui.cpp:1595
+#: apps/openhouse-overlay/ui.cpp:1596
 msgid "Open GitHub Releases"
 msgstr "GitHub 릴리스 열기"
 
-#: apps/openhouse-overlay/ui.cpp:1598
+#: apps/openhouse-overlay/ui.cpp:1599
 msgid "Quit"
 msgstr "종료"
 
-#: apps/openhouse-overlay/views.cpp:345
+#: apps/openhouse-overlay/views.cpp:409
+msgid "Top"
+msgstr ""
+
+#: apps/openhouse-overlay/views.cpp:411
+msgid "Side"
+msgstr ""
+
+#: apps/openhouse-overlay/views.cpp:414
 msgid "Drag: orbit   Right-drag: pan   Scroll: zoom   Double-click: fit   (1 m grid)"
 msgstr "드래그: 회전   오른쪽 드래그: 이동   스크롤: 확대/축소   더블클릭: 맞춤   (1 m 격자)"
+
+#: apps/openhouse-overlay/views.cpp:415
+msgid "Floor estimated: calibrate the floor for accurate coverage"
+msgstr ""

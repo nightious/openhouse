@@ -2,6 +2,8 @@
 #pragma once
 #include "telemetry_client.hpp"
 
+#include <optional>
+
 namespace openhouse::viewer {
 
 enum class Detail { Basic, Advanced };
@@ -10,7 +12,7 @@ void DrawConnection(const TelemetryClient& client);
 void DrawRoom(const State& state);
 void DrawDevices(const State& state, Detail detail);
 void DrawBases(const State& state, Detail detail);
-void DrawMap(const State& state);
+void DrawMap(const State& state, std::optional<double> floor, bool canCalibrate);
 void DrawReceivers(const State& state);
 
 }  // namespace openhouse::viewer

@@ -2335,6 +2335,10 @@ class Provider : public IServerTrackedDeviceProvider {
       j["calibration"] = {{"available", !steamvrHostNow() && hostFrame_.Anchored() && !steamFrame_},
                           {"yaw", std::atan2(r(0, 2), r(0, 0)) * 57.29577951308232},
                           {"floor", -c.translation().y()}, {"x", c.translation().x()}, {"z", c.translation().z()}};
+      // The floor in the map's (telemetry) frame: only the floor actions set y. Both transforms are yaw-only.
+      // shortcut: no floor under a SteamVR host (Room Setup's floor isn't in our frame); add it from steam_rooms if asked.
+      if (j["calibration"]["available"].get<bool>() && c.translation().y() != 0)
+        j["calibration"]["floorY"] = -(c * hostFrame_.Pinned()).translation().y();
     }
     if (baseStations_) {
       const BaseSettings b = baseSettings_;

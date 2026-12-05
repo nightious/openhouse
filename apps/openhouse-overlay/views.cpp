@@ -2,9 +2,11 @@
 #include "views.hpp"
 
 #include <algorithm>
+#include <cassert>
 #include <cmath>
 #include <cstdio>
 #include <imgui.h>
+#include <optional>
 #include <string>
 
 namespace openhouse::viewer {
@@ -252,19 +254,44 @@ struct Camera {
   }
 };
 
+constexpr double kDeg = 0.017453292519943295;
+
+// Whether a base sees a point in its own frame (looks along -z, x horizontal, y the rotor axis):
+// Valve's 7 m reach and FOV, LH2 per sweep plane (lighthouse_model.hpp Lh2Angle, no calibration terms).
+bool BaseSees(bool lh2, const V3& p) {
+  const double x = p[0], y = p[1], z = p[2], r = std::hypot(x, z);
+  if (std::hypot(r, y) > 7) return false;
+  if (!lh2) return std::abs(std::atan2(x, -z)) <= 60 * kDeg && std::abs(std::atan2(y, -z)) <= 60 * kDeg;
+  if (std::abs(std::atan2(y, r)) > 55 * kDeg) return false;
+  for (const double tilt : {-30 * kDeg, 30 * kDeg}) {
+    const double sn = std::tan(tilt) * y / r;
+    if (std::abs(sn) > 1 || std::abs(std::atan2(-z, x) - std::asin(sn) - 90 * kDeg) > 75 * kDeg) return false;
+  }
+  return true;
+}
+[[maybe_unused]] const bool kBaseSeesChecked = [] {
+  for (const bool lh2 : {false, true}) {
+    assert(BaseSees(lh2, {0, 0, -2}));                                         // straight ahead
+    assert(!BaseSees(lh2, {0, 0, 2}));                                         // behind
+    assert(!BaseSees(lh2, {2 * std::sin(80 * kDeg), 0, -2 * std::cos(80 * kDeg)}));  // 80 deg to the side
+  }
+  return true;
+}();
+
 void Line3(ImDrawList* draw, const Camera& cam, const V3& a, const V3& b, ImU32 color, float width = 1) {
   ImVec2 pa, pb;
   if (cam.Project(a, &pa) && cam.Project(b, &pb)) draw->AddLine(pa, pb, color, width);
 }
 }  // namespace
 
-void DrawMap(const State& s) {
+void DrawMap(const State& s, std::optional<double> floor, bool canCalibrate) {
   static Camera cam;
   static bool framed = false;
   ImDrawList* draw = ImGui::GetWindowDrawList();
   cam.origin = ImGui::GetCursorScreenPos();
   ImVec2 size = ImGui::GetContentRegionAvail();
   cam.size = ImVec2(std::max(size.x, 120.f), std::max(size.y, 120.f));
+  ImGui::SetNextItemAllowOverlap();  // the view buttons drawn over it get the clicks
   ImGui::InvisibleButton("map", cam.size, ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonRight);
   const ImGuiIO& io = ImGui::GetIO();
   // Frame the room once there is something to frame (and on double-click).
@@ -280,7 +307,11 @@ void DrawMap(const State& s) {
     return true;
   };
   if (!framed) framed = frame();
-  if (ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) frame();
+  if (ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) {
+    cam.yaw = Camera{}.yaw;
+    cam.pitch = Camera{}.pitch;
+    frame();
+  }
   if (ImGui::IsItemActive() && ImGui::IsMouseDragging(ImGuiMouseButton_Left)) {
     cam.yaw -= io.MouseDelta.x * 0.008;
     cam.pitch = std::clamp(cam.pitch + io.MouseDelta.y * 0.008, -1.4, 1.5);
@@ -296,10 +327,10 @@ void DrawMap(const State& s) {
   const ImVec2 end(cam.origin.x + cam.size.x, cam.origin.y + cam.size.y);
   draw->AddRectFilled(cam.origin, end, IM_COL32(18, 21, 26, 255), 4);
   draw->PushClipRect(cam.origin, end, true);
-  // Floor grid at the lowest device/base height minus a little: the room's own floor
-  // isn't known here, so it is only a reference for direction and scale (1 m).
+  // Floor grid at the calibrated floor, else at the lowest device minus a little (a guess for scale, 1 m).
   double floorY = cam.target[1] - 1.5;
   for (const auto& d : s.devices) if (d.valid) floorY = std::min(floorY, d.p[1] - 0.2);
+  if (floor) floorY = *floor;
   const int half = 6;
   const double gx = std::round(cam.target[0]), gz = std::round(cam.target[2]);
   for (int k = -half; k <= half; ++k) {
@@ -307,14 +338,39 @@ void DrawMap(const State& s) {
     Line3(draw, cam, {gx + k, floorY, gz - half}, {gx + k, floorY, gz + half}, c);
     Line3(draw, cam, {gx - half, floorY, gz + k}, {gx + half, floorY, gz + k}, c);
   }
-  // Base stations: a small pyramid along the direction they sweep (-z of the base).
+  // Coverage: 0.25 m floor cells, coloured by how many placed bases see the cell's centre 1 m up.
+  double lo[2] = {1e9, 1e9}, hi[2] = {-1e9, -1e9};
+  for (const auto& b : s.bases)
+    if (b.placed) {
+      lo[0] = std::min(lo[0], b.p[0] - 1); hi[0] = std::max(hi[0], b.p[0] + 1);
+      lo[1] = std::min(lo[1], b.p[2] - 1); hi[1] = std::max(hi[1], b.p[2] + 1);
+    }
+  const double cell = 0.25;
+  for (double x = lo[0]; x < hi[0]; x += cell)
+    for (double z = lo[1]; z < hi[1]; z += cell) {
+      int seen = 0;
+      for (const auto& b : s.bases) {
+        if (!b.placed) continue;
+        const V3 d{x + cell / 2 - b.p[0], floorY + 1 - b.p[1], z + cell / 2 - b.p[2]};
+        seen += BaseSees(b.lh2, Rotate({b.q[0], -b.q[1], -b.q[2], -b.q[3]}, d));
+      }
+      if (!seen) continue;
+      ImVec2 c[4];
+      if (!cam.Project({x, floorY, z}, &c[0]) || !cam.Project({x + cell, floorY, z}, &c[1]) ||
+          !cam.Project({x + cell, floorY, z + cell}, &c[2]) || !cam.Project({x, floorY, z + cell}, &c[3]))
+        continue;
+      ImVec4 col = seen >= 2 ? kGood : kWarn;
+      col.w = 0.25f;
+      draw->AddQuadFilled(c[0], c[1], c[2], c[3], U32(col));
+    }
+  // Base stations: a short pyramid along the direction they sweep (-z of the base), as wide as their FOV.
   for (const auto& b : s.bases) {
     if (!b.placed) continue;
     const ImU32 col = U32(!b.seen ? kOff : (b.origin || b.learned) ? kGood : kWarn);
     const V3 tip = b.p;
-    const double l = 0.35, w = 0.18;
-    const V3 corners[4] = {Add(tip, Rotate(b.q, {-w, -w, -l})), Add(tip, Rotate(b.q, {w, -w, -l})),
-                           Add(tip, Rotate(b.q, {w, w, -l})), Add(tip, Rotate(b.q, {-w, w, -l}))};
+    const double l = 0.35, w = l * std::tan((b.lh2 ? 75 : 60) * kDeg), h = l * std::tan((b.lh2 ? 55 : 60) * kDeg);
+    const V3 corners[4] = {Add(tip, Rotate(b.q, {-w, -h, -l})), Add(tip, Rotate(b.q, {w, -h, -l})),
+                           Add(tip, Rotate(b.q, {w, h, -l})), Add(tip, Rotate(b.q, {-w, h, -l}))};
     for (int k = 0; k < 4; ++k) {
       Line3(draw, cam, tip, corners[k], col, 1.5f);
       Line3(draw, cam, corners[k], corners[(k + 1) % 4], col, 1.5f);
@@ -325,6 +381,14 @@ void DrawMap(const State& s) {
       const std::string label = b.channel.empty() ? Short(b.serial) : "ch " + b.channel;
       draw->AddText({p.x + 8, p.y - 16}, IM_COL32(220, 222, 226, 255), label.c_str());
     }
+  }
+  // Sightlines: device to each placed base lighting it, fainter with fewer sensors lit.
+  for (const auto& d : s.devices) {
+    if (!d.valid || !d.connected) continue;
+    for (const auto& c : d.coverage)
+      for (const auto& b : s.bases)
+        if (b.placed && b.serial == c.base)
+          Line3(draw, cam, d.p, b.p, IM_COL32(200, 210, 230, int(255 * std::clamp(c.sensors / 12.0, 0.0, 1.0))));
   }
   // Devices: a dot and their own axes (red x, green y, blue z), 10 cm.
   for (const auto& d : s.devices) {
@@ -341,8 +405,14 @@ void DrawMap(const State& s) {
     }
   }
   draw->PopClipRect();
-  draw->AddText({cam.origin.x + 8, cam.origin.y + 6}, IM_COL32(140, 146, 154, 255),
-                TR("Drag: orbit   Right-drag: pan   Scroll: zoom   Double-click: fit   (1 m grid)"));
+  ImGui::SetCursorScreenPos({cam.origin.x + 8, cam.origin.y + 6});
+  if (ImGui::SmallButton(TR("Top"))) { cam.yaw = 0; cam.pitch = 1.5; frame(); }
+  ImGui::SameLine();
+  if (ImGui::SmallButton(TR("Side"))) { cam.yaw = 0; cam.pitch = 0; frame(); }
+  ImGui::SameLine();
+  ImGui::TextColored(ImVec4(0.55f, 0.57f, 0.60f, 1), "%s",
+                     TR("Drag: orbit   Right-drag: pan   Scroll: zoom   Double-click: fit   (1 m grid)"));
+  if (!floor && canCalibrate) ImGui::TextColored(kWarn, "%s", TR("Floor estimated: calibrate the floor for accurate coverage"));
 }
 
 }  // namespace openhouse::viewer
