@@ -71,12 +71,6 @@ Dongle::~Dongle() {
   if (thread_.joinable()) thread_.join();
 }
 
-void Dongle::SetHub(const std::string& hub, int port) {
-  std::lock_guard lock(mutex_);
-  state_.hub = hub;
-  state_.hubPort = port;
-}
-
 DongleState Dongle::Snapshot() const {
   std::lock_guard lock(mutex_);
   return state_;
@@ -893,7 +887,9 @@ void Dongle::Run() {
     alive_ = false;
     return;
   }
-  { std::lock_guard lock(mutex_); state_.open = true; }
+  std::string hub;
+  const int port = lh::dfu::NekoVrHubPort(0x6767, 0x0727, serial_.substr(5) /* strip "OHDG-" */, &hub);
+  { std::lock_guard lock(mutex_); state_.open = true; state_.hub = hub; state_.hubPort = port; }
   while (!stop_ && alive_) {
     std::function<void()> action;
     {
@@ -1391,10 +1387,7 @@ void DongleManager::Scan() {
     std::vector<Found> found;
     // Zero USB I/O on Windows (SetupAPI + CfgMgr32 via ListHid); sysfs on Linux.
     for (const auto& d : lh::usb::ScanDoormanDongles()) {
-      if (d.paths[0].empty()) continue;
-      Found f{d.paths, d.serial, {}, 0};
-      f.port = lh::dfu::NekoVrHubPort(0x6767, 0x0727, d.serial.substr(5) /* strip "OHDG-" */, &f.hub);
-      found.push_back(std::move(f));
+      if (!d.paths[0].empty()) found.push_back({d.paths, d.serial});
     }
     {
       std::lock_guard lock(foundMutex_);
@@ -1426,12 +1419,8 @@ void DongleManager::Poll(double) {
           DropLater(std::move(x));
           x = std::make_shared<Dongle>(f.paths, f.serial);
         }
-        x->SetHub(f.hub, f.port);
       }
-    if (!have) {
-      dongles_.push_back(std::make_shared<Dongle>(f.paths, f.serial));
-      dongles_.back()->SetHub(f.hub, f.port);
-    }
+    if (!have) dongles_.push_back(std::make_shared<Dongle>(f.paths, f.serial));
   }
 }
 

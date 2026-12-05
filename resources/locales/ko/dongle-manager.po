@@ -13,68 +13,68 @@ msgstr ""
 "X-Language-Name: 한국어\n"
 "X-Generator: Poedit 3.10\n"
 
-#: apps/doorman-dongle-manager/dongle.cpp:108
+#: apps/doorman-dongle-manager/dongle.cpp:102
 msgid "Name saved on the dongle"
 msgstr "동글에 이름을 저장했습니다"
 
-#: apps/doorman-dongle-manager/dongle.cpp:108
+#: apps/doorman-dongle-manager/dongle.cpp:102
 msgid "the dongle didn't take the name"
 msgstr "동글이 이름을 받아들이지 않았습니다"
 
-#: apps/doorman-dongle-manager/dongle.cpp:832
+#: apps/doorman-dongle-manager/dongle.cpp:826
 msgid "the repeater didn't answer (update its firmware by cable once)"
 msgstr "리피터가 응답하지 않았습니다 (케이블로 펌웨어를 한 번 업데이트하세요)"
 
-#: apps/doorman-dongle-manager/dongle.cpp:859
+#: apps/doorman-dongle-manager/dongle.cpp:853
 msgid "the new firmware didn't check out; it keeps its firmware"
 msgstr "새 펌웨어 검증에 실패했습니다. 기존 펌웨어를 유지합니다"
 
-#: apps/doorman-dongle-manager/dongle.cpp:860
+#: apps/doorman-dongle-manager/dongle.cpp:854
 msgid "Done: the repeater restarts with the new firmware"
 msgstr "완료: 리피터가 새 펌웨어로 재시작합니다"
 
-#: apps/doorman-dongle-manager/dongle.cpp:930
-#: apps/doorman-dongle-manager/dongle.cpp:942
-#: apps/doorman-dongle-manager/dongle.cpp:950
-#: apps/doorman-dongle-manager/dongle.cpp:958
+#: apps/doorman-dongle-manager/dongle.cpp:926
+#: apps/doorman-dongle-manager/dongle.cpp:938
+#: apps/doorman-dongle-manager/dongle.cpp:946
+#: apps/doorman-dongle-manager/dongle.cpp:954
 msgid "the dongle didn't answer"
 msgstr "동글이 응답하지 않았습니다"
 
-#: apps/doorman-dongle-manager/dongle.cpp:942
+#: apps/doorman-dongle-manager/dongle.cpp:938
 msgid "Pairing stopped"
 msgstr "페어링 중지됨"
 
-#: apps/doorman-dongle-manager/dongle.cpp:950
+#: apps/doorman-dongle-manager/dongle.cpp:946
 msgid "Every slot unpaired"
 msgstr "모든 슬롯 페어링 해제됨"
 
-#: apps/doorman-dongle-manager/dongle.cpp:950
+#: apps/doorman-dongle-manager/dongle.cpp:946
 #, c-format
 msgid "Slot %d unpaired"
 msgstr "슬롯 %d 페어링 해제됨"
 
-#: apps/doorman-dongle-manager/dongle.cpp:958
+#: apps/doorman-dongle-manager/dongle.cpp:954
 #, c-format
 msgid "Power off sent to slot %d"
 msgstr "슬롯 %d에 전원 끄기를 보냈습니다"
 
-#: apps/doorman-dongle-manager/dongle.cpp:1234
+#: apps/doorman-dongle-manager/dongle.cpp:1230
 msgid "Dongle restarting"
 msgstr "동글 재시작 중"
 
-#: apps/doorman-dongle-manager/dongle.cpp:1241
+#: apps/doorman-dongle-manager/dongle.cpp:1237
 msgid "Dongle in update mode"
 msgstr "동글 업데이트 모드"
 
-#: apps/doorman-dongle-manager/dongle.cpp:1257
+#: apps/doorman-dongle-manager/dongle.cpp:1253
 msgid "writing failed"
 msgstr "쓰기 실패"
 
-#: apps/doorman-dongle-manager/dongle.cpp:1261
+#: apps/doorman-dongle-manager/dongle.cpp:1257
 msgid "Done: the dongle restarts with the new firmware"
 msgstr "완료: 동글이 새 펌웨어로 재시작합니다"
 
-#: apps/doorman-dongle-manager/dongle.cpp:1287
+#: apps/doorman-dongle-manager/dongle.cpp:1283
 msgid "the device didn't answer (is it on?)"
 msgstr "기기가 응답하지 않았습니다 (켜져 있나요?)"
 
@@ -151,19 +151,19 @@ msgid "Can't use this dongle: %s"
 msgstr "이 동글을 사용할 수 없습니다: %s"
 
 #: apps/doorman-dongle-manager/ui.cpp:441
-#: apps/doorman-dongle-manager/ui.cpp:2304
-#: apps/doorman-dongle-manager/ui.cpp:2495
-#: apps/doorman-dongle-manager/ui.cpp:2750
+#: apps/doorman-dongle-manager/ui.cpp:2301
+#: apps/doorman-dongle-manager/ui.cpp:2492
+#: apps/doorman-dongle-manager/ui.cpp:2747
 msgid "MAIN"
 msgstr "메인"
 
 #: apps/doorman-dongle-manager/ui.cpp:441
-#: apps/doorman-dongle-manager/ui.cpp:3390
+#: apps/doorman-dongle-manager/ui.cpp:3387
 msgid "REPEATER"
 msgstr "리피터"
 
 #: apps/doorman-dongle-manager/ui.cpp:441
-#: apps/doorman-dongle-manager/ui.cpp:2319
+#: apps/doorman-dongle-manager/ui.cpp:2316
 msgid "SPARE"
 msgstr "예비"
 
@@ -184,8 +184,8 @@ msgid "NO ANSWER"
 msgstr "응답 없음"
 
 #: apps/doorman-dongle-manager/ui.cpp:482
-#: apps/doorman-dongle-manager/ui.cpp:2561
-#: apps/doorman-dongle-manager/ui.cpp:2667
+#: apps/doorman-dongle-manager/ui.cpp:2558
+#: apps/doorman-dongle-manager/ui.cpp:2664
 msgid "OFF"
 msgstr "꺼짐"
 
@@ -194,30 +194,30 @@ msgid "Dongle manager"
 msgstr "동글 관리자"
 
 #: apps/doorman-dongle-manager/ui.cpp:542
-#: apps/doorman-dongle-manager/ui.cpp:707
-#: apps/doorman-dongle-manager/ui.cpp:870
+#: apps/doorman-dongle-manager/ui.cpp:704
+#: apps/doorman-dongle-manager/ui.cpp:867
 msgid "Slots"
 msgstr "슬롯"
 
 #: apps/doorman-dongle-manager/ui.cpp:543
-#: apps/doorman-dongle-manager/ui.cpp:904
+#: apps/doorman-dongle-manager/ui.cpp:901
 msgid "Radio"
 msgstr "무선"
 
 #: apps/doorman-dongle-manager/ui.cpp:543
-#: apps/doorman-dongle-manager/ui.cpp:1040
+#: apps/doorman-dongle-manager/ui.cpp:1037
 msgid "Channels"
 msgstr "채널"
 
 #: apps/doorman-dongle-manager/ui.cpp:544
-#: apps/doorman-dongle-manager/ui.cpp:749
-#: apps/doorman-dongle-manager/ui.cpp:3048
+#: apps/doorman-dongle-manager/ui.cpp:746
+#: apps/doorman-dongle-manager/ui.cpp:3045
 msgid "Timing"
 msgstr "타이밍"
 
 #: apps/doorman-dongle-manager/ui.cpp:545
-#: apps/doorman-dongle-manager/ui.cpp:3416
-#: apps/doorman-dongle-manager/ui.cpp:3429
+#: apps/doorman-dongle-manager/ui.cpp:3413
+#: apps/doorman-dongle-manager/ui.cpp:3426
 msgid "Firmware"
 msgstr "펌웨어"
 
@@ -238,7 +238,7 @@ msgid "Driver not running"
 msgstr "드라이버 실행 중 아님"
 
 #: apps/doorman-dongle-manager/ui.cpp:584
-#: apps/doorman-dongle-manager/ui.cpp:3603
+#: apps/doorman-dongle-manager/ui.cpp:3600
 #, c-format
 msgid "openhouse %s"
 msgstr "openhouse %s"
@@ -269,1471 +269,1471 @@ msgstr "첫 번째 빈 슬롯에 페어링 중"
 msgid "%d s left"
 msgstr "%d초 남음"
 
-#: apps/doorman-dongle-manager/ui.cpp:623
-msgid "Only trackers and controllers with Doorman radio firmware can pair. Flash yours in the openhouse installer: Trackers & Controllers."
-msgstr "Doorman 무선 펌웨어가 설치된 트래커와 컨트롤러만 페어링할 수 있습니다. openhouse 설치 프로그램의 트래커 및 컨트롤러에서 펌웨어를 설치하세요."
-
-#: apps/doorman-dongle-manager/ui.cpp:636
-#: apps/doorman-dongle-manager/ui.cpp:636
+#: apps/doorman-dongle-manager/ui.cpp:632
+#: apps/doorman-dongle-manager/ui.cpp:632
 msgid "Stop pairing"
 msgstr "페어링 중지"
 
-#: apps/doorman-dongle-manager/ui.cpp:649
+#: apps/doorman-dongle-manager/ui.cpp:636
+msgid "Only trackers and controllers with Doorman radio firmware can pair. Flash yours in the openhouse installer: Trackers & Controllers."
+msgstr "Doorman 무선 펌웨어가 설치된 트래커와 컨트롤러만 페어링할 수 있습니다. openhouse 설치 프로그램의 트래커 및 컨트롤러에서 펌웨어를 설치하세요."
+
+#: apps/doorman-dongle-manager/ui.cpp:646
 msgid "Pair a device"
 msgstr "기기 페어링"
 
-#: apps/doorman-dongle-manager/ui.cpp:649
-#: apps/doorman-dongle-manager/ui.cpp:795
-#: apps/doorman-dongle-manager/ui.cpp:862
+#: apps/doorman-dongle-manager/ui.cpp:646
+#: apps/doorman-dongle-manager/ui.cpp:792
+#: apps/doorman-dongle-manager/ui.cpp:859
 msgid "Pairing"
 msgstr "페어링 중"
 
-#: apps/doorman-dongle-manager/ui.cpp:652
+#: apps/doorman-dongle-manager/ui.cpp:649
 msgid "All slots paired"
 msgstr "모든 슬롯이 페어링됨"
 
-#: apps/doorman-dongle-manager/ui.cpp:675
+#: apps/doorman-dongle-manager/ui.cpp:672
 msgid "Devices connected"
 msgstr "연결된 기기"
 
-#: apps/doorman-dongle-manager/ui.cpp:678
+#: apps/doorman-dongle-manager/ui.cpp:675
 msgid "Slots paired"
 msgstr "페어링된 슬롯"
 
-#: apps/doorman-dongle-manager/ui.cpp:680
-#: apps/doorman-dongle-manager/ui.cpp:738
-#: apps/doorman-dongle-manager/ui.cpp:931
-#: apps/doorman-dongle-manager/ui.cpp:933
+#: apps/doorman-dongle-manager/ui.cpp:677
+#: apps/doorman-dongle-manager/ui.cpp:735
+#: apps/doorman-dongle-manager/ui.cpp:928
+#: apps/doorman-dongle-manager/ui.cpp:930
 #, c-format
 msgid "%.1f kB/s"
 msgstr "%.1f kB/s"
 
-#: apps/doorman-dongle-manager/ui.cpp:681
+#: apps/doorman-dongle-manager/ui.cpp:678
 msgid "data from devices"
 msgstr "기기에서 온 데이터"
 
-#: apps/doorman-dongle-manager/ui.cpp:684
+#: apps/doorman-dongle-manager/ui.cpp:681
 msgid "radio loss (resent)"
 msgstr "무선 손실 (재전송)"
 
-#: apps/doorman-dongle-manager/ui.cpp:689
+#: apps/doorman-dongle-manager/ui.cpp:686
 #, c-format
 msgid "Answers %d B"
 msgstr "응답 %d B"
 
-#: apps/doorman-dongle-manager/ui.cpp:690
+#: apps/doorman-dongle-manager/ui.cpp:687
 #, c-format
 msgid " (large, normally %d)"
 msgstr " (큼, 평소 %d)"
 
-#: apps/doorman-dongle-manager/ui.cpp:691
+#: apps/doorman-dongle-manager/ui.cpp:688
 #, c-format
 msgid "  |  cycle %.1f ms"
 msgstr "  |  사이클 %.1f ms"
 
-#: apps/doorman-dongle-manager/ui.cpp:692
+#: apps/doorman-dongle-manager/ui.cpp:689
 #, c-format
 msgid "  |  saturation %d %%"
 msgstr "  |  포화도 %d %%"
 
-#: apps/doorman-dongle-manager/ui.cpp:703
+#: apps/doorman-dongle-manager/ui.cpp:700
 msgid "Link full: move some devices to a second dongle"
 msgstr "링크 포화: 일부 기기를 두 번째 동글로 옮기세요"
 
-#: apps/doorman-dongle-manager/ui.cpp:714
-#: apps/doorman-dongle-manager/ui.cpp:911
+#: apps/doorman-dongle-manager/ui.cpp:711
+#: apps/doorman-dongle-manager/ui.cpp:908
 msgid "Data"
 msgstr "데이터"
 
-#: apps/doorman-dongle-manager/ui.cpp:731
-#: apps/doorman-dongle-manager/ui.cpp:937
-#: apps/doorman-dongle-manager/ui.cpp:1858
-#: apps/doorman-dongle-manager/ui.cpp:3330
+#: apps/doorman-dongle-manager/ui.cpp:728
+#: apps/doorman-dongle-manager/ui.cpp:934
+#: apps/doorman-dongle-manager/ui.cpp:1855
+#: apps/doorman-dongle-manager/ui.cpp:3327
 #, c-format
 msgid "%d dBm"
 msgstr "%d dBm"
 
-#: apps/doorman-dongle-manager/ui.cpp:745
+#: apps/doorman-dongle-manager/ui.cpp:742
 #, c-format
 msgid "Radio on %d of %d channels, now at %d MHz  |  firmware %d  |  up %s"
 msgstr "%d/%d 채널에서 무선 동작 중, 현재 %d MHz  |  펌웨어 %d  |  가동 %s"
 
-#: apps/doorman-dongle-manager/ui.cpp:748
+#: apps/doorman-dongle-manager/ui.cpp:745
 #, c-format
 msgid "Timing mode %d"
 msgstr "타이밍 모드 %d"
 
-#: apps/doorman-dongle-manager/ui.cpp:773
+#: apps/doorman-dongle-manager/ui.cpp:770
 #, c-format
 msgid "radio id %s%s"
 msgstr "무선 ID %s%s"
 
-#: apps/doorman-dongle-manager/ui.cpp:795
+#: apps/doorman-dongle-manager/ui.cpp:792
 msgid "Pair to this slot"
 msgstr "이 슬롯에 페어링"
 
-#: apps/doorman-dongle-manager/ui.cpp:808
+#: apps/doorman-dongle-manager/ui.cpp:805
 msgid "remembered"
 msgstr "기억됨"
 
-#: apps/doorman-dongle-manager/ui.cpp:809
+#: apps/doorman-dongle-manager/ui.cpp:806
 msgid "from driver"
 msgstr "드라이버에서"
 
-#: apps/doorman-dongle-manager/ui.cpp:810
+#: apps/doorman-dongle-manager/ui.cpp:807
 msgid "from firmware"
 msgstr "펌웨어에서"
 
-#: apps/doorman-dongle-manager/ui.cpp:811
+#: apps/doorman-dongle-manager/ui.cpp:808
 msgid "from config"
 msgstr "설정에서"
 
-#: apps/doorman-dongle-manager/ui.cpp:818
+#: apps/doorman-dongle-manager/ui.cpp:815
 #, c-format
 msgid "%d dBm %s"
 msgstr "%d dBm %s"
 
-#: apps/doorman-dongle-manager/ui.cpp:822
+#: apps/doorman-dongle-manager/ui.cpp:819
 #, c-format
 msgid "%.1f %% loss"
 msgstr "손실 %.1f %%"
 
-#: apps/doorman-dongle-manager/ui.cpp:823
+#: apps/doorman-dongle-manager/ui.cpp:820
 #, c-format
 msgid "%.1f kB/s   IMU %.0f Hz   light %.0f/s"
 msgstr "%.1f kB/s   IMU %.0f Hz   광신호 %.0f/s"
 
-#: apps/doorman-dongle-manager/ui.cpp:825
+#: apps/doorman-dongle-manager/ui.cpp:822
 msgid "Turned off or out of range"
 msgstr "꺼져 있거나 범위를 벗어남"
 
-#: apps/doorman-dongle-manager/ui.cpp:832
-#: apps/doorman-dongle-manager/ui.cpp:890
+#: apps/doorman-dongle-manager/ui.cpp:829
+#: apps/doorman-dongle-manager/ui.cpp:887
 msgid "Replace"
 msgstr "교체"
 
-#: apps/doorman-dongle-manager/ui.cpp:832
-#: apps/doorman-dongle-manager/ui.cpp:862
+#: apps/doorman-dongle-manager/ui.cpp:829
+#: apps/doorman-dongle-manager/ui.cpp:859
 msgid "Replace?"
 msgstr "교체할까요?"
 
-#: apps/doorman-dongle-manager/ui.cpp:835
-#: apps/doorman-dongle-manager/ui.cpp:864
-#: apps/doorman-dongle-manager/ui.cpp:891
+#: apps/doorman-dongle-manager/ui.cpp:832
+#: apps/doorman-dongle-manager/ui.cpp:861
+#: apps/doorman-dongle-manager/ui.cpp:888
 msgid "Unpair"
 msgstr "페어링 해제"
 
-#: apps/doorman-dongle-manager/ui.cpp:835
-#: apps/doorman-dongle-manager/ui.cpp:864
+#: apps/doorman-dongle-manager/ui.cpp:832
+#: apps/doorman-dongle-manager/ui.cpp:861
 msgid "Unpair?"
 msgstr "페어링을 해제할까요?"
 
-#: apps/doorman-dongle-manager/ui.cpp:838
-#: apps/doorman-dongle-manager/ui.cpp:892
+#: apps/doorman-dongle-manager/ui.cpp:835
+#: apps/doorman-dongle-manager/ui.cpp:889
 msgid "More..."
 msgstr "더 보기..."
 
-#: apps/doorman-dongle-manager/ui.cpp:845
-#: apps/doorman-dongle-manager/ui.cpp:845
+#: apps/doorman-dongle-manager/ui.cpp:842
+#: apps/doorman-dongle-manager/ui.cpp:842
 msgid "Turn off"
 msgstr "끄기"
 
-#: apps/doorman-dongle-manager/ui.cpp:846
+#: apps/doorman-dongle-manager/ui.cpp:843
 msgid "Identify (read its name)"
 msgstr "식별 (이름 읽기)"
 
-#: apps/doorman-dongle-manager/ui.cpp:846
+#: apps/doorman-dongle-manager/ui.cpp:843
 msgid "Identify"
 msgstr "식별"
 
-#: apps/doorman-dongle-manager/ui.cpp:854
+#: apps/doorman-dongle-manager/ui.cpp:851
 msgid "Rename"
 msgstr "이름 바꾸기"
 
-#: apps/doorman-dongle-manager/ui.cpp:858
+#: apps/doorman-dongle-manager/ui.cpp:855
 msgid "Enter to save"
 msgstr "Enter 키로 저장"
 
-#: apps/doorman-dongle-manager/ui.cpp:861
+#: apps/doorman-dongle-manager/ui.cpp:858
 #, c-format
 msgid "Pair a new device into slot %d? %s will be forgotten."
 msgstr "슬롯 %d에 새 기기를 페어링할까요? %s의 페어링 정보가 삭제됩니다."
 
-#: apps/doorman-dongle-manager/ui.cpp:863
+#: apps/doorman-dongle-manager/ui.cpp:860
 #, c-format
 msgid "Unpair %s from slot %d? It can't connect until it's paired again."
 msgstr "%s을(를) 슬롯 %d에서 페어링 해제할까요? 다시 페어링할 때까지 연결할 수 없습니다."
 
-#: apps/doorman-dongle-manager/ui.cpp:873
-#: apps/doorman-dongle-manager/ui.cpp:885
+#: apps/doorman-dongle-manager/ui.cpp:870
+#: apps/doorman-dongle-manager/ui.cpp:882
 msgid "Unpair all"
 msgstr "모두 페어링 해제"
 
+#: apps/doorman-dongle-manager/ui.cpp:878
 #: apps/doorman-dongle-manager/ui.cpp:881
-#: apps/doorman-dongle-manager/ui.cpp:884
 msgid "Unpair all?"
 msgstr "모두 페어링 해제할까요?"
 
-#: apps/doorman-dongle-manager/ui.cpp:884
+#: apps/doorman-dongle-manager/ui.cpp:881
 msgid "Every device will need to be paired again"
 msgstr "모든 기기를 다시 페어링해야 합니다"
 
-#: apps/doorman-dongle-manager/ui.cpp:911
+#: apps/doorman-dongle-manager/ui.cpp:908
 msgid "Polls/s"
 msgstr "폴링/s"
 
-#: apps/doorman-dongle-manager/ui.cpp:911
+#: apps/doorman-dongle-manager/ui.cpp:908
 msgid "Resent/s"
 msgstr "재전송/s"
 
-#: apps/doorman-dongle-manager/ui.cpp:911
+#: apps/doorman-dongle-manager/ui.cpp:908
 msgid "Frames/s"
 msgstr "프레임/s"
 
-#: apps/doorman-dongle-manager/ui.cpp:911
+#: apps/doorman-dongle-manager/ui.cpp:908
 msgid "On air"
 msgstr "송출 중"
 
-#: apps/doorman-dongle-manager/ui.cpp:913
+#: apps/doorman-dongle-manager/ui.cpp:910
 msgid "Signal d / t"
 msgstr "신호 d / t"
 
-#: apps/doorman-dongle-manager/ui.cpp:945
+#: apps/doorman-dongle-manager/ui.cpp:942
 #, c-format
 msgid "Slot %d: %s"
 msgstr "슬롯 %d: %s"
 
-#: apps/doorman-dongle-manager/ui.cpp:951
+#: apps/doorman-dongle-manager/ui.cpp:948
 #, c-format
 msgid "loss %.1f %%"
 msgstr "손실 %.1f %%"
 
-#: apps/doorman-dongle-manager/ui.cpp:954
+#: apps/doorman-dongle-manager/ui.cpp:951
 #, c-format
 msgid "signal %d dBm"
 msgstr "신호 %d dBm"
 
-#: apps/doorman-dongle-manager/ui.cpp:961
+#: apps/doorman-dongle-manager/ui.cpp:958
 msgid "last two minutes"
 msgstr "최근 2분"
 
-#: apps/doorman-dongle-manager/ui.cpp:972
+#: apps/doorman-dongle-manager/ui.cpp:969
 #, c-format
 msgid "%.0f Hz"
 msgstr "%.0f Hz"
 
-#: apps/doorman-dongle-manager/ui.cpp:973
+#: apps/doorman-dongle-manager/ui.cpp:970
 msgid "IMU"
 msgstr "IMU"
 
-#: apps/doorman-dongle-manager/ui.cpp:973
+#: apps/doorman-dongle-manager/ui.cpp:970
 msgid "Light frames"
 msgstr "광신호 프레임"
 
-#: apps/doorman-dongle-manager/ui.cpp:975
+#: apps/doorman-dongle-manager/ui.cpp:972
 msgid "Corrupted answers"
 msgstr "손상된 응답"
 
-#: apps/doorman-dongle-manager/ui.cpp:975
+#: apps/doorman-dongle-manager/ui.cpp:972
 msgid "No answer"
 msgstr "응답 없음"
 
-#: apps/doorman-dongle-manager/ui.cpp:977
+#: apps/doorman-dongle-manager/ui.cpp:974
 msgid "Polls the device missed"
 msgstr "기기가 놓친 폴링"
 
-#: apps/doorman-dongle-manager/ui.cpp:977
+#: apps/doorman-dongle-manager/ui.cpp:974
 msgid "Corrupted polls (device)"
 msgstr "손상된 폴링 (기기)"
 
-#: apps/doorman-dongle-manager/ui.cpp:979
+#: apps/doorman-dongle-manager/ui.cpp:976
 #, c-format
 msgid "%d .. %d dBm"
 msgstr "%d .. %d dBm"
 
-#: apps/doorman-dongle-manager/ui.cpp:980
+#: apps/doorman-dongle-manager/ui.cpp:977
 msgid "Dropped on the dongle"
 msgstr "동글에서 버려짐"
 
-#: apps/doorman-dongle-manager/ui.cpp:980
+#: apps/doorman-dongle-manager/ui.cpp:977
 msgid "Signal range"
 msgstr "신호 범위"
 
-#: apps/doorman-dongle-manager/ui.cpp:983
+#: apps/doorman-dongle-manager/ui.cpp:980
 msgid "Saturation"
 msgstr "포화도"
 
-#: apps/doorman-dongle-manager/ui.cpp:986
+#: apps/doorman-dongle-manager/ui.cpp:983
 msgid "Dropped on the device"
 msgstr "기기에서 버려짐"
 
-#: apps/doorman-dongle-manager/ui.cpp:986
+#: apps/doorman-dongle-manager/ui.cpp:983
 msgid "Replies dropped"
 msgstr "버려진 응답"
 
-#: apps/doorman-dongle-manager/ui.cpp:988
+#: apps/doorman-dongle-manager/ui.cpp:985
 #, c-format
 msgid "%.0f %% smaller"
 msgstr "%.0f %% 축소"
 
-#: apps/doorman-dongle-manager/ui.cpp:990
+#: apps/doorman-dongle-manager/ui.cpp:987
 msgid "Compression"
 msgstr "압축"
 
-#: apps/doorman-dongle-manager/ui.cpp:990
+#: apps/doorman-dongle-manager/ui.cpp:987
 msgid "Frames since start"
 msgstr "시작 이후 프레임"
 
-#: apps/doorman-dongle-manager/ui.cpp:1008
+#: apps/doorman-dongle-manager/ui.cpp:1005
 #, c-format
 msgid "Couldn't save settings.json: %s"
 msgstr "settings.json을 저장할 수 없습니다: %s"
 
-#: apps/doorman-dongle-manager/ui.cpp:1066
+#: apps/doorman-dongle-manager/ui.cpp:1063
 msgid "Clean"
 msgstr "깨끗함"
 
-#: apps/doorman-dongle-manager/ui.cpp:1066
+#: apps/doorman-dongle-manager/ui.cpp:1063
 msgid "Fair"
 msgstr "보통"
 
-#: apps/doorman-dongle-manager/ui.cpp:1067
+#: apps/doorman-dongle-manager/ui.cpp:1064
 msgid "Busy"
 msgstr "혼잡"
 
-#: apps/doorman-dongle-manager/ui.cpp:1067
+#: apps/doorman-dongle-manager/ui.cpp:1064
 msgid "Crowded"
 msgstr "매우 혼잡"
 
-#: apps/doorman-dongle-manager/ui.cpp:1072
+#: apps/doorman-dongle-manager/ui.cpp:1069
 #, c-format
 msgid "At least %d channels must stay allowed"
 msgstr "최소 %d개 채널은 허용 상태로 남아야 합니다"
 
-#: apps/doorman-dongle-manager/ui.cpp:1085
+#: apps/doorman-dongle-manager/ui.cpp:1082
 #, c-format
 msgid "Click a channel to block or allow it (min %d)"
 msgstr "채널을 클릭해 차단하거나 허용하세요 (최소 %d개)"
 
-#: apps/doorman-dongle-manager/ui.cpp:1092
+#: apps/doorman-dongle-manager/ui.cpp:1089
 msgid "Mode:"
 msgstr "모드:"
 
-#: apps/doorman-dongle-manager/ui.cpp:1100
+#: apps/doorman-dongle-manager/ui.cpp:1097
 msgid "Using global channel policy"
 msgstr "전역 채널 정책 사용 중"
 
-#: apps/doorman-dongle-manager/ui.cpp:1103
+#: apps/doorman-dongle-manager/ui.cpp:1100
 msgid "Manual blacklist enabled for this dongle"
 msgstr "이 동글에 수동 블랙리스트 사용 중"
 
-#: apps/doorman-dongle-manager/ui.cpp:1106
+#: apps/doorman-dongle-manager/ui.cpp:1103
 msgid "Manual whitelist enabled for this dongle"
 msgstr "이 동글에 수동 화이트리스트 사용 중"
 
-#: apps/doorman-dongle-manager/ui.cpp:1111
+#: apps/doorman-dongle-manager/ui.cpp:1108
 msgid "Auto (global)"
 msgstr "자동 (전역)"
 
-#: apps/doorman-dongle-manager/ui.cpp:1113
+#: apps/doorman-dongle-manager/ui.cpp:1110
 msgid "Manual Blacklist"
 msgstr "수동 블랙리스트"
 
-#: apps/doorman-dongle-manager/ui.cpp:1115
+#: apps/doorman-dongle-manager/ui.cpp:1112
 msgid "Manual Whitelist"
 msgstr "수동 화이트리스트"
 
-#: apps/doorman-dongle-manager/ui.cpp:1117
+#: apps/doorman-dongle-manager/ui.cpp:1114
 msgid "Allow all"
 msgstr "모두 허용"
 
-#: apps/doorman-dongle-manager/ui.cpp:1117
+#: apps/doorman-dongle-manager/ui.cpp:1114
 msgid "Allowed all 16 channels"
 msgstr "16개 채널을 모두 허용했습니다"
 
-#: apps/doorman-dongle-manager/ui.cpp:1120
+#: apps/doorman-dongle-manager/ui.cpp:1117
 msgid "Reset all"
 msgstr "모두 초기화"
 
-#: apps/doorman-dongle-manager/ui.cpp:1122
+#: apps/doorman-dongle-manager/ui.cpp:1119
 msgid "Reset channel policy and thresholds to defaults"
 msgstr "채널 정책과 임계값을 기본값으로 초기화했습니다"
 
-#: apps/doorman-dongle-manager/ui.cpp:1127
+#: apps/doorman-dongle-manager/ui.cpp:1124
 #, c-format
 msgid "Firmware 0x%04X can't restrict channels: update it"
 msgstr "펌웨어 0x%04X는 채널을 제한할 수 없습니다. 업데이트하세요"
 
-#: apps/doorman-dongle-manager/ui.cpp:1185
+#: apps/doorman-dongle-manager/ui.cpp:1182
 msgid "blk"
 msgstr "차단"
 
-#: apps/doorman-dongle-manager/ui.cpp:1186
+#: apps/doorman-dongle-manager/ui.cpp:1183
 msgid "out"
 msgstr "외부"
 
-#: apps/doorman-dongle-manager/ui.cpp:1187
-#: apps/doorman-dongle-manager/ui.cpp:1188
-#: apps/doorman-dongle-manager/ui.cpp:2641
-#: apps/doorman-dongle-manager/ui.cpp:2825
+#: apps/doorman-dongle-manager/ui.cpp:1184
+#: apps/doorman-dongle-manager/ui.cpp:1185
+#: apps/doorman-dongle-manager/ui.cpp:2638
+#: apps/doorman-dongle-manager/ui.cpp:2822
 msgid "off"
 msgstr "꺼짐"
 
-#: apps/doorman-dongle-manager/ui.cpp:1197
+#: apps/doorman-dongle-manager/ui.cpp:1194
 msgid "Status: Blocked by user policy"
 msgstr "상태: 사용자 정책으로 차단됨"
 
-#: apps/doorman-dongle-manager/ui.cpp:1198
+#: apps/doorman-dongle-manager/ui.cpp:1195
 msgid "Status: Outside this dongle's home (multi-dongle split)"
 msgstr "상태: 이 동글의 홈 채널 밖 (다중 동글 분할)"
 
-#: apps/doorman-dongle-manager/ui.cpp:1199
+#: apps/doorman-dongle-manager/ui.cpp:1196
 msgid "Status: Active"
 msgstr "상태: 활성"
 
-#: apps/doorman-dongle-manager/ui.cpp:1200
+#: apps/doorman-dongle-manager/ui.cpp:1197
 msgid "Status: Paused by dongle adaptive hopping"
 msgstr "상태: 동글 적응형 호핑으로 일시 중지됨"
 
-#: apps/doorman-dongle-manager/ui.cpp:1201
+#: apps/doorman-dongle-manager/ui.cpp:1198
 #, c-format
 msgid "Current loss (2 s): %d%%"
 msgstr "현재 손실 (2초): %d%%"
 
-#: apps/doorman-dongle-manager/ui.cpp:1203
+#: apps/doorman-dongle-manager/ui.cpp:1200
 #, c-format
 msgid "\nRolling ~%d s: avg %.1f%%, peak %d%%"
 msgstr "\n최근 약 %d초: 평균 %.1f%%, 최대 %d%%"
 
-#: apps/doorman-dongle-manager/ui.cpp:1208
+#: apps/doorman-dongle-manager/ui.cpp:1205
 #, c-format
 msgid "\nFirmware auto-drops: %u (%u s paused)"
 msgstr "\n펌웨어 자동 제외: %u회 (%u초 중지)"
 
-#: apps/doorman-dongle-manager/ui.cpp:1213
+#: apps/doorman-dongle-manager/ui.cpp:1210
 #, c-format
 msgid "\nDongle RF: %s (peak %d dBm, avg %d dBm, busy %d%%)"
 msgstr "\n동글 RF: %s (최대 %d dBm, 평균 %d dBm, 사용률 %d%%)"
 
-#: apps/doorman-dongle-manager/ui.cpp:1216
+#: apps/doorman-dongle-manager/ui.cpp:1213
 msgid "\nClick to block"
 msgstr "\n클릭해 차단"
 
-#: apps/doorman-dongle-manager/ui.cpp:1216
+#: apps/doorman-dongle-manager/ui.cpp:1213
 msgid "\nClick to allow"
 msgstr "\n클릭해 허용"
 
-#: apps/doorman-dongle-manager/ui.cpp:1223
-#: apps/doorman-dongle-manager/ui.cpp:1515
+#: apps/doorman-dongle-manager/ui.cpp:1220
+#: apps/doorman-dongle-manager/ui.cpp:1512
 #, c-format
 msgid "%s %d MHz (%d/%d allowed)"
 msgstr "%s %d MHz (%d/%d 허용)"
 
-#: apps/doorman-dongle-manager/ui.cpp:1223
-#: apps/doorman-dongle-manager/ui.cpp:1515
+#: apps/doorman-dongle-manager/ui.cpp:1220
+#: apps/doorman-dongle-manager/ui.cpp:1512
 msgid "Blocked"
 msgstr "차단됨"
 
-#: apps/doorman-dongle-manager/ui.cpp:1223
-#: apps/doorman-dongle-manager/ui.cpp:1515
+#: apps/doorman-dongle-manager/ui.cpp:1220
+#: apps/doorman-dongle-manager/ui.cpp:1512
 msgid "Allowed"
 msgstr "허용됨"
 
-#: apps/doorman-dongle-manager/ui.cpp:1236
+#: apps/doorman-dongle-manager/ui.cpp:1233
 #, c-format
 msgid "%d of %d home channels active (%d/%d allowed)  |  no device connected"
 msgstr "홈 채널 %d/%d개 활성 (%d/%d 허용)  |  연결된 기기 없음"
 
-#: apps/doorman-dongle-manager/ui.cpp:1239
+#: apps/doorman-dongle-manager/ui.cpp:1236
 #, c-format
 msgid "%d of %d home channels active (%d/%d allowed)  |  bars = 2 s loss, ticks = %d s peak"
 msgstr "홈 채널 %d/%d개 활성 (%d/%d 허용)  |  막대 = 2초 손실, 눈금 = %d초 최대"
 
-#: apps/doorman-dongle-manager/ui.cpp:1242
+#: apps/doorman-dongle-manager/ui.cpp:1239
 #, c-format
 msgid "%d of %d home channels active (%d/%d allowed)  |  MHz, loss over the last 2 s"
 msgstr "홈 채널 %d/%d개 활성 (%d/%d 허용)  |  MHz, 최근 2초 손실"
 
-#: apps/doorman-dongle-manager/ui.cpp:1246
+#: apps/doorman-dongle-manager/ui.cpp:1243
 msgid "Reset stats"
 msgstr "통계 초기화"
 
-#: apps/doorman-dongle-manager/ui.cpp:1249
+#: apps/doorman-dongle-manager/ui.cpp:1246
 msgid "Block high-loss"
 msgstr "손실 높은 채널 차단"
 
-#: apps/doorman-dongle-manager/ui.cpp:1254
+#: apps/doorman-dongle-manager/ui.cpp:1251
 msgid "No channel is over the loss cutoff"
 msgstr "손실 기준을 넘는 채널이 없습니다"
 
-#: apps/doorman-dongle-manager/ui.cpp:1258
+#: apps/doorman-dongle-manager/ui.cpp:1255
 #, c-format
 msgid "Blocked %d high-loss channel (%d/%d allowed)"
 msgid_plural "Blocked %d high-loss channels (%d/%d allowed)"
 msgstr[0] "손실이 높은 채널 %d개를 차단했습니다 (%d/%d 허용)"
 msgstr[1] ""
 
-#: apps/doorman-dongle-manager/ui.cpp:1267
+#: apps/doorman-dongle-manager/ui.cpp:1264
 #, c-format
 msgid "Paused by the dongle: %d now, %d this session"
 msgstr "동글이 일시 중지함: 현재 %d개, 이번 세션 %d개"
 
-#: apps/doorman-dongle-manager/ui.cpp:1279
+#: apps/doorman-dongle-manager/ui.cpp:1276
 #, c-format
 msgid "Overlaps %s on %d channels"
 msgstr "%s와(과) %d개 채널이 겹침"
 
-#: apps/doorman-dongle-manager/ui.cpp:1292
+#: apps/doorman-dongle-manager/ui.cpp:1289
 msgid "Channel diagnostics (debug mode)"
 msgstr "채널 진단 (디버그 모드)"
 
-#: apps/doorman-dongle-manager/ui.cpp:1296
+#: apps/doorman-dongle-manager/ui.cpp:1293
 msgid "Debug mode:"
 msgstr "디버그 모드:"
 
-#: apps/doorman-dongle-manager/ui.cpp:1304
+#: apps/doorman-dongle-manager/ui.cpp:1301
 msgid "Hybrid (RF + loss)"
 msgstr "혼합 (RF + 손실)"
 
-#: apps/doorman-dongle-manager/ui.cpp:1306
+#: apps/doorman-dongle-manager/ui.cpp:1303
 msgid "Tracking loss only"
 msgstr "트래킹 손실만"
 
-#: apps/doorman-dongle-manager/ui.cpp:1308
+#: apps/doorman-dongle-manager/ui.cpp:1305
 msgid "Continuous RF scan"
 msgstr "연속 RF 스캔"
 
-#: apps/doorman-dongle-manager/ui.cpp:1313
+#: apps/doorman-dongle-manager/ui.cpp:1310
 msgid "Start debug scan"
 msgstr "디버그 스캔 시작"
 
-#: apps/doorman-dongle-manager/ui.cpp:1318
+#: apps/doorman-dongle-manager/ui.cpp:1315
 msgid "Stop & summarize"
 msgstr "중지 및 요약"
 
-#: apps/doorman-dongle-manager/ui.cpp:1327
+#: apps/doorman-dongle-manager/ui.cpp:1324
 #, c-format
 msgid "Debug scan running: %d s  |  %d RF passes, %d s tracking samples"
 msgstr "디버그 스캔 중: %d초  |  RF 패스 %d회, 트래킹 샘플 %d초"
 
-#: apps/doorman-dongle-manager/ui.cpp:1330
+#: apps/doorman-dongle-manager/ui.cpp:1327
 msgid "No devices connected: turn trackers on, or use an RF mode"
 msgstr "연결된 기기가 없습니다. 트래커를 켜거나 RF 모드를 사용하세요"
 
-#: apps/doorman-dongle-manager/ui.cpp:1333
+#: apps/doorman-dongle-manager/ui.cpp:1330
 msgid "Start a scan, then see each channel's summary"
 msgstr "스캔을 시작하면 채널별 요약을 볼 수 있습니다"
 
-#: apps/doorman-dongle-manager/ui.cpp:1335
+#: apps/doorman-dongle-manager/ui.cpp:1332
 msgid "Last debug scan ready below."
 msgstr "마지막 디버그 스캔 결과가 아래에 있습니다."
 
-#: apps/doorman-dongle-manager/ui.cpp:1360
+#: apps/doorman-dongle-manager/ui.cpp:1357
 #, c-format
 msgid "Diagnostic summary (%d s, %d RF passes, %d s tracking): %d Clean, %d Fair, %d Busy, %d Crowded"
 msgstr "진단 요약 (%d초, RF 패스 %d회, 트래킹 %d초): 깨끗함 %d, 보통 %d, 혼잡 %d, 매우 혼잡 %d"
 
-#: apps/doorman-dongle-manager/ui.cpp:1369
+#: apps/doorman-dongle-manager/ui.cpp:1366
 msgid "Auto-block recommended"
 msgstr "추천 채널 자동 차단"
 
-#: apps/doorman-dongle-manager/ui.cpp:1374
+#: apps/doorman-dongle-manager/ui.cpp:1371
 msgid "Already matches the recommendation"
 msgstr "이미 권장 설정과 같습니다"
 
-#: apps/doorman-dongle-manager/ui.cpp:1377
+#: apps/doorman-dongle-manager/ui.cpp:1374
 #, c-format
 msgid "Applied diagnostic recommendation (%d/%d allowed, %d blocked)"
 msgstr "진단 권장 설정을 적용했습니다 (%d/%d 허용, %d개 차단)"
 
-#: apps/doorman-dongle-manager/ui.cpp:1383
+#: apps/doorman-dongle-manager/ui.cpp:1380
 msgid "Copy summary"
 msgstr "요약 복사"
 
-#: apps/doorman-dongle-manager/ui.cpp:1408
+#: apps/doorman-dongle-manager/ui.cpp:1405
 msgid "Diagnostic summary copied to clipboard"
 msgstr "진단 요약을 클립보드에 복사했습니다"
 
-#: apps/doorman-dongle-manager/ui.cpp:1410
+#: apps/doorman-dongle-manager/ui.cpp:1407
 msgid "Sort: Worst first"
 msgstr "정렬: 나쁜 순"
 
-#: apps/doorman-dongle-manager/ui.cpp:1410
+#: apps/doorman-dongle-manager/ui.cpp:1407
 msgid "Sort: By MHz"
 msgstr "정렬: MHz 순"
 
-#: apps/doorman-dongle-manager/ui.cpp:1416
+#: apps/doorman-dongle-manager/ui.cpp:1413
 msgid "Clear summary"
 msgstr "요약 지우기"
 
-#: apps/doorman-dongle-manager/ui.cpp:1435
-#: apps/doorman-dongle-manager/ui.cpp:1473
+#: apps/doorman-dongle-manager/ui.cpp:1432
+#: apps/doorman-dongle-manager/ui.cpp:1470
 msgid "RF congestion"
 msgstr "RF 혼잡"
 
-#: apps/doorman-dongle-manager/ui.cpp:1436
-#: apps/doorman-dongle-manager/ui.cpp:1474
+#: apps/doorman-dongle-manager/ui.cpp:1433
+#: apps/doorman-dongle-manager/ui.cpp:1471
 msgid "Real loss"
 msgstr "실제 손실"
 
-#: apps/doorman-dongle-manager/ui.cpp:1437
-#: apps/doorman-dongle-manager/ui.cpp:1476
+#: apps/doorman-dongle-manager/ui.cpp:1434
+#: apps/doorman-dongle-manager/ui.cpp:1473
 msgid "Verdict"
 msgstr "판정"
 
-#: apps/doorman-dongle-manager/ui.cpp:1438
-#: apps/doorman-dongle-manager/ui.cpp:1504
+#: apps/doorman-dongle-manager/ui.cpp:1435
+#: apps/doorman-dongle-manager/ui.cpp:1501
 msgid "Clean (keep)"
 msgstr "깨끗함 (유지)"
 
-#: apps/doorman-dongle-manager/ui.cpp:1439
-#: apps/doorman-dongle-manager/ui.cpp:1505
+#: apps/doorman-dongle-manager/ui.cpp:1436
+#: apps/doorman-dongle-manager/ui.cpp:1502
 msgid "Fair (keep)"
 msgstr "보통 (유지)"
 
-#: apps/doorman-dongle-manager/ui.cpp:1440
-#: apps/doorman-dongle-manager/ui.cpp:1506
+#: apps/doorman-dongle-manager/ui.cpp:1437
+#: apps/doorman-dongle-manager/ui.cpp:1503
 msgid "Busy (block)"
 msgstr "혼잡 (차단)"
 
-#: apps/doorman-dongle-manager/ui.cpp:1441
-#: apps/doorman-dongle-manager/ui.cpp:1507
+#: apps/doorman-dongle-manager/ui.cpp:1438
+#: apps/doorman-dongle-manager/ui.cpp:1504
 msgid "Crowded (block)"
 msgstr "매우 혼잡 (차단)"
 
-#: apps/doorman-dongle-manager/ui.cpp:1442
-#: apps/doorman-dongle-manager/ui.cpp:1477
+#: apps/doorman-dongle-manager/ui.cpp:1439
+#: apps/doorman-dongle-manager/ui.cpp:1474
 msgid "Action"
 msgstr "조치"
 
-#: apps/doorman-dongle-manager/ui.cpp:1443
-#: apps/doorman-dongle-manager/ui.cpp:1512
+#: apps/doorman-dongle-manager/ui.cpp:1440
+#: apps/doorman-dongle-manager/ui.cpp:1509
 msgid "Block"
 msgstr "차단"
 
-#: apps/doorman-dongle-manager/ui.cpp:1444
-#: apps/doorman-dongle-manager/ui.cpp:1512
+#: apps/doorman-dongle-manager/ui.cpp:1441
+#: apps/doorman-dongle-manager/ui.cpp:1509
 msgid "Allow"
 msgstr "허용"
 
-#: apps/doorman-dongle-manager/ui.cpp:1446
-#: apps/doorman-dongle-manager/ui.cpp:1472
+#: apps/doorman-dongle-manager/ui.cpp:1443
+#: apps/doorman-dongle-manager/ui.cpp:1469
 msgid "Wi-Fi"
 msgstr "Wi-Fi"
 
-#: apps/doorman-dongle-manager/ui.cpp:1447
-#: apps/doorman-dongle-manager/ui.cpp:1475
+#: apps/doorman-dongle-manager/ui.cpp:1444
+#: apps/doorman-dongle-manager/ui.cpp:1472
 msgid "Auto-drops"
 msgstr "자동 제외"
 
-#: apps/doorman-dongle-manager/ui.cpp:1454
+#: apps/doorman-dongle-manager/ui.cpp:1451
 #, c-format
 msgid "%s (%d/%d dBm, %d%%)"
 msgstr "%s (%d/%d dBm, %d%%)"
 
-#: apps/doorman-dongle-manager/ui.cpp:1456
+#: apps/doorman-dongle-manager/ui.cpp:1453
 #, c-format
 msgid "avg %.1f%%, peak %d%%"
 msgstr "평균 %.1f%%, 최대 %d%%"
 
-#: apps/doorman-dongle-manager/ui.cpp:1458
+#: apps/doorman-dongle-manager/ui.cpp:1455
 #, c-format
 msgid "%ux (%u s)"
 msgstr "%u회 (%u초)"
 
-#: apps/doorman-dongle-manager/ui.cpp:1459
+#: apps/doorman-dongle-manager/ui.cpp:1456
 #, c-format
 msgid "(%u s paused)"
 msgstr "(%u초 중지)"
 
-#: apps/doorman-dongle-manager/ui.cpp:1488
+#: apps/doorman-dongle-manager/ui.cpp:1485
 #, c-format
 msgid "%d MHz"
 msgstr "%d MHz"
 
-#: apps/doorman-dongle-manager/ui.cpp:1502
+#: apps/doorman-dongle-manager/ui.cpp:1499
 msgid "No data"
 msgstr "데이터 없음"
 
-#: apps/doorman-dongle-manager/ui.cpp:1529
+#: apps/doorman-dongle-manager/ui.cpp:1526
 msgid "Firmware adaptive-hopping thresholds"
 msgstr "펌웨어 적응형 호핑 임계값"
 
-#: apps/doorman-dongle-manager/ui.cpp:1531
+#: apps/doorman-dongle-manager/ui.cpp:1528
 #, c-format
 msgid "Firmware 0x%04X has fixed thresholds: update it to tune them"
 msgstr "펌웨어 0x%04X는 임계값이 고정되어 있습니다. 조정하려면 업데이트하세요"
 
-#: apps/doorman-dongle-manager/ui.cpp:1538
+#: apps/doorman-dongle-manager/ui.cpp:1535
 msgid "Lock allowed channels (pause firmware auto-drop)"
 msgstr "허용 채널 고정 (펌웨어 자동 제외 중지)"
 
-#: apps/doorman-dongle-manager/ui.cpp:1539
+#: apps/doorman-dongle-manager/ui.cpp:1536
 msgid "Locked allowed channels (auto-drop paused)"
 msgstr "허용 채널을 고정했습니다 (자동 제외 중지됨)"
 
-#: apps/doorman-dongle-manager/ui.cpp:1539
+#: apps/doorman-dongle-manager/ui.cpp:1536
 msgid "Firmware auto-drop resumed"
 msgstr "펌웨어 자동 제외를 재개했습니다"
 
-#: apps/doorman-dongle-manager/ui.cpp:1543
+#: apps/doorman-dongle-manager/ui.cpp:1540
 msgid "Use clean-channel baseline (25th percentile instead of median)"
 msgstr "깨끗한 채널 기준선 사용 (중앙값 대신 하위 25%)"
 
-#: apps/doorman-dongle-manager/ui.cpp:1544
+#: apps/doorman-dongle-manager/ui.cpp:1541
 msgid "Clean-channel 25th-pct baseline enabled"
 msgstr "깨끗한 채널 하위 25% 기준선 사용"
 
-#: apps/doorman-dongle-manager/ui.cpp:1544
+#: apps/doorman-dongle-manager/ui.cpp:1541
 msgid "Median baseline restored"
 msgstr "중앙값 기준선으로 복원했습니다"
 
-#: apps/doorman-dongle-manager/ui.cpp:1550
+#: apps/doorman-dongle-manager/ui.cpp:1547
 #, c-format
 msgid "Drop threshold (+% above baseline)"
 msgstr "제외 임계값 (기준선 대비 +%)"
 
-#: apps/doorman-dongle-manager/ui.cpp:1553
+#: apps/doorman-dongle-manager/ui.cpp:1550
 #, c-format
 msgid "Drop threshold set to +%d%%"
 msgstr "제외 임계값을 +%d%%로 설정했습니다"
 
-#: apps/doorman-dongle-manager/ui.cpp:1560
+#: apps/doorman-dongle-manager/ui.cpp:1557
 msgid "Default (8 / 4)"
 msgstr "기본값 (8 / 4)"
 
-#: apps/doorman-dongle-manager/ui.cpp:1560
+#: apps/doorman-dongle-manager/ui.cpp:1557
 #, c-format
 msgid "%d channels"
 msgstr "%d개 채널"
 
-#: apps/doorman-dongle-manager/ui.cpp:1561
+#: apps/doorman-dongle-manager/ui.cpp:1558
 msgid "Minimum active channels"
 msgstr "최소 활성 채널 수"
 
-#: apps/doorman-dongle-manager/ui.cpp:1564
+#: apps/doorman-dongle-manager/ui.cpp:1561
 msgid "Min active channels reset to firmware default"
 msgstr "최소 활성 채널 수를 펌웨어 기본값으로 초기화했습니다"
 
-#: apps/doorman-dongle-manager/ui.cpp:1565
+#: apps/doorman-dongle-manager/ui.cpp:1562
 #, c-format
 msgid "Min active channels set to %d"
 msgstr "최소 활성 채널 수를 %d개로 설정했습니다"
 
-#: apps/doorman-dongle-manager/ui.cpp:1570
+#: apps/doorman-dongle-manager/ui.cpp:1567
 msgid "All-band loss cutoff (occlusion guard)"
 msgstr "전 대역 손실 기준 (가림 보호)"
 
-#: apps/doorman-dongle-manager/ui.cpp:1572
+#: apps/doorman-dongle-manager/ui.cpp:1569
 #, c-format
 msgid "All-band cutoff set to %d%%"
 msgstr "전 대역 기준을 %d%%로 설정했습니다"
 
-#: apps/doorman-dongle-manager/ui.cpp:1578
+#: apps/doorman-dongle-manager/ui.cpp:1575
 msgid "Reset thresholds"
 msgstr "임계값 초기화"
 
-#: apps/doorman-dongle-manager/ui.cpp:1580
+#: apps/doorman-dongle-manager/ui.cpp:1577
 msgid "Reset firmware hop thresholds to defaults"
 msgstr "펌웨어 호핑 임계값을 기본값으로 초기화했습니다"
 
-#: apps/doorman-dongle-manager/ui.cpp:1588
+#: apps/doorman-dongle-manager/ui.cpp:1585
 #, c-format
 msgid "Active on dongle: +%u%%, min %s, cutoff %u%%%s%s"
 msgstr "동글 적용 값: +%u%%, 최소 %s, 기준 %u%%%s%s"
 
-#: apps/doorman-dongle-manager/ui.cpp:1597
+#: apps/doorman-dongle-manager/ui.cpp:1594
 msgid "2.4 GHz RF congestion (dongle scanner)"
 msgstr "2.4 GHz RF 혼잡도 (동글 스캐너)"
 
-#: apps/doorman-dongle-manager/ui.cpp:1599
+#: apps/doorman-dongle-manager/ui.cpp:1596
 msgid "Scan RF"
 msgstr "RF 스캔"
 
-#: apps/doorman-dongle-manager/ui.cpp:1601
+#: apps/doorman-dongle-manager/ui.cpp:1598
 msgid "Scan"
 msgstr "스캔"
 
-#: apps/doorman-dongle-manager/ui.cpp:1602
+#: apps/doorman-dongle-manager/ui.cpp:1599
 msgid "Deep RF scan (12x)"
 msgstr "정밀 RF 스캔 (12회)"
 
-#: apps/doorman-dongle-manager/ui.cpp:1607
+#: apps/doorman-dongle-manager/ui.cpp:1604
 msgid "Deep RF scan"
 msgstr "정밀 RF 스캔"
 
-#: apps/doorman-dongle-manager/ui.cpp:1610
+#: apps/doorman-dongle-manager/ui.cpp:1607
 msgid "Auto-pick cleanest"
 msgstr "가장 깨끗한 채널 자동 선택"
 
-#: apps/doorman-dongle-manager/ui.cpp:1618
+#: apps/doorman-dongle-manager/ui.cpp:1615
 #, c-format
 msgid "Picked %d cleanest channels from RF scan (%d blocked)"
 msgstr "RF 스캔에서 가장 깨끗한 채널 %d개를 선택했습니다 (%d개 차단)"
 
-#: apps/doorman-dongle-manager/ui.cpp:1623
+#: apps/doorman-dongle-manager/ui.cpp:1620
 #, c-format
 msgid "Scanning 2.4 GHz: pass %d / %d..."
 msgstr "2.4 GHz 스캔 중: %d / %d회..."
 
-#: apps/doorman-dongle-manager/ui.cpp:1625
+#: apps/doorman-dongle-manager/ui.cpp:1622
 msgid "Not scanned yet"
 msgstr "아직 스캔하지 않음"
 
-#: apps/doorman-dongle-manager/ui.cpp:1627
+#: apps/doorman-dongle-manager/ui.cpp:1624
 #, c-format
 msgid "Scanned %.0f s ago  |  Clean %d, Fair %d, Busy %d, Crowded %d"
 msgstr "%.0f초 전 스캔  |  깨끗함 %d, 보통 %d, 혼잡 %d, 매우 혼잡 %d"
 
-#: apps/doorman-dongle-manager/ui.cpp:1647
+#: apps/doorman-dongle-manager/ui.cpp:1644
 #, c-format
 msgid "Wi-Fi %d"
 msgstr "Wi-Fi %d"
 
-#: apps/doorman-dongle-manager/ui.cpp:1694
+#: apps/doorman-dongle-manager/ui.cpp:1691
 #, c-format
 msgid "\nPeak: -%d dBm  |  Avg: -%d dBm  |  Busy: %d%%"
 msgstr "\n최대: -%d dBm  |  평균: -%d dBm  |  사용률: %d%%"
 
-#: apps/doorman-dongle-manager/ui.cpp:1697
+#: apps/doorman-dongle-manager/ui.cpp:1694
 #, c-format
 msgid "\nRF noise: -%d dBm"
 msgstr "\nRF 노이즈: -%d dBm"
 
-#: apps/doorman-dongle-manager/ui.cpp:1704
+#: apps/doorman-dongle-manager/ui.cpp:1701
 msgid "Solid: average, faded: peak"
 msgstr "진한 색: 평균, 옅은 색: 최대"
 
-#: apps/doorman-dongle-manager/ui.cpp:1705
+#: apps/doorman-dongle-manager/ui.cpp:1702
 msgid "Blue: on, grey: paused, red: blocked"
 msgstr "파랑: 켜짐, 회색: 일시 중지, 빨강: 차단"
 
-#: apps/doorman-dongle-manager/ui.cpp:1761
+#: apps/doorman-dongle-manager/ui.cpp:1758
 msgid "FOLLOWING"
 msgstr "추종 중"
 
-#: apps/doorman-dongle-manager/ui.cpp:1761
+#: apps/doorman-dongle-manager/ui.cpp:1758
 msgid "SEARCHING"
 msgstr "검색 중"
 
-#: apps/doorman-dongle-manager/ui.cpp:1761
+#: apps/doorman-dongle-manager/ui.cpp:1758
 msgid "OFF AT MAIN"
 msgstr "메인에서 비활성화"
 
-#: apps/doorman-dongle-manager/ui.cpp:1761
+#: apps/doorman-dongle-manager/ui.cpp:1758
 msgid "STARTING"
 msgstr "시작 중"
 
-#: apps/doorman-dongle-manager/ui.cpp:2043
+#: apps/doorman-dongle-manager/ui.cpp:2040
 #, c-format
 msgid "This dongle firmware has no %s."
 msgstr "이 동글 펌웨어에는 %s 기능이 없습니다."
 
-#: apps/doorman-dongle-manager/ui.cpp:2045
+#: apps/doorman-dongle-manager/ui.cpp:2042
 msgid "Open firmware page"
 msgstr "펌웨어 페이지 열기"
 
-#: apps/doorman-dongle-manager/ui.cpp:2188
+#: apps/doorman-dongle-manager/ui.cpp:2185
 #, c-format
 msgid "%s on"
 msgstr "%s 켜짐"
 
-#: apps/doorman-dongle-manager/ui.cpp:2220
+#: apps/doorman-dongle-manager/ui.cpp:2217
 msgid "Link failed: dongle unplugged"
 msgstr "연결 실패: 동글이 분리됨"
 
-#: apps/doorman-dongle-manager/ui.cpp:2250
+#: apps/doorman-dongle-manager/ui.cpp:2247
 msgid "Back to normal"
 msgstr "일반 모드로 복귀"
 
-#: apps/doorman-dongle-manager/ui.cpp:2270
+#: apps/doorman-dongle-manager/ui.cpp:2267
 msgid "repeater role"
 msgstr "리피터 역할"
 
-#: apps/doorman-dongle-manager/ui.cpp:2285
-#: apps/doorman-dongle-manager/ui.cpp:2287
+#: apps/doorman-dongle-manager/ui.cpp:2282
+#: apps/doorman-dongle-manager/ui.cpp:2284
 msgid "Disable repeater mode"
 msgstr "리피터 모드 끄기"
 
-#: apps/doorman-dongle-manager/ui.cpp:2285
-#: apps/doorman-dongle-manager/ui.cpp:2287
+#: apps/doorman-dongle-manager/ui.cpp:2282
+#: apps/doorman-dongle-manager/ui.cpp:2284
 msgid "Enable repeater mode"
 msgstr "리피터 모드 켜기"
 
-#: apps/doorman-dongle-manager/ui.cpp:2296
-#: apps/doorman-dongle-manager/ui.cpp:2311
+#: apps/doorman-dongle-manager/ui.cpp:2293
+#: apps/doorman-dongle-manager/ui.cpp:2308
 msgid "Link as repeater"
 msgstr "리피터로 연결"
 
-#: apps/doorman-dongle-manager/ui.cpp:2297
-#: apps/doorman-dongle-manager/ui.cpp:2324
+#: apps/doorman-dongle-manager/ui.cpp:2294
+#: apps/doorman-dongle-manager/ui.cpp:2321
 msgid "Return to normal##confirm"
 msgstr "일반 모드로 복귀##confirm"
 
-#: apps/doorman-dongle-manager/ui.cpp:2303
-#: apps/doorman-dongle-manager/ui.cpp:2318
+#: apps/doorman-dongle-manager/ui.cpp:2300
+#: apps/doorman-dongle-manager/ui.cpp:2315
 msgid "Dongle unplugged."
 msgstr "동글이 분리되었습니다."
 
-#: apps/doorman-dongle-manager/ui.cpp:2306
+#: apps/doorman-dongle-manager/ui.cpp:2303
 #, c-format
 msgid "%s becomes %s of %s."
 msgstr "%s이(가) %s이(가) 됩니다 (메인: %s)."
 
-#: apps/doorman-dongle-manager/ui.cpp:2307
+#: apps/doorman-dongle-manager/ui.cpp:2304
 msgid "Main is full"
 msgstr "메인이 가득 찼습니다"
 
-#: apps/doorman-dongle-manager/ui.cpp:2309
+#: apps/doorman-dongle-manager/ui.cpp:2306
 #, c-format
 msgid "Its %d paired device stops working with it."
 msgid_plural "Its %d paired devices stop working with it."
 msgstr[0] "페어링된 기기 %d대는 더 이상 이 동글로 작동하지 않습니다."
 msgstr[1] ""
 
-#: apps/doorman-dongle-manager/ui.cpp:2311
+#: apps/doorman-dongle-manager/ui.cpp:2308
 msgid "Link"
 msgstr "연결"
 
-#: apps/doorman-dongle-manager/ui.cpp:2319
+#: apps/doorman-dongle-manager/ui.cpp:2316
 #, c-format
 msgid "REPEATER %s"
 msgstr "리피터 %s"
 
-#: apps/doorman-dongle-manager/ui.cpp:2321
+#: apps/doorman-dongle-manager/ui.cpp:2318
 #, c-format
 msgid "%s runs on its own again."
 msgstr "%s이(가) 다시 단독으로 작동합니다."
 
-#: apps/doorman-dongle-manager/ui.cpp:2322
+#: apps/doorman-dongle-manager/ui.cpp:2319
 #, c-format
 msgid "Then switch %s off on the main."
 msgstr "그다음 메인에서 %s을(를) 끄세요."
 
-#: apps/doorman-dongle-manager/ui.cpp:2324
+#: apps/doorman-dongle-manager/ui.cpp:2321
 msgid "Return"
 msgstr "돌아가기"
 
-#: apps/doorman-dongle-manager/ui.cpp:2332
+#: apps/doorman-dongle-manager/ui.cpp:2329
 msgid "DONGLES"
 msgstr "동글"
 
-#: apps/doorman-dongle-manager/ui.cpp:2383
+#: apps/doorman-dongle-manager/ui.cpp:2380
 #, c-format
 msgid "%s\nFirmware 0x%04X"
 msgstr "%s\n펌웨어 0x%04X"
 
-#: apps/doorman-dongle-manager/ui.cpp:2408
+#: apps/doorman-dongle-manager/ui.cpp:2405
 msgid "Can't open"
 msgstr "열 수 없음"
 
-#: apps/doorman-dongle-manager/ui.cpp:2418
-#: apps/doorman-dongle-manager/ui.cpp:3392
+#: apps/doorman-dongle-manager/ui.cpp:2415
+#: apps/doorman-dongle-manager/ui.cpp:3389
 msgid "Main unplugged"
 msgstr "메인 분리됨"
 
-#: apps/doorman-dongle-manager/ui.cpp:2478
+#: apps/doorman-dongle-manager/ui.cpp:2475
 msgid "No repeater"
 msgstr "리피터 없음"
 
-#: apps/doorman-dongle-manager/ui.cpp:2482
-#: apps/doorman-dongle-manager/ui.cpp:2739
+#: apps/doorman-dongle-manager/ui.cpp:2479
+#: apps/doorman-dongle-manager/ui.cpp:2736
 msgid "LINK MAP"
 msgstr "연결 맵"
 
-#: apps/doorman-dongle-manager/ui.cpp:2498
+#: apps/doorman-dongle-manager/ui.cpp:2495
 #, c-format
 msgid "Net 0x%08X\nCost %d us  %.0f %%"
 msgstr "네트워크 0x%08X\n비용 %d us  %.0f %%"
 
-#: apps/doorman-dongle-manager/ui.cpp:2499
+#: apps/doorman-dongle-manager/ui.cpp:2496
 #, c-format
 msgid "Net 0x%08X\nCost %d us"
 msgstr "네트워크 0x%08X\n비용 %d us"
 
-#: apps/doorman-dongle-manager/ui.cpp:2552
+#: apps/doorman-dongle-manager/ui.cpp:2549
 msgid "WIRELESS"
 msgstr "무선"
 
-#: apps/doorman-dongle-manager/ui.cpp:2557
+#: apps/doorman-dongle-manager/ui.cpp:2554
 #, c-format
 msgid "Switch failed: %s"
 msgstr "전환 실패: %s"
 
-#: apps/doorman-dongle-manager/ui.cpp:2561
-#: apps/doorman-dongle-manager/ui.cpp:3145
+#: apps/doorman-dongle-manager/ui.cpp:2558
+#: apps/doorman-dongle-manager/ui.cpp:3142
 msgid "ON"
 msgstr "켜짐"
 
-#: apps/doorman-dongle-manager/ui.cpp:2573
+#: apps/doorman-dongle-manager/ui.cpp:2570
 #, c-format
 msgid "%s\nLast answer %s\nAsked %.0f/s\nAnswered %.0f/s\nTaken %.0f/s%s%s"
 msgstr "%s\n마지막 응답 %s\n요청 %.0f/s\n응답 %.0f/s\n수신 %.0f/s%s%s"
 
-#: apps/doorman-dongle-manager/ui.cpp:2577
+#: apps/doorman-dongle-manager/ui.cpp:2574
 #, c-format
 msgid "\nJoined on its own\nHears the main at %d dBm\nHeard at %d dBm%s"
 msgstr "\n스스로 참여함\n리시버의 메인 수신 강도 %d dBm\n메인의 리시버 수신 강도 %d dBm%s"
 
-#: apps/doorman-dongle-manager/ui.cpp:2579
+#: apps/doorman-dongle-manager/ui.cpp:2576
 msgid "\nNot helping: it hears too little of the devices. Move it"
 msgstr "\n도움이 안 됨: 기기 신호를 거의 듣지 못합니다. 위치를 옮기세요"
 
-#: apps/doorman-dongle-manager/ui.cpp:2580
+#: apps/doorman-dongle-manager/ui.cpp:2577
 msgid "\nStandby: nothing is lost, so it isn't asked"
 msgstr "\n대기: 손실이 없어 요청받지 않습니다"
 
-#: apps/doorman-dongle-manager/ui.cpp:2601
+#: apps/doorman-dongle-manager/ui.cpp:2598
 msgid "at main"
 msgstr "메인에서"
 
-#: apps/doorman-dongle-manager/ui.cpp:2602
-#: apps/doorman-dongle-manager/ui.cpp:3319
+#: apps/doorman-dongle-manager/ui.cpp:2599
+#: apps/doorman-dongle-manager/ui.cpp:3316
 msgid "loss"
 msgstr "손실"
 
-#: apps/doorman-dongle-manager/ui.cpp:2603
+#: apps/doorman-dongle-manager/ui.cpp:2600
 msgid "at repeater"
 msgstr "리피터에서"
 
-#: apps/doorman-dongle-manager/ui.cpp:2609
+#: apps/doorman-dongle-manager/ui.cpp:2606
 msgid "No devices paired"
 msgstr "페어링된 기기 없음"
 
-#: apps/doorman-dongle-manager/ui.cpp:2658
+#: apps/doorman-dongle-manager/ui.cpp:2655
 #, c-format
 msgid "Main alone %.1f %%"
 msgstr "메인 단독 %.1f %%"
 
-#: apps/doorman-dongle-manager/ui.cpp:2661
+#: apps/doorman-dongle-manager/ui.cpp:2658
 #, c-format
 msgid "\nWith repeater %.1f %%\nSaved %.0f of %.0f /s"
 msgstr "\n리피터 사용 시 %.1f %%\n%.0f / %.0f /s 복구"
 
-#: apps/doorman-dongle-manager/ui.cpp:2667
+#: apps/doorman-dongle-manager/ui.cpp:2664
 #, c-format
 msgid "\nMean %s %.1f %%"
 msgstr "\n평균 %s %.1f %%"
 
-#: apps/doorman-dongle-manager/ui.cpp:2667
+#: apps/doorman-dongle-manager/ui.cpp:2664
 msgid "ON "
 msgstr "켜짐 "
 
-#: apps/doorman-dongle-manager/ui.cpp:2704
+#: apps/doorman-dongle-manager/ui.cpp:2701
 msgid "main alone"
 msgstr "메인 단독"
 
-#: apps/doorman-dongle-manager/ui.cpp:2706
+#: apps/doorman-dongle-manager/ui.cpp:2703
 msgid "still lost"
 msgstr "여전히 손실됨"
 
-#: apps/doorman-dongle-manager/ui.cpp:2710
+#: apps/doorman-dongle-manager/ui.cpp:2707
 #, c-format
 msgid "0 to 30 %%"
 msgstr "0 ~ 30 %%"
 
-#: apps/doorman-dongle-manager/ui.cpp:2726
+#: apps/doorman-dongle-manager/ui.cpp:2723
 msgid "Nothing connected"
 msgstr "연결된 항목 없음"
 
-#: apps/doorman-dongle-manager/ui.cpp:2727
+#: apps/doorman-dongle-manager/ui.cpp:2724
 msgid "Nothing connected. Repeater mode is off."
 msgstr "연결된 항목이 없습니다. 리피터 모드가 꺼져 있습니다."
 
-#: apps/doorman-dongle-manager/ui.cpp:2750
+#: apps/doorman-dongle-manager/ui.cpp:2747
 msgid "Unplugged"
 msgstr "분리됨"
 
-#: apps/doorman-dongle-manager/ui.cpp:2752
+#: apps/doorman-dongle-manager/ui.cpp:2749
 #, c-format
 msgid "Net 0x%08X"
 msgstr "네트워크 0x%08X"
 
-#: apps/doorman-dongle-manager/ui.cpp:2783
-#: apps/doorman-dongle-manager/ui.cpp:2919
+#: apps/doorman-dongle-manager/ui.cpp:2780
+#: apps/doorman-dongle-manager/ui.cpp:2916
 msgid "LED"
 msgstr "LED"
 
-#: apps/doorman-dongle-manager/ui.cpp:2786
+#: apps/doorman-dongle-manager/ui.cpp:2783
 #, c-format
 msgid "Channel %d\n%.0f cycles/s\nAsked %.0f/s\nAnswered %.0f/s\nNet 0x%08X"
 msgstr "채널 %d\n%.0f 사이클/s\n요청 %.0f/s\n응답 %.0f/s\n네트워크 0x%08X"
 
-#: apps/doorman-dongle-manager/ui.cpp:2831
+#: apps/doorman-dongle-manager/ui.cpp:2828
 #, c-format
 msgid "%.0f of %.0f /s"
 msgstr "%.0f / %.0f /s"
 
-#: apps/doorman-dongle-manager/ui.cpp:2858
+#: apps/doorman-dongle-manager/ui.cpp:2855
 msgid "PLACE IT"
 msgstr "배치하기"
 
-#: apps/doorman-dongle-manager/ui.cpp:2893
+#: apps/doorman-dongle-manager/ui.cpp:2890
 msgid "Unplug"
 msgstr "분리"
 
-#: apps/doorman-dongle-manager/ui.cpp:2901
+#: apps/doorman-dongle-manager/ui.cpp:2898
 msgid "Charger"
 msgstr "충전기"
 
-#: apps/doorman-dongle-manager/ui.cpp:2914
+#: apps/doorman-dongle-manager/ui.cpp:2911
 msgid "head high"
 msgstr "머리 높이"
 
-#: apps/doorman-dongle-manager/ui.cpp:2915
+#: apps/doorman-dongle-manager/ui.cpp:2912
 msgid "Too far"
 msgstr "너무 멂"
 
-#: apps/doorman-dongle-manager/ui.cpp:2915
+#: apps/doorman-dongle-manager/ui.cpp:2912
 msgid "Across room"
 msgstr "방 맞은편"
 
-#: apps/doorman-dongle-manager/ui.cpp:2922
+#: apps/doorman-dongle-manager/ui.cpp:2919
 msgid "Following"
 msgstr "추종 중"
 
-#: apps/doorman-dongle-manager/ui.cpp:2924
+#: apps/doorman-dongle-manager/ui.cpp:2921
 msgid "Searching"
 msgstr "검색 중"
 
-#: apps/doorman-dongle-manager/ui.cpp:2926
+#: apps/doorman-dongle-manager/ui.cpp:2923
 msgid "Not a repeater"
 msgstr "리피터 아님"
 
-#: apps/doorman-dongle-manager/ui.cpp:2941
+#: apps/doorman-dongle-manager/ui.cpp:2938
 #, c-format
 msgid "%u %03u us"
 msgstr "%u %03u us"
 
-#: apps/doorman-dongle-manager/ui.cpp:2942
+#: apps/doorman-dongle-manager/ui.cpp:2939
 #, c-format
 msgid "%u us"
 msgstr "%u us"
 
-#: apps/doorman-dongle-manager/ui.cpp:3016
+#: apps/doorman-dongle-manager/ui.cpp:3013
 msgid "join"
 msgstr "참여"
 
-#: apps/doorman-dongle-manager/ui.cpp:3051
+#: apps/doorman-dongle-manager/ui.cpp:3048
 msgid "timing modes"
 msgstr "타이밍 모드"
 
-#: apps/doorman-dongle-manager/ui.cpp:3072
+#: apps/doorman-dongle-manager/ui.cpp:3069
 msgid "LOADOUT"
 msgstr "구성"
 
-#: apps/doorman-dongle-manager/ui.cpp:3099
-#: apps/doorman-dongle-manager/ui.cpp:3183
+#: apps/doorman-dongle-manager/ui.cpp:3096
+#: apps/doorman-dongle-manager/ui.cpp:3180
 #, c-format
 msgid "Mode %d"
 msgstr "모드 %d"
 
-#: apps/doorman-dongle-manager/ui.cpp:3103
+#: apps/doorman-dongle-manager/ui.cpp:3100
 msgid "This dongle firmware has no timing modes"
 msgstr "이 동글 펌웨어에는 타이밍 모드가 없습니다"
 
-#: apps/doorman-dongle-manager/ui.cpp:3148
+#: apps/doorman-dongle-manager/ui.cpp:3145
 msgid "SWITCHING"
 msgstr "전환 중"
 
-#: apps/doorman-dongle-manager/ui.cpp:3154
-#: apps/doorman-dongle-manager/ui.cpp:3188
+#: apps/doorman-dongle-manager/ui.cpp:3151
+#: apps/doorman-dongle-manager/ui.cpp:3185
 msgid "Pin removed"
 msgstr "고정 해제됨"
 
-#: apps/doorman-dongle-manager/ui.cpp:3158
+#: apps/doorman-dongle-manager/ui.cpp:3155
 msgid "Set again whenever this dongle connects"
 msgstr "이 동글이 연결될 때마다 다시 설정"
 
-#: apps/doorman-dongle-manager/ui.cpp:3173
+#: apps/doorman-dongle-manager/ui.cpp:3170
 msgid "Custom timing, set by another tool."
 msgstr "다른 도구가 설정한 사용자 지정 타이밍입니다."
 
-#: apps/doorman-dongle-manager/ui.cpp:3173
+#: apps/doorman-dongle-manager/ui.cpp:3170
 msgid "Custom timing requested by another tool."
 msgstr "다른 도구가 사용자 지정 타이밍을 요청했습니다."
 
-#: apps/doorman-dongle-manager/ui.cpp:3178
+#: apps/doorman-dongle-manager/ui.cpp:3175
 #, c-format
 msgid "Reset to mode %d"
 msgstr "모드 %d(으)로 초기화"
 
-#: apps/doorman-dongle-manager/ui.cpp:3185
+#: apps/doorman-dongle-manager/ui.cpp:3182
 #, c-format
 msgid "%s. Pin removed."
 msgstr "%s. 고정 해제됨."
 
-#: apps/doorman-dongle-manager/ui.cpp:3198
+#: apps/doorman-dongle-manager/ui.cpp:3195
 msgid "LIVE CYCLE"
 msgstr "실시간 사이클"
 
-#: apps/doorman-dongle-manager/ui.cpp:3213
+#: apps/doorman-dongle-manager/ui.cpp:3210
 msgid "cycles/s"
 msgstr "초당 사이클"
 
-#: apps/doorman-dongle-manager/ui.cpp:3215
+#: apps/doorman-dongle-manager/ui.cpp:3212
 msgid "ms"
 msgstr "ms"
 
-#: apps/doorman-dongle-manager/ui.cpp:3229
+#: apps/doorman-dongle-manager/ui.cpp:3226
 #, c-format
 msgid "Read %.0f s ago"
 msgstr "%.0f초 전 읽음"
 
-#: apps/doorman-dongle-manager/ui.cpp:3246
+#: apps/doorman-dongle-manager/ui.cpp:3243
 #, c-format
 msgid "%d  %s\nSlot width %s\nExchange %s\nLongest %s\nAnswer up to %d B"
 msgstr "%d  %s\n슬롯 폭 %s\n교환 %s\n최장 %s\n응답 최대 %d B"
 
-#: apps/doorman-dongle-manager/ui.cpp:3253
+#: apps/doorman-dongle-manager/ui.cpp:3250
 #, c-format
 msgid "Join window %s"
 msgstr "참여 구간 %s"
 
-#: apps/doorman-dongle-manager/ui.cpp:3280
+#: apps/doorman-dongle-manager/ui.cpp:3277
 msgid "dongle"
 msgstr "동글"
 
-#: apps/doorman-dongle-manager/ui.cpp:3280
+#: apps/doorman-dongle-manager/ui.cpp:3277
 msgid "device answers"
 msgstr "기기 응답"
 
-#: apps/doorman-dongle-manager/ui.cpp:3280
+#: apps/doorman-dongle-manager/ui.cpp:3277
 msgid "longest"
 msgstr "최장"
 
-#: apps/doorman-dongle-manager/ui.cpp:3280
+#: apps/doorman-dongle-manager/ui.cpp:3277
 msgid "new devices"
 msgstr "새 기기"
 
-#: apps/doorman-dongle-manager/ui.cpp:3280
+#: apps/doorman-dongle-manager/ui.cpp:3277
 msgid "repeater"
 msgstr "리피터"
 
-#: apps/doorman-dongle-manager/ui.cpp:3305
+#: apps/doorman-dongle-manager/ui.cpp:3302
 msgid "DEVICES"
 msgstr "기기"
 
-#: apps/doorman-dongle-manager/ui.cpp:3318
+#: apps/doorman-dongle-manager/ui.cpp:3315
 msgid "signal"
 msgstr "신호"
 
-#: apps/doorman-dongle-manager/ui.cpp:3356
+#: apps/doorman-dongle-manager/ui.cpp:3353
 #, c-format
 msgid "Loss %.1f %%"
 msgstr "손실 %.1f %%"
 
-#: apps/doorman-dongle-manager/ui.cpp:3361
+#: apps/doorman-dongle-manager/ui.cpp:3358
 #, c-format
 msgid "\nMode %d average %.1f %%  (%d s)"
 msgstr "\n모드 %d 평균 %.1f %%  (%d초)"
 
-#: apps/doorman-dongle-manager/ui.cpp:3399
+#: apps/doorman-dongle-manager/ui.cpp:3396
 msgid "follows the cycle"
 msgstr "사이클을 따름"
 
-#: apps/doorman-dongle-manager/ui.cpp:3407
+#: apps/doorman-dongle-manager/ui.cpp:3404
 msgid "Show main's timing"
 msgstr "메인의 타이밍 보기"
 
-#: apps/doorman-dongle-manager/ui.cpp:3409
+#: apps/doorman-dongle-manager/ui.cpp:3406
 msgid "Timing is set on the main."
 msgstr "타이밍은 메인에서 설정합니다."
 
-#: apps/doorman-dongle-manager/ui.cpp:3426
+#: apps/doorman-dongle-manager/ui.cpp:3423
 #, c-format
 msgid "%d (%s%s%s)"
 msgstr "%d (%s%s%s)"
 
-#: apps/doorman-dongle-manager/ui.cpp:3427
+#: apps/doorman-dongle-manager/ui.cpp:3424
 msgid ", bank A"
 msgstr ", 뱅크 A"
 
-#: apps/doorman-dongle-manager/ui.cpp:3427
+#: apps/doorman-dongle-manager/ui.cpp:3424
 msgid ", bank B"
 msgstr ", 뱅크 B"
 
-#: apps/doorman-dongle-manager/ui.cpp:3428
+#: apps/doorman-dongle-manager/ui.cpp:3425
 msgid ", watchdog"
 msgstr ", 워치독"
 
-#: apps/doorman-dongle-manager/ui.cpp:3430
+#: apps/doorman-dongle-manager/ui.cpp:3427
 msgid "Up for"
 msgstr "가동 시간"
 
-#: apps/doorman-dongle-manager/ui.cpp:3432
+#: apps/doorman-dongle-manager/ui.cpp:3429
 msgid "Last reset"
 msgstr "마지막 리셋"
 
-#: apps/doorman-dongle-manager/ui.cpp:3432
+#: apps/doorman-dongle-manager/ui.cpp:3429
 msgid "power on"
 msgstr "전원 켜짐"
 
-#: apps/doorman-dongle-manager/ui.cpp:3432
+#: apps/doorman-dongle-manager/ui.cpp:3429
 msgid "reset pin"
 msgstr "리셋 핀"
 
-#: apps/doorman-dongle-manager/ui.cpp:3432
+#: apps/doorman-dongle-manager/ui.cpp:3429
 msgid "software"
 msgstr "소프트웨어"
 
-#: apps/doorman-dongle-manager/ui.cpp:3432
+#: apps/doorman-dongle-manager/ui.cpp:3429
 msgid "watchdog"
 msgstr "워치독"
 
-#: apps/doorman-dongle-manager/ui.cpp:3434
+#: apps/doorman-dongle-manager/ui.cpp:3431
 msgid "Join requests heard"
 msgstr "수신한 참여 요청"
 
-#: apps/doorman-dongle-manager/ui.cpp:3436
+#: apps/doorman-dongle-manager/ui.cpp:3433
 #, c-format
 msgid "%u (last: type %u at 0x%08X)"
 msgstr "%u (마지막: 유형 %u, 0x%08X)"
 
-#: apps/doorman-dongle-manager/ui.cpp:3437
-#: apps/doorman-dongle-manager/ui.cpp:3439
+#: apps/doorman-dongle-manager/ui.cpp:3434
+#: apps/doorman-dongle-manager/ui.cpp:3436
 msgid "Crashes"
 msgstr "충돌"
 
-#: apps/doorman-dongle-manager/ui.cpp:3439
+#: apps/doorman-dongle-manager/ui.cpp:3436
 msgid "none"
 msgstr "없음"
 
-#: apps/doorman-dongle-manager/ui.cpp:3444
+#: apps/doorman-dongle-manager/ui.cpp:3441
 msgid "Restart dongle"
 msgstr "동글 재시작"
 
-#: apps/doorman-dongle-manager/ui.cpp:3444
-#: apps/doorman-dongle-manager/ui.cpp:3449
+#: apps/doorman-dongle-manager/ui.cpp:3441
+#: apps/doorman-dongle-manager/ui.cpp:3446
 msgid "Restart?"
 msgstr "재시작할까요?"
 
-#: apps/doorman-dongle-manager/ui.cpp:3447
-#: apps/doorman-dongle-manager/ui.cpp:3447
+#: apps/doorman-dongle-manager/ui.cpp:3444
+#: apps/doorman-dongle-manager/ui.cpp:3444
 msgid "Clear crash record"
 msgstr "충돌 기록 지우기"
 
-#: apps/doorman-dongle-manager/ui.cpp:3449
+#: apps/doorman-dongle-manager/ui.cpp:3446
 msgid "Every device drops for a moment"
 msgstr "모든 기기 연결이 잠깐 끊깁니다"
 
-#: apps/doorman-dongle-manager/ui.cpp:3449
+#: apps/doorman-dongle-manager/ui.cpp:3446
 msgid "Restart"
 msgstr "재시작"
 
-#: apps/doorman-dongle-manager/ui.cpp:3455
+#: apps/doorman-dongle-manager/ui.cpp:3452
 msgid "Waiting for dongle information"
 msgstr "동글 정보를 기다리는 중"
 
-#: apps/doorman-dongle-manager/ui.cpp:3457
+#: apps/doorman-dongle-manager/ui.cpp:3454
 msgid "Update it from openhouse-installer: Update Dongles"
 msgstr "openhouse-installer의 동글 업데이트에서 업데이트하세요"
 
-#: apps/doorman-dongle-manager/ui.cpp:3462
+#: apps/doorman-dongle-manager/ui.cpp:3459
 #, c-format
 msgid "No firmware package for board #%d (SoftDevice)"
 msgstr "보드 #%d용 펌웨어 패키지가 없습니다 (SoftDevice)"
 
-#: apps/doorman-dongle-manager/ui.cpp:3463
+#: apps/doorman-dongle-manager/ui.cpp:3460
 #, c-format
 msgid "No firmware package for board #%d"
 msgstr "보드 #%d용 펌웨어 패키지가 없습니다"
 
-#: apps/doorman-dongle-manager/ui.cpp:3464
+#: apps/doorman-dongle-manager/ui.cpp:3461
 msgid "Firmware not found next to the app"
 msgstr "앱 옆에서 펌웨어를 찾을 수 없습니다"
 
-#: apps/doorman-dongle-manager/ui.cpp:3467
-#: apps/doorman-dongle-manager/ui.cpp:3469
-#: apps/doorman-dongle-manager/ui.cpp:3480
-#: apps/doorman-dongle-manager/ui.cpp:3482
+#: apps/doorman-dongle-manager/ui.cpp:3464
+#: apps/doorman-dongle-manager/ui.cpp:3466
+#: apps/doorman-dongle-manager/ui.cpp:3477
+#: apps/doorman-dongle-manager/ui.cpp:3479
 msgid "Update?"
 msgstr "업데이트할까요?"
 
-#: apps/doorman-dongle-manager/ui.cpp:3469
+#: apps/doorman-dongle-manager/ui.cpp:3466
 msgid "Every device drops for a few seconds"
 msgstr "모든 기기 연결이 몇 초간 끊깁니다"
 
-#: apps/doorman-dongle-manager/ui.cpp:3474
+#: apps/doorman-dongle-manager/ui.cpp:3471
 #, c-format
 msgid "Pick %s from %s"
 msgstr "%s 파일을 선택하세요 (%s)"
 
-#: apps/doorman-dongle-manager/ui.cpp:3476
+#: apps/doorman-dongle-manager/ui.cpp:3473
 msgid "path to the .hex file"
 msgstr ".hex 파일 경로"
 
-#: apps/doorman-dongle-manager/ui.cpp:3476
+#: apps/doorman-dongle-manager/ui.cpp:3473
 msgid "path to the .uf2 file"
 msgstr ".uf2 파일 경로"
 
-#: apps/doorman-dongle-manager/ui.cpp:3482
+#: apps/doorman-dongle-manager/ui.cpp:3479
 msgid "Every device drops for about 10 s"
 msgstr "모든 기기 연결이 약 10초간 끊깁니다"
 
-#: apps/doorman-dongle-manager/ui.cpp:3520
+#: apps/doorman-dongle-manager/ui.cpp:3517
 #, c-format
 msgid "Can't read %s from %s"
 msgstr "%s을(를) 읽을 수 없습니다 (%s)"
 
-#: apps/doorman-dongle-manager/ui.cpp:3524
+#: apps/doorman-dongle-manager/ui.cpp:3521
 msgid "Writing the firmware..."
 msgstr "펌웨어 쓰는 중..."
 
-#: apps/doorman-dongle-manager/ui.cpp:3526
+#: apps/doorman-dongle-manager/ui.cpp:3523
 #, c-format
 msgid "Writing the firmware... %d%%"
 msgstr "펌웨어 쓰는 중... %d%%"
 
-#: apps/doorman-dongle-manager/ui.cpp:3539
+#: apps/doorman-dongle-manager/ui.cpp:3536
 msgid "Putting the dongle in update mode..."
 msgstr "동글을 업데이트 모드로 전환하는 중..."
 
-#: apps/doorman-dongle-manager/ui.cpp:3545
+#: apps/doorman-dongle-manager/ui.cpp:3542
 msgid "This file isn't built for this dongle."
 msgstr "이 동글용으로 빌드된 파일이 아닙니다."
 
-#: apps/doorman-dongle-manager/ui.cpp:3545
+#: apps/doorman-dongle-manager/ui.cpp:3542
 #, c-format
 msgid "Can't use this file: %s"
 msgstr "이 파일을 사용할 수 없습니다: %s"
 
-#: apps/doorman-dongle-manager/ui.cpp:3557
+#: apps/doorman-dongle-manager/ui.cpp:3554
 msgid "The DFU bootloader didn't show up. Press the dongle's RESET button and try again."
 msgstr "DFU 부트로더를 찾을 수 없습니다. 동글의 RESET 버튼을 누르고 다시 시도하세요."
 
-#: apps/doorman-dongle-manager/ui.cpp:3561
+#: apps/doorman-dongle-manager/ui.cpp:3558
 #, c-format
 msgid "Sending firmware... %d%%"
 msgstr "펌웨어 전송 중... %d%%"
 
-#: apps/doorman-dongle-manager/ui.cpp:3564
-#: apps/doorman-dongle-manager/ui.cpp:3591
+#: apps/doorman-dongle-manager/ui.cpp:3561
+#: apps/doorman-dongle-manager/ui.cpp:3588
 msgid "Done: the dongle restarts with the new firmware."
 msgstr "완료: 동글이 새 펌웨어로 재시작합니다."
 
-#: apps/doorman-dongle-manager/ui.cpp:3580
+#: apps/doorman-dongle-manager/ui.cpp:3577
 msgid "The update drive didn't show up. If it appeared but isn't mounted, mount it and copy the file onto it yourself."
 msgstr "업데이트 드라이브를 찾을 수 없습니다. 드라이브가 보이지만 마운트되지 않았다면 직접 마운트한 뒤 파일을 복사하세요."
 
-#: apps/doorman-dongle-manager/ui.cpp:3584
+#: apps/doorman-dongle-manager/ui.cpp:3581
 #, c-format
 msgid "Copying onto %s..."
 msgstr "%s에 복사하는 중..."
 
-#: apps/doorman-dongle-manager/ui.cpp:3589
+#: apps/doorman-dongle-manager/ui.cpp:3586
 #, c-format
 msgid "Copy failed: %s"
 msgstr "복사 실패: %s"
 
-#: apps/doorman-dongle-manager/ui.cpp:3599
+#: apps/doorman-dongle-manager/ui.cpp:3596
 msgid "Doorman Dongle Manager"
 msgstr "Doorman 동글 관리자"
 
-#: apps/doorman-dongle-manager/ui.cpp:3601
+#: apps/doorman-dongle-manager/ui.cpp:3598
 msgid "One device per slot"
 msgstr "슬롯당 기기 하나"
 
-#: apps/doorman-dongle-manager/ui.cpp:3604
+#: apps/doorman-dongle-manager/ui.cpp:3601
 msgid "Release page"
 msgstr "릴리스 페이지"

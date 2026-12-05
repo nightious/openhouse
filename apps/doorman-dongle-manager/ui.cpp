@@ -618,11 +618,7 @@ void Ui::PairBar(const DongleState& d) {
     const float titleH = ImGui::GetTextLineHeight();
     ImGui::PopFont();
     const float rowH = std::max(titleH, ImGui::GetFrameHeight());
-    const float padY = ImGui::GetStyle().WindowPadding.y;
-    // Stock trackers ignore Doorman's pairing beacons: without this the countdown just runs out (nekovr-todo.md).
-    const char* hint = TR("Only trackers and controllers with Doorman radio firmware can pair. Flash yours in the openhouse installer: Trackers & Controllers.");
-    const float hintH = ImGui::CalcTextSize(hint, nullptr, false, ImGui::GetContentRegionAvail().x - 2 * ImGui::GetStyle().WindowPadding.x).y;
-    ImGui::BeginChild("pairing", ImVec2(0, rowH + ImGui::GetStyle().ItemSpacing.y + hintH + 2 * padY), ImGuiChildFlags_Borders,
+    ImGui::BeginChild("pairing", ImVec2(0, 0), ImGuiChildFlags_Borders | ImGuiChildFlags_AutoResizeY,
                       ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
     const float y0 = ImGui::GetCursorPosY();
     ImGui::SetCursorPosY(y0 + (rowH - titleH) * 0.5f);
@@ -636,7 +632,8 @@ void Ui::PairBar(const DongleState& d) {
     if (ImGui::Button(TR("Stop pairing"), ImVec2(bw, 0))) dongle->StopPairing(Report(TR("Stop pairing")));
     ImGui::SetCursorPosY(y0 + rowH + ImGui::GetStyle().ItemSpacing.y);
     ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
-    ImGui::TextWrapped("%s", hint);
+    // Stock trackers ignore Doorman's pairing beacons: without this the countdown just runs out (nekovr-todo.md).
+    ImGui::TextWrapped("%s", TR("Only trackers and controllers with Doorman radio firmware can pair. Flash yours in the openhouse installer: Trackers & Controllers."));
     ImGui::PopStyleColor();
     ImGui::EndChild();
     ImGui::PopStyleColor();

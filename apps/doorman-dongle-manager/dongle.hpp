@@ -228,7 +228,6 @@ class Dongle {
   ~Dongle();
   const std::string& Serial() const { return serial_; }
   const std::string& Path() const { return paths_[0]; }
-  void SetHub(const std::string& hub, int port);
   bool Alive() const { return alive_; }  // false once unplugged (the manager drops it)
   DongleState Snapshot() const;
 
@@ -409,7 +408,7 @@ class DongleManager {
   const std::vector<std::shared_ptr<Dongle>>& Dongles() const { return dongles_; }
 
  private:
-  struct Found { std::array<std::string, kInterfaces> paths; std::string serial, hub; int port = 0; };
+  struct Found { std::array<std::string, kInterfaces> paths; std::string serial; };
   void Scan();  // background thread: uses zero-I/O ListHid on Windows via ScanDoormanDongles()
 
   std::vector<std::shared_ptr<Dongle>> dongles_;
