@@ -16,6 +16,7 @@
 #include <filesystem>
 #include <fstream>
 #include <functional>
+#include <tuple>
 
 #include "common/dongle_bank.hpp"
 #include "common/dongle_firmware.hpp"
@@ -41,6 +42,11 @@ namespace fs = std::filesystem;
 // openhouse-overlay's colours
 const ImVec4 kGood{0.36f, 0.80f, 0.45f, 1}, kWarn{1.00f, 0.78f, 0.30f, 1}, kBad{1.00f, 0.42f, 0.40f, 1},
     kInfo{0.45f, 0.70f, 1.00f, 1}, kOff{0.55f, 0.58f, 0.62f, 1}, kAccent{1.00f, 0.86f, 0.55f, 1};
+
+// A NekoVR receiver's radios all report the Valve Index board: name them by their hub port instead.
+std::string DongleName(const DongleState& s) {
+  return s.NekoVrRadio() ? lh::i18n::Fmt(TR("NekoVR receiver, radio %d"), s.hubPort) : BoardName(s.board, s.softdeviceVariant);
+}
 
 fs::path SettingsPath() { return lh::platform::FsPath(lh::platform::ConfigDirectory()) / "dongle.json"; }
 
@@ -502,7 +508,7 @@ void Ui::Sidebar(float height) {
   const auto& all = manager_.Dongles();
   const auto cur = Current();
   const DongleState s = cur ? cur->Snapshot() : DongleState{};
-  if (cur) ImGui::TextWrapped("%s", BoardName(s.board, s.softdeviceVariant).c_str());
+  if (cur) ImGui::TextWrapped("%s", DongleName(s).c_str());
   if (all.size() > 1) {
     // The closed selector shows the serial so two dongles of the same model can be told apart.
     const float r = ImGui::GetFontSize() * 0.26f;
@@ -513,9 +519,13 @@ void Ui::Sidebar(float height) {
     const bool open = ImGui::BeginCombo("##dongle", preview.c_str());
     dl->AddCircleFilled(ImVec2(at.x + ImGui::GetStyle().FramePadding.x + r, at.y + ImGui::GetFrameHeight() / 2), r, U32(cur ? RoleColor(s) : kOff));
     if (open) {
-      for (const auto& d : all) {
-        const auto entry = d->Snapshot();
-        const std::string label = "  " + ShortSerial(entry.serial) + "  " + BoardName(entry.board, entry.softdeviceVariant);
+      std::vector<DongleState> entries;   // one receiver's radios together, in port order
+      for (const auto& d : all) entries.push_back(d->Snapshot());
+      std::sort(entries.begin(), entries.end(), [](const DongleState& a, const DongleState& b) {
+        return std::tie(a.hub, a.hubPort, a.serial) < std::tie(b.hub, b.hubPort, b.serial);
+      });
+      for (const auto& entry : entries) {
+        const std::string label = "  " + ShortSerial(entry.serial) + "  " + DongleName(entry);
         const ImVec2 p = ImGui::GetCursorScreenPos();
         if (ImGui::Selectable((label + "##" + entry.serial).c_str(), entry.serial == dongle_)) dongle_ = entry.serial;
         ImGui::GetWindowDrawList()->AddCircleFilled(ImVec2(p.x + r, p.y + ImGui::GetTextLineHeight() / 2), r, U32(RoleColor(entry)));
@@ -609,7 +619,10 @@ void Ui::PairBar(const DongleState& d) {
     ImGui::PopFont();
     const float rowH = std::max(titleH, ImGui::GetFrameHeight());
     const float padY = ImGui::GetStyle().WindowPadding.y;
-    ImGui::BeginChild("pairing", ImVec2(0, rowH + 2 * padY), ImGuiChildFlags_Borders,
+    // Stock trackers ignore Doorman's pairing beacons: without this the countdown just runs out (nekovr-todo.md).
+    const char* hint = TR("Only trackers and controllers with Doorman radio firmware can pair. Flash yours in the openhouse installer: Trackers & Controllers.");
+    const float hintH = ImGui::CalcTextSize(hint, nullptr, false, ImGui::GetContentRegionAvail().x - 2 * ImGui::GetStyle().WindowPadding.x).y;
+    ImGui::BeginChild("pairing", ImVec2(0, rowH + ImGui::GetStyle().ItemSpacing.y + hintH + 2 * padY), ImGuiChildFlags_Borders,
                       ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
     const float y0 = ImGui::GetCursorPosY();
     ImGui::SetCursorPosY(y0 + (rowH - titleH) * 0.5f);
@@ -621,6 +634,10 @@ void Ui::PairBar(const DongleState& d) {
     ImGui::SameLine(ImGui::GetContentRegionMax().x - bw);
     ImGui::SetCursorPosY(y0 + (rowH - ImGui::GetFrameHeight()) * 0.5f);
     if (ImGui::Button(TR("Stop pairing"), ImVec2(bw, 0))) dongle->StopPairing(Report(TR("Stop pairing")));
+    ImGui::SetCursorPosY(y0 + rowH + ImGui::GetStyle().ItemSpacing.y);
+    ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
+    ImGui::TextWrapped("%s", hint);
+    ImGui::PopStyleColor();
     ImGui::EndChild();
     ImGui::PopStyleColor();
     return;
@@ -2338,7 +2355,7 @@ void Ui::DongleStrip(const DongleState& d) {
   const float tlh = TitleHeight(), pad = fs * 0.6f, gap = fs * 1.1f, W = ImGui::GetContentRegionAvail().x;
   float cw = fs * 14;
   for (const auto& s : list)
-    cw = std::max(cw, pad * 2 + tlh + fs * 0.45f + TextSize(BoardName(s.board, s.softdeviceVariant).c_str(), lh::ui::kTitleSize).x);
+    cw = std::max(cw, pad * 2 + tlh + fs * 0.45f + TextSize(DongleName(s).c_str(), lh::ui::kTitleSize).x);
   cw = std::min(cw, W);
   const float ch = pad * 2 + tlh + lh + fh + fs * 0.4f, rowStep = ch + fs * 1.3f;
   const int perRow = std::max(1, int((W + gap) / (cw + gap)));
@@ -2376,7 +2393,7 @@ void Ui::DongleStrip(const DongleState& d) {
     lh::ui::DrawIcon(dl, role == Role::Repeater ? Icon::Repeater : Icon::Dongle, ImVec2(x + tlh / 2, y + tlh / 2), tlh, U32(rc, alpha));
     const float tx = x + tlh + fs * 0.45f;
     dl->PushClipRect(a, b, true);
-    TextAt(dl, ImVec2(tx, y), rc, BoardName(s.board, s.softdeviceVariant).c_str(), lh::ui::kTitleSize, alpha);
+    TextAt(dl, ImVec2(tx, y), rc, DongleName(s).c_str(), lh::ui::kTitleSize, alpha);
     dl->PopClipRect();
     y += tlh + fs * 0.2f;
     float sx = x;

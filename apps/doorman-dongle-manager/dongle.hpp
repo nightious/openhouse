@@ -96,6 +96,8 @@ struct SlotState {
 
 struct DongleState {
   std::string serial, path;
+  std::string hub;   // NekoVR receiver hub it sits on (lh::dfu::NekoVrHubPort), and its port there: 0 if none
+  int hubPort = 0;
   bool open = false;
   std::string error;
   // CMD_INFO
@@ -121,6 +123,10 @@ struct DongleState {
     const auto* b = lh::doorman_boards::Find(board, softdeviceVariant);
     return b && b->indexRadio;
   }   // updates through Valve's bootloader, from the installer
+  // 1A86:8091 is also WCH's generic CH334 hub: only an Index-build radio behind one counts, as in the installer.
+  // shortcut: no 3-radio rule as in FindNekoVrRadios — the manager only sees Doorman radios, so a half-flashed
+  // receiver would fail it; a wrong label is harmless here, unlike a wrong flash.
+  bool NekoVrRadio() const { return hubPort > 0 && IndexRadio(); }
   uint32_t uptimeMs = 0, resetReason = 0;
   uint32_t crashCount = 0, crashType = 0, crashPc = 0;
   bool linkOn = true;
@@ -222,6 +228,7 @@ class Dongle {
   ~Dongle();
   const std::string& Serial() const { return serial_; }
   const std::string& Path() const { return paths_[0]; }
+  void SetHub(const std::string& hub, int port);
   bool Alive() const { return alive_; }  // false once unplugged (the manager drops it)
   DongleState Snapshot() const;
 
@@ -402,7 +409,7 @@ class DongleManager {
   const std::vector<std::shared_ptr<Dongle>>& Dongles() const { return dongles_; }
 
  private:
-  struct Found { std::array<std::string, kInterfaces> paths; std::string serial; };
+  struct Found { std::array<std::string, kInterfaces> paths; std::string serial, hub; int port = 0; };
   void Scan();  // background thread: uses zero-I/O ListHid on Windows via ScanDoormanDongles()
 
   std::vector<std::shared_ptr<Dongle>> dongles_;

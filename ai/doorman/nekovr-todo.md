@@ -117,8 +117,10 @@ Left out of #207 on purpose (old bug, not NekoVR, or needs a decision). Ranked.
 * The firmware stays the idx image. Only the name and id change, so the manager and the installer's
   home show "NekoVR receiver" instead of "Valve Index".
 * Follow `doorman/boards/ADDING_DEVICES.md`.
-* Deferred: 5 verifies each radio by its hub port, so it needs no board id. Until this lands, flashed
-  NekoVR radios show as "Valve Index" in the dongle manager.
+* Deferred: 5 verifies each radio by its hub port, so it needs no board id. The dongle manager names them on
+  the host instead (nekovr-dongle-manager): an Index-build radio behind a receiver hub shows as "NekoVR receiver,
+  radio n" (`DongleName`, `ui.cpp`), and the picker lists one receiver's radios together, by port. A board id
+  would only matter for the installer's home now, and costs a second firmware image and a reflash of every radio.
 
 ### 7. Single-radio NekoVR dongles (deferred: needs a probe first)
 * NekoVR also sells single-radio dongles. They're probably not behind a WCH hub, so the NekoVR page
@@ -151,6 +153,11 @@ Doorman pairs only with devices running Doorman radio firmware: Vive Tracker 1.0
 controllers (Tracker 3.0 / Tundra share the layout, untested). Most NekoVR owners use stock
 trackers. Build 5–6 when Doorman supports the trackers NekoVR users have, or when there are users
 with Index controllers who want it.
+
+Seen on hardware: a user flashed only the receiver, pressed "Pair a device", and nothing joined. That's this
+rule, not a dongle-manager bug: a stock tracker ignores Doorman's pairing beacons. The tracker's own radio needs
+Doorman radio firmware too (installer: Trackers & Controllers). The manager now says so under the pairing
+countdown.
 
 Before building, on hardware:
 1. Pair a Doorman device through a NekoVR radio and check it tracks.
