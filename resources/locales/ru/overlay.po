@@ -1051,11 +1051,11 @@ msgstr "Уменьшает задержку при быстрых движени
 
 #: apps/openhouse-overlay/ui.cpp:1528
 msgid "Keep covered trackers"
-msgstr ""
+msgstr "Удерживать закрытые трекеры"
 
 #: apps/openhouse-overlay/ui.cpp:1528
 msgid "A tracker under a blanket stays in place and keeps turning"
-msgstr ""
+msgstr "Трекер под одеялом остаётся на месте и продолжает поворачиваться"
 
 #: apps/openhouse-overlay/ui.cpp:1530
 msgid "Show repeaters in SteamVR"
