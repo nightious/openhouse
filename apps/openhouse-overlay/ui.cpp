@@ -1525,6 +1525,7 @@ void Ui::SettingsPage() {
   slider("positionSmoothingMs", TR("Position smoothing"), TR("Higher is steadier, lower reacts faster"));
   slider("rotationSmoothingMs", TR("Rotation smoothing"), TR("Higher is steadier, lower reacts faster"));
   toggle("predictWithAcceleration", TR("Acceleration prediction"), TR("Less lag on fast moves"));
+  toggle("holdCoveredTrackers", TR("Keep covered trackers"), TR("A tracker under a blanket stays in place and keeps turning"));
   ImGui::BeginDisabled(!steamvr);
   toggle("showRepeatersInSteamVR", TR("Show repeaters in SteamVR"), TR("Restart SteamVR after changing it"));
   ImGui::EndDisabled();

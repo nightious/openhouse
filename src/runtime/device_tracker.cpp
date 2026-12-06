@@ -80,7 +80,17 @@ void DeviceTracker::SetImuDisabled(bool on) {
     still_ = false;
     quietSince_.reset();
     heldPose_.reset();
+    EndHoldDark("IMU disabled");
   }
+}
+
+void DeviceTracker::EndHoldDark(const std::string& why) {
+  if (!darkPose_) return;
+  char text[192];
+  std::snprintf(text, sizeof text, "covered: hold ended (%s) after %.1f s, turned %.1f deg", why.c_str(), Now() - darkSince_,
+                darkTurn_ * 57.29577951308232);
+  Log(text);
+  darkPose_.reset();
 }
 
 void DeviceTracker::ResetFilter() {
@@ -118,6 +128,24 @@ void DeviceTracker::OnImu(const ImuSample& sample) {
   if (latestImu_ && sample.time < *latestImu_) return;
   latestImu_ = sample.time;
   if (!imuDisabled_) TrackStillness(sample);
+  if (darkPose_) {
+    const double dt = sample.time - darkImu_;
+    darkImu_ = sample.time;
+    if (dt > 0.5) EndHoldDark("IMU gap");
+    else if (sample.time - darkSince_ > holdDarkFor_) EndHoldDark("time limit");
+    else if (sample.saturated & 0x38) EndHoldDark("gyro clipped");
+    else if (!carry_) EndHoldDark("calibration dropped");
+    else if (dt <= 0.05) {  // a short gap isn't integrated across (as PredictNow)
+      // PredictNow's body rate: the gyro less its bias, IMU frame -> body (x[28..30]).
+      const auto& x = carry_->x;
+      const Eigen::Vector3d aa(x[28], x[29], x[30]);
+      const Eigen::Matrix3d imuRot = aa.norm() > 1e-12 ? Eigen::AngleAxisd(aa.norm(), aa.normalized()).toRotationMatrix()
+                                                       : Eigen::Matrix3d::Identity();
+      const Eigen::Vector3d w = imuRot.transpose() * (Eigen::Vector3d(sample.gyro[0], sample.gyro[1], sample.gyro[2]) - Eigen::Vector3d(x[19], x[20], x[21]));
+      if (w.norm() > 0) darkPose_->rotate(Eigen::AngleAxisd(w.norm() * dt, w.normalized()));
+      darkTurn_ += w.norm() * dt;
+    }
+  }
   source_.OnImu(sample);
 }
 
@@ -889,6 +917,15 @@ void DeviceTracker::CheckHealth() {
                   f.x[18], alignment * 57.29577951308232, static_cast<unsigned long long>(f.updateCount));
     Log(details);
   }
+  if (holdDark_ && !darkPose_ && !imuDisabled_ && output_.valid && carry_ && reason.find("no optical samples") != std::string::npos) {
+    darkPose_ = output_.worldFromImu;
+    darkSince_ = darkImu_ = Now();
+    darkTurn_ = 0;
+    char text[192];
+    std::snprintf(text, sizeof text, "covered: holding the pose on the gyro for up to %.0f s (gyro bias %.5f %.5f %.5f rad/s)",
+                  holdDarkFor_, carry_->x[19], carry_->x[20], carry_->x[21]);
+    Log(text);
+  }
   ResetFilter();
 }
 
@@ -967,10 +1004,24 @@ void DeviceTracker::UpdateOutput() {
     lastSmoothAt_ = Now();  // the glide afterwards starts from this held pose, not the gap
     return;
   }
+  // Covered (SetHoldDark): the held pose, valid and coasting; deviceTime advances so the driver republishes.
+  if (!raw.valid && darkPose_) {
+    output_ = raw;  // no velocities, no coverage
+    output_.worldFromImu = *darkPose_;
+    output_.valid = true;
+    output_.state = TrackingState::Coasting;
+    output_.result = TrackingResult::RunningOutOfRange;
+    output_.deviceTime = Now();
+    haveSmooth_ = false;
+    coastAnchor_.reset();
+    heldPose_.reset();
+    return;
+  }
   if (raw.valid) switchedAt_.reset();
   if (!smoothOutput_ || !raw.valid) {
     haveSmooth_ = false;
     coastAnchor_.reset();
+    if (raw.valid) EndHoldDark("light back");
     if (!raw.valid) {
       // A held pose belongs to the old valid track. If the device was moved while
       // lost, keeping it makes the first valid output after reacquisition reuse the
@@ -987,6 +1038,14 @@ void DeviceTracker::UpdateOutput() {
     haveSmooth_ = true;
     offsetP_.setZero();
     offsetQ_.setIdentity();
+    if (darkPose_) {  // light back after a covered hold: glide from the held pose
+      offsetP_ = darkPose_->translation() - p;
+      offsetQ_ = (Eigen::Quaterniond(darkPose_->rotation()) * q.conjugate()).normalized();
+      char text[96];
+      std::snprintf(text, sizeof text, "light back, correction %.1f cm %.1f deg", offsetP_.norm() * 100,
+                    Eigen::AngleAxisd(offsetQ_).angle() * 57.29577951308232);
+      EndHoldDark(text);
+    }
   } else {
     const double dt = raw.deviceTime - lastRaw_.deviceTime;
     if (dt > 0 && dt < 0.25) {
