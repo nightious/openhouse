@@ -400,6 +400,7 @@ class SessionImpl final : public Session, public InputSinkBase {
   std::set<std::string> scaleRoots_;
   void SaveSettings();
   void SetOutputTuning(double positionSmoothing, double rotationSmoothing, bool reportAcceleration) override;
+  void SetHoldCovered(bool trackers, double seconds) override;
   void SetMixedLight(const MixedLightOptions& options) override;
   MixedLightOptions MixedLight() const override {
     std::lock_guard lock(mutex_);
@@ -452,6 +453,8 @@ class SessionImpl final : public Session, public InputSinkBase {
   std::set<std::string> disableImuDevices_;
   double smoothPosition_ = DeviceTracker::kDefaultSmoothing, smoothRotation_ = DeviceTracker::kDefaultSmoothing;
   bool reportAcceleration_ = true;
+  bool holdCoveredTrackers_ = false;  // SetHoldCovered
+  double holdCoveredSeconds_ = 10;
   std::map<std::string, std::string> roles_;  // settings.json "roles": serial -> tracked_controller_role
   bool persist_ = false;
   MixedLightOptions mixed_;  // SetMixedLight
@@ -833,6 +836,7 @@ bool SessionImpl::SetUpDevice(const DeviceId& id, const std::string& config) {
     d.tracker->SetSmoothing(smoothPosition_, smoothRotation_);
     d.tracker->SetReportAcceleration(reportAcceleration_);
     d.tracker->SetHoldStill(d.info.role != DeviceRole::Hmd);  // a still head must not freeze the view
+    d.tracker->SetHoldDark(d.info.role == DeviceRole::Tracker && holdCoveredTrackers_, holdCoveredSeconds_);
     if (disableImuDevices_.count(id)) {
       d.tracker->SetImuDisabled(true);
       Emit(SessionEventType::Log, id, id + ": IMU disabled (optical-only mode via disableImuDevices)", LogLevel::Info);
@@ -2004,6 +2008,9 @@ void SessionImpl::LoadSettings() {
       if (!j.at("hideLostDevices").is_boolean()) throw std::runtime_error("hideLostDevices must be true or false");
       hideLost_ = j.at("hideLostDevices").get<bool>();
     }
+    // Under SteamVR the driver's settings page wins (SetHoldCovered); Monado and WiVRn use these.
+    holdCoveredTrackers_ = j.value("holdCoveredTrackers", false);
+    holdCoveredSeconds_ = j.value("holdCoveredSeconds", 10.0);
     channelPolicy_ = doorman_channels::ParsePolicy(j);
     if (j.contains("roles")) {
       // {"LHR-...": "left_hand" | "right_hand" | "generic_tracker"}, per device; the rest
@@ -2018,6 +2025,15 @@ void SessionImpl::LoadSettings() {
   } catch (const std::exception& e) {
     Emit(SessionEventType::Log, "", "settings " + settingsPath_ + ": " + e.what());
   }
+}
+
+void SessionImpl::SetHoldCovered(bool trackers, double seconds) {
+  std::lock_guard lock(mutex_);
+  if (trackers == holdCoveredTrackers_ && seconds == holdCoveredSeconds_) return;
+  holdCoveredTrackers_ = trackers;
+  holdCoveredSeconds_ = seconds;
+  for (auto& [id, d] : devices_)
+    if (d.tracker) d.tracker->SetHoldDark(d.info.role == DeviceRole::Tracker && trackers, seconds);
 }
 
 void SessionImpl::SetOutputTuning(double positionSmoothing, double rotationSmoothing, bool reportAcceleration) {
@@ -2197,6 +2213,7 @@ void SessionImpl::SetDeviceEnabled(const std::string& serial, bool enabled) {
       d.tracker->SetSmoothing(smoothPosition_, smoothRotation_);
       d.tracker->SetReportAcceleration(reportAcceleration_);
       d.tracker->SetHoldStill(d.info.role != DeviceRole::Hmd);  // a still head must not freeze the view
+      d.tracker->SetHoldDark(d.info.role == DeviceRole::Tracker && holdCoveredTrackers_, holdCoveredSeconds_);
       if (disableImuDevices_.count(serial)) {
         d.tracker->SetImuDisabled(true);
         Emit(SessionEventType::Log, serial, serial + ": IMU disabled (optical-only mode via disableImuDevices)", LogLevel::Info);
@@ -2239,6 +2256,7 @@ void SessionImpl::ResetRoomLocked(const std::string& why) {
     d.tracker->SetSmoothing(smoothPosition_, smoothRotation_);
     d.tracker->SetReportAcceleration(reportAcceleration_);
     d.tracker->SetHoldStill(d.info.role != DeviceRole::Hmd);  // a still head must not freeze the view
+    d.tracker->SetHoldDark(d.info.role == DeviceRole::Tracker && holdCoveredTrackers_, holdCoveredSeconds_);
     if (disableImuDevices_.count(id)) {
       d.tracker->SetImuDisabled(true);
       Emit(SessionEventType::Log, id, id + ": IMU disabled (optical-only mode via disableImuDevices)", LogLevel::Info);
