@@ -871,7 +871,7 @@ bool FlashNekoVrRadios(Job& j, const std::vector<NekoVrRadio>& radios, bool rest
         for (const auto& now : FindNekoVrRadios()) {
           if (now.hub != r.hub || now.port != r.port) continue;
           if (now.state == NekoVrRadio::State::Busy) busy = true;
-          if (restore ? now.state == NekoVrRadio::State::Valve : now.state == NekoVrRadio::State::Doorman && now.dongle.firmware == version)
+          if (restore ? now.state == NekoVrRadio::State::Valve : now.state == NekoVrRadio::State::Doorman && now.dongle.firmware == version && now.dongle.NekoRadio())
             ok = true;
         }
       }
@@ -1953,10 +1953,10 @@ void Ui::WatchDongles(int board) {
     } else {
       s.drives = FindUf2Drives();
     }
-    // An Index radio that doesn't answer reads as board 0 (the UF2 board's id): only its product string says what it is.
+    // An Index or NekoVR radio that doesn't answer reads as board 0 (the UF2 board's id): only its product string says what it is.
     const bool indexPage = b && b->indexRadio;
     for (const auto& d : dongles)
-      if (d.board == board && !neko.count(d.serial) && (indexPage || d.product != "Doorman Valve Index Radio")) s.dongles.push_back(d);
+      if (d.board == board && !neko.count(d.serial) && (indexPage || (d.product != "Doorman Valve Index Radio" && d.product != "Doorman NekoVR Radio"))) s.dongles.push_back(d);
     // receivers still on SlimeVR's firmware, for a board that has a SlimeVR build
     for (const auto& e : lh::doorman_boards::kBoards)
       if (e.id == board && e.slimevrBoard && e.slimevrBoard[0]) { s.slimeReceivers = lh::dfu::FindSlimeVrReceivers(); break; }
@@ -2500,7 +2500,7 @@ void Ui::DonglePage() {
       const auto wanted = [version](const NekoVrRadio& r, bool restore) {
         using S = NekoVrRadio::State;
         return restore ? r.state == S::Doorman || r.state == S::Bootloader
-                       : version && r.state != S::Busy && !(r.state == S::Doorman && r.dongle.firmware == version);
+                       : version && r.state != S::Busy && !(r.state == S::Doorman && r.dongle.firmware == version && r.dongle.NekoRadio());
       };
       if (!version && !indexRestoreOnly_) ImGui::TextColored(kBad, "%s", TR("couldn't read the firmware version from the selected board package"));
       bool openPopup = false;
@@ -2921,13 +2921,14 @@ void Ui::StartDongleUpdate(const std::vector<DongleSlot>& slots) {
     if (dongle.SingleImageRadio()) {   // Index or NekoVR: through Valve's bootloader, with SteamVR's package as the reference
       set(-1, 1, TR("Updating"));
       std::string error;
-      const fs::path image = dongle.NekoRadio() ? NekoImage() : IndexImage();
       const std::string package = IndexRadioPackage(Utf8(steamvr_.root));
       // Asked first: a radio that fails is gone from USB. Behind a WCH hub it's flashed by its hub port
       // (DoormanBootloader); its failure points to the NekoVR page only for a radio the page lists.
       const auto nekoRadios = FindNekoVrRadios();
       const auto it = std::find_if(nekoRadios.begin(), nekoRadios.end(), [&](const NekoVrRadio& r) { return r.serial == dongle.serial; });
       const bool neko = it != nekoRadios.end();
+      // A receiver's radio still on the Index build moves to the NekoVR one
+      const fs::path image = dongle.NekoRadio() || neko ? NekoImage() : IndexImage();
       const auto enter = [&](std::string& serial, std::string* why) {
         return neko ? DoormanBootloader(dongle, serial, why, it->hub, it->port) : DoormanBootloader(dongle, serial, why);
       };

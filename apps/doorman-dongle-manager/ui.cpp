@@ -3590,7 +3590,7 @@ void Ui::Firmware(const DongleState& d) {
   const auto* board = d.FirmwareBoard();
   if (d.board < 0) {
     ImGui::TextDisabled(TR("Waiting for dongle information"));
-  } else if (d.IndexRadio()) {
+  } else if (d.SingleImageRadio()) {
     ImGui::TextWrapped(TR("Update it from openhouse-installer: Update Dongles"));
   } else if (d.Banked()) {
     // Updates itself: the packaged firmware (its board's zip) for the bank that isn't running.

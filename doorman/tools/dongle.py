@@ -37,6 +37,11 @@ def open_dev(want=None, prefix="Doorman "):
     want = os.environ.get("DONGLE", "") if want is None else want   # with several: part of a name or serial
     for d in sorted(dongles(prefix), key=lambda d: not d["product_string"].startswith("Doorman Dongle")):   # real dongles before the Index radio
         if want in d["product_string"] or want in (d.get("serial_number") or ""): return hid.Device(path=d["path"])
+    if prefix == "Doorman Dongle":   # a radio build (Index, NekoVR) only updates through Valve's bootloader
+        for d in dongles():
+            name, serial = d["product_string"], d.get("serial_number") or ""
+            if want in name or want in serial:
+                sys.exit(f"{name} {serial} is a radio: dongle.py doesn't do this on radios (updates: openhouse-installer)")
     sys.exit(f"dongle app not found (6767:0727 '{prefix}…'{' ' + want if want else ''})")
 
 _seq = 0
@@ -387,7 +392,7 @@ def main():
     elif c == "echo": print(cmd(open_dev(), 0x03, " ".join(a[1:]).encode()[:61])[1].rstrip(b"\0"))
     elif c == "reset": cmd(open_dev(), 0x12)
     elif c == "crash-clear": cmd(open_dev(), 0x14)
-    elif c == "crash-test": cmd(open_dev(), 0x13, bytes([int(a[1])]))
+    elif c == "crash-test": cmd(open_dev(prefix="Doorman Dongle"), 0x13, bytes([int(a[1])]))
     elif c == "dfu": cmd(open_dev(prefix="Doorman Dongle"), 0x10); print("drive:", wait_drive())
     elif c == "bootinfo":
         d = wait_drive(3)

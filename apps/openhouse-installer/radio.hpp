@@ -154,7 +154,7 @@ bool TriggerIndexRadioDfu(const std::string& serial);    // a stock radio into i
 
 // ---- NekoVR receivers: Valve radios (nRF52840, Valve's bootloader) behind one hub, port = radio number ----
 struct NekoVrRadio {
-  // Whose firmware it runs. Busy: an Index-build Doorman radio that didn't answer (SteamVR or the dongle manager holds
+  // Whose firmware it runs. Busy: an Index- or NekoVR-build Doorman radio that didn't answer (SteamVR or the dongle manager holds
   // it): it counts toward its receiver, but can't be flashed until it answers.
   enum class State { NekoVr, Valve, Bootloader, Doorman, Busy } state = State::NekoVr;
   std::string hub;          // the receiver's hub: radios group by it

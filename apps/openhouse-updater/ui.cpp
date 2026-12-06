@@ -575,7 +575,7 @@ void Ui::DrawDongle(DongleView& v, float width) {
   } else if (v.firmwareOld) {
     ImGui::TextColored(kWarn, TR("Dongle firmware %s, update to %s"), Hex4(st.firmware).c_str(), Hex4(packaged).c_str());
     if (!v.canUpdateHere)
-      ImGui::TextColored(kMuted, "%s", st.IndexRadio() ? TR("Update it from openhouse-installer") : TR("Too old to update here: use openhouse-installer"));
+      ImGui::TextColored(kMuted, "%s", st.SingleImageRadio() ? TR("Update it from openhouse-installer") : TR("Too old to update here: use openhouse-installer"));
   } else {
     ImGui::TextColored(kGood, TR("Dongle firmware %s, up to date"), Hex4(st.firmware).c_str());
   }

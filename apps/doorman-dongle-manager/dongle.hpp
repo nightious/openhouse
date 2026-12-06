@@ -127,10 +127,10 @@ struct DongleState {
     return b && std::strcmp(b->bootloader, "nordic_dfu") == 0;
   }
   bool Banked() const { return bank != 0; }   // runs the two-bank layout: updates itself
-  bool IndexRadio() const {
+  bool SingleImageRadio() const {   // Index or NekoVR radio build: updates through Valve's bootloader, from the installer
     const auto* b = lh::doorman_boards::Find(board, softdeviceVariant);
-    return b && b->indexRadio;
-  }   // updates through Valve's bootloader, from the installer
+    return b && (b->indexRadio || b->nekoRadio);
+  }
   uint32_t uptimeMs = 0, resetReason = 0;
   uint32_t crashCount = 0, crashType = 0, crashPc = 0;
   bool linkOn = true;

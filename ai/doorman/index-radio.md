@@ -136,13 +136,13 @@ Dongles for one already running Doorman). It does what `radiotool flash` does, i
   one already runs Doorman (a mic radio flashed by an earlier beta is restored by hand first). Radios behind
   a NekoVR receiver's hub (`1A86:8091` / `809E`) are left out of this page and don't count: they have their
   own page, Doorman > Dongle > NekoVR receiver, which flashes several per receiver, one at a time
-  (`FindNekoVrRadios`, `nekovr-todo.md` item 5). `1A86:8091` is also WCH's CH334, a common generic 4-port
+  (`FindNekoVrRadios`, `nekovr-todo.md` Done). `1A86:8091` is also WCH's CH334, a common generic 4-port
   hub, so behind it only NekoVR's app (`28DE:2102 -<port>YX`), Valve's Index app (`-RYB`), Valve's bootloader
-  (`28DE:2104`, also `-RYB`) and Index-build Doorman dongles count as NekoVR radios (any other `28DE:2102`, such as Valve's own
+  (`28DE:2104`, also `-RYB`) and Index- or NekoVR-build Doorman radios count as NekoVR radios (any other `28DE:2102`, such as Valve's own
   dongles, doesn't); another board's Doorman dongle in a CH334 hub stays on its own page. A hub (either id, both
-  are generic WCH parts) counts as a receiver only with at least 3 such radios behind it (an Index-build Doorman
-  dongle that doesn't answer, e.g. held by SteamVR, counts too by its product string "Doorman Valve Index Radio",
-  but gets no row until it answers, and the receiver's Flash all / Restore all wait for it): a headset has at most
+  are generic WCH parts) counts as a receiver only with at least 3 such radios behind it (an Index- or NekoVR-build
+  Doorman radio that doesn't answer, e.g. held by SteamVR, counts too by its product string ("Doorman Valve Index
+  Radio" or "Doorman NekoVR Radio", `radio.cpp:985`), but gets no row until it answers, and the receiver's Flash all / Restore all wait for it): a headset has at most
   2 (`-RYB` and `-LYM`/`-LYX`), a receiver 4 or 7. A hub that passed once is remembered (by its instance id, with every
   radio serial seen behind it), so a receiver stays one while radios restart or it is still enumerating; it is
   forgotten once no radio behind it has a serial seen there before (unplugged, or another hub in that port);
