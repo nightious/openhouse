@@ -131,11 +131,11 @@ void DeviceTracker::OnImu(const ImuSample& sample) {
   if (darkPose_) {
     const double dt = sample.time - darkImu_;
     darkImu_ = sample.time;
-    if (dt > 0.5) EndHoldDark("IMU gap");
+    if (dt > 0.25) EndHoldDark("IMU gap");  // nothing else fills a gap in: integrate up to the filter's own limit
     else if (sample.time - darkSince_ > holdDarkFor_) EndHoldDark("time limit");
     else if (sample.saturated & 0x38) EndHoldDark("gyro clipped");
     else if (!carry_) EndHoldDark("calibration dropped");
-    else if (dt <= 0.05) {  // a short gap isn't integrated across (as PredictNow)
+    else {
       // PredictNow's body rate: the gyro less its bias, IMU frame -> body (x[28..30]).
       const auto& x = carry_->x;
       const Eigen::Vector3d aa(x[28], x[29], x[30]);
