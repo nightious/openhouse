@@ -103,9 +103,10 @@ jobs:
       # Built alongside the firmware job: linux-package / windows-package add its images afterwards.
       - run: echo "OPENHOUSE_FIRMWARES=none" >> "$GITHUB_ENV"
       - name: Install build tools
+        timeout-minutes: 5  # a stalled apt mirror otherwise hangs until the 6 h job limit
         run: |
           sudo apt-get update
-          sudo apt-get install -y ninja-build pkg-config mingw-w64
+          sudo apt-get install -y -o Acquire::Retries=3 ninja-build pkg-config mingw-w64
           # std::thread needs MinGW's posix thread model (Ubuntu defaults to win32).
           sudo update-alternatives --set x86_64-w64-mingw32-gcc /usr/bin/x86_64-w64-mingw32-gcc-posix
           sudo update-alternatives --set x86_64-w64-mingw32-g++ /usr/bin/x86_64-w64-mingw32-g++-posix
