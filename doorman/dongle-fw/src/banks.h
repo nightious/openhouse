@@ -13,7 +13,8 @@
    0x10000 / 0x70000. "sd" (Pro Micro with the SoftDevice area kept): stub at 0x26000, banks at 0x30000 /
    0x8E000, ending at the pairing page (0xEC000). "833_uf2" (nRF52833, MBR only): stub at 0x1000, banks at
    0x10000 / 0x30000. "833_sd" (nRF52833 with S140 7.3.0, up to 0x27000): stub at 0x27000, banks at
-   0x32000 / 0x48000, ending below the pairing page (0x5F000). */
+   0x32000 / 0x48000, ending below the pairing page (0x5F000). "valve" (the Index HMD and NekoVR receiver radios, Valve's
+   serial-DFU bootloader): stub at 0x26000, banks at 0x40000 / 0x88000 (to 0xD0000). */
 #include <stdint.h>
 #include "dongle.h"
 
@@ -21,11 +22,15 @@
 #error "Select a supported flash layout for the target SoC"
 #endif
 
-#if BOARD_IDX
-/* Index HMD radio: no banks, one image at 0x26000 updated through Valve's serial DFU (ai/doorman/index-radio.md). */
-#define BANK_A          0x00026000u
-#define BANK_B          0x00026000u
-#define BANK_SIZE       0x000B9000u
+#if BANK_LAYOUT_VALVE
+/* The Valve radios (Index HMD, NekoVR receiver): S140 6.1.1 below 0x26000, the stub and its payload from 0x26000 (what
+   Valve's bootloader installs and checks), the banks above it up to 0xD0000. 0xD0000-0xDEFFF stays as it was: the
+   pages below the bootloader are where Valve's stock app keeps its data (the bootloader keeps them across app
+   updates), so a radio restored to it doesn't find our firmware there. 0xDF000: the pairing page; 0xE0000: the
+   bootloader. */
+#define BANK_A          0x00040000u
+#define BANK_B          0x00088000u
+#define BANK_SIZE       0x00048000u
 #elif BANK_LAYOUT_833_UF2
 /* UF2 without SoftDevice, app at 0x1000. Keep the original receiver storage at 0x6E000. */
 #define BANK_A          0x00010000u

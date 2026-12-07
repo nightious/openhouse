@@ -11,7 +11,7 @@ One file per build; the file name is the board name. `doorman/tools/boards.py` t
 `build/board_<name>.h` (passed with `-include`: BOARD_ID, DONGLE_PRODUCT, LED, FEM, REGOUT0, PAIR_PAGE,
 GPREGRET values), `build/boards.mk` (which boards to build, chip and layout) and the apps' table
 `src/common/doorman_boards.hpp` (checked in; CI runs `check-cpp`). Left-out fields take defaults.
-The flash layout follows from the fields: `idx` for the Index radio, `833_uf2` for an nRF52833, `sd` with a
+The flash layout follows from the fields: `valve` for the Index and NekoVR radios, `833_uf2` for an nRF52833, `sd` with a
 SoftDevice, else `std`. Ids 0-4 are openhouse's own boards (their own installer tiles); higher ids are listed
 under Other Dongles. A board with and without a SoftDevice shares one id (two files).
 How to add one: `doorman/boards/ADDING_DEVICES.md`. `make check-nrf52833` builds only the nRF52833 boards.
@@ -19,7 +19,7 @@ How to add one: `doorman/boards/ADDING_DEVICES.md`. `make check-nrf52833` builds
 ## Packages: one zip per board
 
 `make` also writes `build/zips/<board>.zip` (`boards.py zip`): board.json (the board, the firmware version),
-the install image (install.uf2 or install.hex; image.bin for the Index radio), bank-a.bin and bank-b.bin.
+the install image (install.uf2 or install.hex; image.bin, the stub image, for the Valve radios), bank-a.bin and bank-b.bin.
 `scripts/stage-firmwares.py` puts them in `firmwares/dongle/`. CI's firmware job builds `firmwares/` once and
 the Linux and Windows jobs package that (OPENHOUSE_FIRMWARES); `scripts/build-all.sh` does the same locally.
 
@@ -68,9 +68,12 @@ ceiling ≈ 8 devices per dongle (needs `DML_SLOTS` and the USB split changed); 
 
 * Product string names the board: "Doorman Dongle Pro Micro" (sd/nosd UF2), "Doorman Dongle Holyiot",
   "Doorman Dongle PCA10059". The driver (`doorman_dongle.cpp`) and `dongle.py` match the
-  "Doorman " prefix and the dongle manager matches `6767:0727` only, so the Index radio's Doorman build
-  ("Doorman Valve Index Radio") is found too;
-  `dongle.py`'s firmware-rewriting commands (flash, dfu, bank-update) take only "Doorman Dongle".
+  "Doorman " prefix and the dongle manager matches `6767:0727` only, so the Index and NekoVR radio builds
+  ("Doorman Valve Index Radio", "Doorman NekoVR Radio") are found too;
+  `dongle.py`'s commands that rewrite its firmware or can drop it into a bootloader (flash, dfu, bank-update,
+  crash-test) take only "Doorman Dongle", and say so when the device asked for is a radio.
+  The driver also takes a dongle whose product string is empty (`doorman_dongle.cpp:130`); `dongle.py`
+  doesn't (none seen yet).
 * Commands also work over the control endpoint: a feature SET_REPORT carries the command (as the OUT
   report does), a feature GET_REPORT on interface 0 returns the last reply. Kept on purpose: a dongle
   whose interrupt endpoints don't get through (seen behind one USB hub: control worked, interrupt
@@ -111,7 +114,8 @@ ceiling ≈ 8 devices per dongle (needs `DML_SLOTS` and the USB split changed); 
   as payload; then bank A and bank B, each a 4 KB header page + image (`src/banks.h`):
   "std" A 0x10000 / B 0x70000 (0x60000 each), "sd" A 0x30000 / B 0x8E000 (0x5E000 each, to the pairing
   page). nRF52833: "833_uf2" A 0x10000 / B 0x30000 (0x20000 each), "833_sd" (S140 7.3.0, the stub
-  at 0x27000) A 0x32000 / B 0x48000 (0x16000 each, to 0x5E000, below the pairing page 0x5F000). Header: magic "OHBK", sequence, size, CRC32, origin (CRC of the stub payload the chain started from).
+  at 0x27000) A 0x32000 / B 0x48000 (0x16000 each, to 0x5E000, below the pairing page 0x5F000). "valve" (the Index and
+  NekoVR radios, Valve's bootloader; index-radio.md) stub at 0x26000, A 0x40000 / B 0x88000 (0x48000 each, to 0xD0000). Header: magic "OHBK", sequence, size, CRC32, origin (CRC of the stub payload the chain started from).
 * The stub boots the valid bank with the highest sequence. With no valid bank, or when the newest bank's
   origin isn't its payload (a bootloader just installed a new one), it installs its payload into bank A
   first (sequence + 1). So a bootloader flash always takes effect (rescue, downgrade).

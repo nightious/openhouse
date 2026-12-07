@@ -5,13 +5,20 @@ msgstr ""
 "X-Language-Name: Русский\n"
 "Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<12 || n%100>14) ? 1 : 2);\n"
 
+#: apps/doorman-dongle-manager/dongle.cpp:928
+#: apps/doorman-dongle-manager/dongle.cpp:940
+#: apps/doorman-dongle-manager/dongle.cpp:975
+#: apps/doorman-dongle-manager/dongle.cpp:999
+msgid "the dongle didn't answer"
+msgstr "донгл не ответил"
+
 #: apps/doorman-dongle-manager/dongle.cpp:1310
-#: apps/openhouse-installer/radio.cpp:833
+#: apps/openhouse-installer/radio.cpp:834
 msgid "the dongle didn't start the update"
 msgstr "донгл не начал обновление"
 
 #: apps/doorman-dongle-manager/dongle.cpp:1317
-#: apps/openhouse-installer/radio.cpp:840
+#: apps/openhouse-installer/radio.cpp:841
 msgid "the new firmware didn't check out"
 msgstr "новая прошивка не прошла проверку"
 
@@ -37,8 +44,8 @@ msgstr "Пусто"
 
 #: apps/doorman-dongle-manager/ui.cpp:386
 #: apps/openhouse-installer/ui.cpp:708
-#: apps/openhouse-installer/ui.cpp:3075
-#: apps/openhouse-updater/ui.cpp:207
+#: apps/openhouse-installer/ui.cpp:3076
+#: apps/openhouse-updater/ui.cpp:216
 msgid "Doorman Dongle"
 msgstr "Донгл Doorman"
 
@@ -65,14 +72,14 @@ msgstr "О программе"
 #: apps/doorman-dongle-manager/ui.cpp:728
 #: apps/doorman-dongle-manager/ui.cpp:948
 #: apps/doorman-dongle-manager/ui.cpp:1013
-#: apps/openhouse-installer/ui.cpp:3017
+#: apps/openhouse-installer/ui.cpp:3018
 msgid "Slot"
 msgstr "Слот"
 
 #: apps/doorman-dongle-manager/ui.cpp:729
 #: apps/doorman-dongle-manager/ui.cpp:947
 #: apps/doorman-dongle-manager/ui.cpp:1015
-#: apps/openhouse-installer/ui.cpp:3018
+#: apps/openhouse-installer/ui.cpp:3019
 msgid "Device"
 msgstr "Устройство"
 
@@ -110,8 +117,8 @@ msgstr "Выключено"
 
 #: apps/doorman-dongle-manager/ui.cpp:803
 #: apps/doorman-dongle-manager/ui.cpp:2956
-#: apps/openhouse-installer/ui.cpp:3015
-#: apps/openhouse-installer/ui.cpp:3039
+#: apps/openhouse-installer/ui.cpp:3016
+#: apps/openhouse-installer/ui.cpp:3040
 #, c-format
 msgid "Slot %d"
 msgstr "Слот %d"
@@ -136,7 +143,7 @@ msgid "Reading..."
 msgstr "Чтение…"
 
 #: apps/doorman-dongle-manager/ui.cpp:950
-#: apps/openhouse-installer/ui.cpp:3019
+#: apps/openhouse-installer/ui.cpp:3020
 #: apps/openhouse-overlay/ui.cpp:600
 #: apps/openhouse-overlay/ui.cpp:728
 msgid "State"
@@ -196,41 +203,46 @@ msgstr "%s — ошибка: %s"
 
 #: apps/doorman-dongle-manager/ui.cpp:3562
 #: apps/openhouse-installer/ui.cpp:1734
-#: apps/openhouse-installer/ui.cpp:3015
-#: apps/openhouse-installer/ui.cpp:3075
+#: apps/openhouse-installer/ui.cpp:3016
+#: apps/openhouse-installer/ui.cpp:3076
 msgid "Dongle"
 msgstr "Донгл"
 
 #: apps/doorman-dongle-manager/ui.cpp:3604
 #: apps/doorman-dongle-manager/ui.cpp:3617
-#: apps/openhouse-updater/ui.cpp:620
+#: apps/openhouse-updater/ui.cpp:719
 msgid "Updating..."
 msgstr "Обновление…"
 
 #: apps/doorman-dongle-manager/ui.cpp:3664
 #: apps/doorman-dongle-manager/ui.cpp:3701
-#: apps/openhouse-updater/ui.cpp:642
-#: apps/openhouse-updater/ui.cpp:799
+#: apps/openhouse-updater/ui.cpp:741
+#: apps/openhouse-updater/ui.cpp:898
 #, c-format
 msgid "Update failed: %s"
 msgstr "Не удалось обновить: %s"
 
 #: apps/openhouse-installer/ui.cpp:708
-#: apps/openhouse-updater/ui.cpp:207
+#: apps/openhouse-updater/ui.cpp:216
 msgid "Valve Index Radio"
 msgstr "Радиомодуль Valve Index"
+
+#: apps/openhouse-installer/ui.cpp:817
+#: apps/openhouse-updater/ui.cpp:460
+msgid "the radio didn't come up in its bootloader: unplug the receiver, plug it back in and try again"
+msgstr "радиомодуль не перешёл в режим загрузчика. Отключите приёмник, подключите его снова и повторите попытку"
 
 #: apps/openhouse-installer/ui.cpp:1362
 #: apps/openhouse-overlay/ui.cpp:487
 #: apps/openhouse-overlay/ui.cpp:494
-#: apps/openhouse-updater/ui.cpp:647
+#: apps/openhouse-updater/ui.cpp:746
 msgid "Update available"
 msgstr "Доступно обновление"
 
 #: apps/openhouse-installer/ui.cpp:1363
 #: apps/openhouse-installer/ui.cpp:2920
-#: apps/openhouse-installer/ui.cpp:3061
-#: apps/openhouse-installer/ui.cpp:3074
+#: apps/openhouse-installer/ui.cpp:3062
+#: apps/openhouse-installer/ui.cpp:3075
 msgid "Up to date"
 msgstr "Последняя версия"
 
@@ -266,61 +278,68 @@ msgstr "Трекер"
 msgid "Wireless"
 msgstr "Беспроводное подключение"
 
+#: apps/openhouse-installer/ui.cpp:2026
+#: apps/openhouse-installer/ui.cpp:2252
+#: apps/openhouse-installer/ui.cpp:2408
+#: src/common/valve_radio.cpp:109
+msgid "firmware not found in the firmwares folder"
+msgstr "прошивка не найдена в папке firmwares"
+
 #: apps/openhouse-installer/ui.cpp:2072
 #: apps/openhouse-overlay/ui.cpp:1152
 msgid "Kuroshin"
 msgstr "Kuroshin"
 
 #: apps/openhouse-installer/ui.cpp:2846
-#: apps/openhouse-updater/ui.cpp:531
+#: apps/openhouse-updater/ui.cpp:630
 msgid "Select the dongle"
 msgstr "Выберите донгл"
 
 #: apps/openhouse-installer/ui.cpp:2863
-#: apps/openhouse-updater/ui.cpp:499
+#: apps/openhouse-updater/ui.cpp:598
 msgid "No Doorman Dongles plugged in"
 msgstr "Донглы Doorman не подключены"
 
 #: apps/openhouse-installer/ui.cpp:2863
-#: apps/openhouse-updater/ui.cpp:499
+#: apps/openhouse-updater/ui.cpp:598
 msgid "Looking for dongles..."
 msgstr "Поиск донглов…"
 
 #: apps/openhouse-installer/ui.cpp:2907
 #: apps/openhouse-installer/ui.cpp:2922
-#: apps/openhouse-installer/ui.cpp:2956
-#: apps/openhouse-updater/ui.cpp:637
+#: apps/openhouse-installer/ui.cpp:2957
+#: apps/openhouse-updater/ui.cpp:736
 msgid "Updating"
 msgstr "Обновление"
 
-#: apps/openhouse-installer/ui.cpp:2939
-#: apps/openhouse-installer/ui.cpp:2961
-#: apps/openhouse-installer/ui.cpp:2968
-#: apps/openhouse-updater/ui.cpp:641
+#: apps/openhouse-installer/ui.cpp:2940
+#: apps/openhouse-installer/ui.cpp:2962
+#: apps/openhouse-installer/ui.cpp:2969
+#: apps/openhouse-updater/ui.cpp:740
 msgid "Updated"
 msgstr "Обновлено"
 
-#: apps/openhouse-installer/ui.cpp:3042
-#: apps/openhouse-updater/ui.cpp:245
+#: apps/openhouse-installer/ui.cpp:3043
+#: apps/openhouse-updater/ui.cpp:261
 msgid "Paired device"
 msgstr "Сопряжённое устройство"
 
-#: apps/openhouse-installer/ui.cpp:3052
-#: apps/openhouse-updater/ui.cpp:645
+#: apps/openhouse-installer/ui.cpp:3053
+#: apps/openhouse-updater/ui.cpp:744
 msgid "Off, up to date"
 msgstr "Выключено, версия актуальна"
 
-#: apps/openhouse-installer/ui.cpp:3117
-#: apps/openhouse-installer/ui.cpp:3120
-#: apps/openhouse-updater/ui.cpp:507
-#: apps/openhouse-updater/ui.cpp:510
+#: apps/openhouse-installer/ui.cpp:3118
+#: apps/openhouse-installer/ui.cpp:3121
+#: apps/openhouse-updater/ui.cpp:606
+#: apps/openhouse-updater/ui.cpp:609
 msgid "Devices off"
 msgstr "Выключенные устройства"
 
 #: apps/openhouse-overlay/ui.cpp:319
 #: apps/openhouse-overlay/ui.cpp:591
 #: apps/openhouse-overlay/ui.cpp:700
-#: apps/openhouse-updater/ui.cpp:585
+#: apps/openhouse-updater/ui.cpp:684
 msgid "Devices"
 msgstr "Устройства"
 
@@ -331,7 +350,7 @@ msgid "Manage base stations"
 msgstr "Управление базовыми станциями"
 
 #: apps/openhouse-overlay/ui.cpp:1332
-#: apps/openhouse-updater/ui.cpp:780
+#: apps/openhouse-updater/ui.cpp:879
 msgid "Repeaters"
 msgstr "Ретрансляторы"
 
@@ -372,3 +391,27 @@ msgstr "не удалось прочитать серийный номер USB �
 #: src/common/ui_language.hpp:47
 msgid "Language"
 msgstr "Язык"
+
+#: src/common/valve_radio.cpp:105
+#: src/common/valve_radio.cpp:112
+msgid "SteamVR's Index radio package wasn't found"
+msgstr "пакет прошивки радиомодуля Index из SteamVR не найден"
+
+#: src/common/valve_radio.cpp:135
+#, c-format
+msgid "couldn't reach the radio%s, close SteamVR and try again"
+msgstr "не удалось связаться с радиомодулем%s. Закройте SteamVR и повторите попытку"
+
+#: src/common/valve_radio.cpp:145
+#, c-format
+msgid "the radio didn't come up in its bootloader%s, unplug it (or power cycle the headset), plug it back in and try again"
+msgstr "радиомодуль не перешёл в режим загрузчика%s. Отключите и подключите его (или отключите и снова подключите питание шлема), затем повторите попытку"
+
+#: src/common/valve_radio.cpp:158
+msgid "the radio stopped answering: unplug it (or power cycle the headset), plug it back in, then try again"
+msgstr "радиомодуль перестал отвечать. Отключите и подключите его (или отключите и снова подключите питание шлема), затем повторите попытку"
+
+#: src/common/valve_radio.cpp:166
+#, c-format
+msgid "this isn't an Index radio (application at 0x%X, hardware 0x%X), nothing was written"
+msgstr "это не радиомодуль Index (приложение по адресу 0x%X, оборудование 0x%X), ничего не записано"

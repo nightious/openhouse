@@ -22,8 +22,21 @@ make -C doorman/dongle-fw idx      -> build/doorman_dongle_idx.bin
 | DFU settings | `0x000FF000` |
 | Valve serial-DFU bootloader | `0x000E0000`–`0x000FDFFF` (`BOOTLOADER_SIZE` 0x1E000) |
 
-The application is linked by `ld/app_idx.ld` (flash `0x26000`, RAM
-`0x20000000 + 0x3E000`). Build flags: `-DVARIANT_SD=1 -DBOARD_IDX=1`.
+Since dongle firmware 0x003F the Index and NekoVR builds run the two-bank layout like every board (`src/banks.h`,
+layout `valve`): the boot stub with bank A packed at `0x26000` (`ld/stub_valve.ld`, about 42 KB, to `0x40000` at
+most), bank A at `0x40000` and bank B at `0x88000` (0x48000 each, to `0xD0000`; `ld/bank_valve_*.ld`), RAM
+`0x20000000 + 0x3E000`. Valve's bootloader installs and checks only the stub image (`image.bin` in the zip); the banks
+above it change through self-updates (cmd 0x40-0x42), so the bootloader's image never changes after an install.
+`0xD0000`-`0xDEFFF` is never written: the pages below the bootloader are where Valve's stock app keeps its data, and a
+radio restored to it must not find our firmware there. With nothing to boot (no valid bank, no payload) the stub asks
+Valve's bootloader for DFU (`GPREGRET = 0xB1`) instead of hanging: the bootloader starts the stub as long as its own
+image checks out, and only the app could ask it otherwise. `doorman/test/valve_stub_emu.py` runs the built image in
+Unicorn against a modelled flash and checks all of this.
+
+Radios on the older single image (before 0x003F, bank 0 in cmd 0x01) move over once through Valve's bootloader:
+openhouse-updater does it on its own (`MigrateRadio`, one radio at a time, SteamVR's Index radio package as the
+signed reference), as do the installer's Update Dongles and its Index / NekoVR pages. From then on they update
+themselves like every dongle.
 
 ## Board (`BOARD_IDX`)
 
@@ -32,7 +45,7 @@ The application is linked by `ld/app_idx.ld` (flash `0x26000`, RAM
 | board id (cmd 0x01 byte 57) | 4 |
 | USB product string | `Doorman Valve Index Radio`, VID/PID `6767:0727` |
 | DFU entry magic | `0x11`/`0x10` both set `GPREGRET = 0xB1` (Valve's `BOOTLOADER_DFU_START`) |
-| banks / boot stub | none — one image, updated through the bootloader |
+| banks / boot stub | two banks and a boot stub (0x003F+; one image before) |
 | pairing page | `0xDF000` |
 | LED | not driven (pin unknown) |
 | FEM/PA pins | not configured (none known; only the Holyiot board has them) |
@@ -136,13 +149,13 @@ Dongles for one already running Doorman). It does what `radiotool flash` does, i
   one already runs Doorman (a mic radio flashed by an earlier beta is restored by hand first). Radios behind
   a NekoVR receiver's hub (`1A86:8091` / `809E`) are left out of this page and don't count: they have their
   own page, Doorman > Dongle > NekoVR receiver, which flashes several per receiver, one at a time
-  (`FindNekoVrRadios`, `nekovr-todo.md` item 5). `1A86:8091` is also WCH's CH334, a common generic 4-port
+  (`FindNekoVrRadios`, `nekovr-todo.md` Done). `1A86:8091` is also WCH's CH334, a common generic 4-port
   hub, so behind it only NekoVR's app (`28DE:2102 -<port>YX`), Valve's Index app (`-RYB`), Valve's bootloader
-  (`28DE:2104`, also `-RYB`) and Index-build Doorman dongles count as NekoVR radios (any other `28DE:2102`, such as Valve's own
+  (`28DE:2104`, also `-RYB`) and Index- or NekoVR-build Doorman radios count as NekoVR radios (any other `28DE:2102`, such as Valve's own
   dongles, doesn't); another board's Doorman dongle in a CH334 hub stays on its own page. A hub (either id, both
-  are generic WCH parts) counts as a receiver only with at least 3 such radios behind it (an Index-build Doorman
-  dongle that doesn't answer, e.g. held by SteamVR, counts too by its product string "Doorman Valve Index Radio",
-  but gets no row until it answers, and the receiver's Flash all / Restore all wait for it): a headset has at most
+  are generic WCH parts) counts as a receiver only with at least 3 such radios behind it (an Index- or NekoVR-build
+  Doorman radio that doesn't answer, e.g. held by SteamVR, counts too by its product string ("Doorman Valve Index
+  Radio" or "Doorman NekoVR Radio", `radio.cpp:985`), but gets no row until it answers, and the receiver's Flash all / Restore all wait for it): a headset has at most
   2 (`-RYB` and `-LYM`/`-LYX`), a receiver 4 or 7. A hub that passed once is remembered (by its instance id, with every
   radio serial seen behind it), so a receiver stays one while radios restart or it is still enumerating; it is
   forgotten once no radio behind it has a serial seen there before (unplugged, or another hub in that port);

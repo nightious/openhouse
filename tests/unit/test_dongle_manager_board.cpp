@@ -52,4 +52,22 @@ TEST(DongleManagerBoardTest, UnreadAndUnrecognizedIdsCannotSelectFirmware) {
   EXPECT_EQ(BoardName(state.board), "Unknown board (#255)");
   EXPECT_EQ(state.FirmwareBoard(), nullptr);
 }
+
+TEST(DongleManagerBoardTest, IndexAndNekoVrRadioBuildsUpdateFromTheInstaller) {
+  std::array<uint8_t, 61> info{};
+  info[57] = 23;  // nekovr
+  info[6] = 1;
+  DongleState state;
+  state.ReadBoardInfo(info);
+  EXPECT_TRUE(state.SingleImageRadio());
+
+  info[57] = 4;  // Index radio
+  state.ReadBoardInfo(info);
+  EXPECT_TRUE(state.SingleImageRadio());
+
+  info[57] = 9;  // Recv33
+  info[6] = 0;
+  state.ReadBoardInfo(info);
+  EXPECT_FALSE(state.SingleImageRadio());
+}
 }  // namespace

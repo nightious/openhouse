@@ -25,13 +25,6 @@ msgstr "新固件校验失败，中继器将继续使用原固件"
 msgid "Done: the repeater restarts with the new firmware"
 msgstr "更新完成，中继器将使用新固件重启"
 
-#: apps/doorman-dongle-manager/dongle.cpp:928
-#: apps/doorman-dongle-manager/dongle.cpp:940
-#: apps/doorman-dongle-manager/dongle.cpp:975
-#: apps/doorman-dongle-manager/dongle.cpp:999
-msgid "the dongle didn't answer"
-msgstr "接收器未响应"
-
 #: apps/doorman-dongle-manager/dongle.cpp:940
 msgid "Pairing stopped"
 msgstr "已停止配对"

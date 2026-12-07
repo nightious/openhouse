@@ -5,13 +5,20 @@ msgstr ""
 "X-Language-Name: 简体中文\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
+#: apps/doorman-dongle-manager/dongle.cpp:928
+#: apps/doorman-dongle-manager/dongle.cpp:940
+#: apps/doorman-dongle-manager/dongle.cpp:975
+#: apps/doorman-dongle-manager/dongle.cpp:999
+msgid "the dongle didn't answer"
+msgstr "接收器未响应"
+
 #: apps/doorman-dongle-manager/dongle.cpp:1310
-#: apps/openhouse-installer/radio.cpp:833
+#: apps/openhouse-installer/radio.cpp:834
 msgid "the dongle didn't start the update"
 msgstr "接收器未开始更新"
 
 #: apps/doorman-dongle-manager/dongle.cpp:1317
-#: apps/openhouse-installer/radio.cpp:840
+#: apps/openhouse-installer/radio.cpp:841
 msgid "the new firmware didn't check out"
 msgstr "新固件校验失败"
 
@@ -37,8 +44,8 @@ msgstr "空"
 
 #: apps/doorman-dongle-manager/ui.cpp:386
 #: apps/openhouse-installer/ui.cpp:708
-#: apps/openhouse-installer/ui.cpp:3075
-#: apps/openhouse-updater/ui.cpp:207
+#: apps/openhouse-installer/ui.cpp:3076
+#: apps/openhouse-updater/ui.cpp:216
 msgid "Doorman Dongle"
 msgstr "Doorman接收器"
 
@@ -65,14 +72,14 @@ msgstr "关于"
 #: apps/doorman-dongle-manager/ui.cpp:728
 #: apps/doorman-dongle-manager/ui.cpp:948
 #: apps/doorman-dongle-manager/ui.cpp:1013
-#: apps/openhouse-installer/ui.cpp:3017
+#: apps/openhouse-installer/ui.cpp:3018
 msgid "Slot"
 msgstr "插槽"
 
 #: apps/doorman-dongle-manager/ui.cpp:729
 #: apps/doorman-dongle-manager/ui.cpp:947
 #: apps/doorman-dongle-manager/ui.cpp:1015
-#: apps/openhouse-installer/ui.cpp:3018
+#: apps/openhouse-installer/ui.cpp:3019
 msgid "Device"
 msgstr "设备"
 
@@ -110,8 +117,8 @@ msgstr "关闭"
 
 #: apps/doorman-dongle-manager/ui.cpp:803
 #: apps/doorman-dongle-manager/ui.cpp:2956
-#: apps/openhouse-installer/ui.cpp:3015
-#: apps/openhouse-installer/ui.cpp:3039
+#: apps/openhouse-installer/ui.cpp:3016
+#: apps/openhouse-installer/ui.cpp:3040
 #, c-format
 msgid "Slot %d"
 msgstr "槽位 %d"
@@ -136,7 +143,7 @@ msgid "Reading..."
 msgstr "正在读取..."
 
 #: apps/doorman-dongle-manager/ui.cpp:950
-#: apps/openhouse-installer/ui.cpp:3019
+#: apps/openhouse-installer/ui.cpp:3020
 #: apps/openhouse-overlay/ui.cpp:600
 #: apps/openhouse-overlay/ui.cpp:728
 msgid "State"
@@ -196,41 +203,46 @@ msgstr "%s 失败：%s"
 
 #: apps/doorman-dongle-manager/ui.cpp:3562
 #: apps/openhouse-installer/ui.cpp:1734
-#: apps/openhouse-installer/ui.cpp:3015
-#: apps/openhouse-installer/ui.cpp:3075
+#: apps/openhouse-installer/ui.cpp:3016
+#: apps/openhouse-installer/ui.cpp:3076
 msgid "Dongle"
 msgstr "接收器"
 
 #: apps/doorman-dongle-manager/ui.cpp:3604
 #: apps/doorman-dongle-manager/ui.cpp:3617
-#: apps/openhouse-updater/ui.cpp:620
+#: apps/openhouse-updater/ui.cpp:719
 msgid "Updating..."
 msgstr "正在更新..."
 
 #: apps/doorman-dongle-manager/ui.cpp:3664
 #: apps/doorman-dongle-manager/ui.cpp:3701
-#: apps/openhouse-updater/ui.cpp:642
-#: apps/openhouse-updater/ui.cpp:799
+#: apps/openhouse-updater/ui.cpp:741
+#: apps/openhouse-updater/ui.cpp:898
 #, c-format
 msgid "Update failed: %s"
 msgstr "更新失败：%s"
 
 #: apps/openhouse-installer/ui.cpp:708
-#: apps/openhouse-updater/ui.cpp:207
+#: apps/openhouse-updater/ui.cpp:216
 msgid "Valve Index Radio"
 msgstr "Valve Index 接收器"
+
+#: apps/openhouse-installer/ui.cpp:817
+#: apps/openhouse-updater/ui.cpp:460
+msgid "the radio didn't come up in its bootloader: unplug the receiver, plug it back in and try again"
+msgstr "射频模块没有进入 bootloader，请拔下接收器后重新插入，然后重试"
 
 #: apps/openhouse-installer/ui.cpp:1362
 #: apps/openhouse-overlay/ui.cpp:487
 #: apps/openhouse-overlay/ui.cpp:494
-#: apps/openhouse-updater/ui.cpp:647
+#: apps/openhouse-updater/ui.cpp:746
 msgid "Update available"
 msgstr "有可用更新"
 
 #: apps/openhouse-installer/ui.cpp:1363
 #: apps/openhouse-installer/ui.cpp:2920
-#: apps/openhouse-installer/ui.cpp:3061
-#: apps/openhouse-installer/ui.cpp:3074
+#: apps/openhouse-installer/ui.cpp:3062
+#: apps/openhouse-installer/ui.cpp:3075
 msgid "Up to date"
 msgstr "已是最新"
 
@@ -266,61 +278,68 @@ msgstr "追踪器"
 msgid "Wireless"
 msgstr "无线"
 
+#: apps/openhouse-installer/ui.cpp:2026
+#: apps/openhouse-installer/ui.cpp:2252
+#: apps/openhouse-installer/ui.cpp:2408
+#: src/common/valve_radio.cpp:109
+msgid "firmware not found in the firmwares folder"
+msgstr "在 firmwares 文件夹中未找到固件"
+
 #: apps/openhouse-installer/ui.cpp:2072
 #: apps/openhouse-overlay/ui.cpp:1152
 msgid "Kuroshin"
 msgstr "Kuroshin"
 
 #: apps/openhouse-installer/ui.cpp:2846
-#: apps/openhouse-updater/ui.cpp:531
+#: apps/openhouse-updater/ui.cpp:630
 msgid "Select the dongle"
 msgstr "选择接收器"
 
 #: apps/openhouse-installer/ui.cpp:2863
-#: apps/openhouse-updater/ui.cpp:499
+#: apps/openhouse-updater/ui.cpp:598
 msgid "No Doorman Dongles plugged in"
 msgstr "未插入 Doorman 接收器"
 
 #: apps/openhouse-installer/ui.cpp:2863
-#: apps/openhouse-updater/ui.cpp:499
+#: apps/openhouse-updater/ui.cpp:598
 msgid "Looking for dongles..."
 msgstr "正在查找接收器..."
 
 #: apps/openhouse-installer/ui.cpp:2907
 #: apps/openhouse-installer/ui.cpp:2922
-#: apps/openhouse-installer/ui.cpp:2956
-#: apps/openhouse-updater/ui.cpp:637
+#: apps/openhouse-installer/ui.cpp:2957
+#: apps/openhouse-updater/ui.cpp:736
 msgid "Updating"
 msgstr "更新中"
 
-#: apps/openhouse-installer/ui.cpp:2939
-#: apps/openhouse-installer/ui.cpp:2961
-#: apps/openhouse-installer/ui.cpp:2968
-#: apps/openhouse-updater/ui.cpp:641
+#: apps/openhouse-installer/ui.cpp:2940
+#: apps/openhouse-installer/ui.cpp:2962
+#: apps/openhouse-installer/ui.cpp:2969
+#: apps/openhouse-updater/ui.cpp:740
 msgid "Updated"
 msgstr "已更新"
 
-#: apps/openhouse-installer/ui.cpp:3042
-#: apps/openhouse-updater/ui.cpp:245
+#: apps/openhouse-installer/ui.cpp:3043
+#: apps/openhouse-updater/ui.cpp:261
 msgid "Paired device"
 msgstr "已配对设备"
 
-#: apps/openhouse-installer/ui.cpp:3052
-#: apps/openhouse-updater/ui.cpp:645
+#: apps/openhouse-installer/ui.cpp:3053
+#: apps/openhouse-updater/ui.cpp:744
 msgid "Off, up to date"
 msgstr "已关闭，已是最新"
 
-#: apps/openhouse-installer/ui.cpp:3117
-#: apps/openhouse-installer/ui.cpp:3120
-#: apps/openhouse-updater/ui.cpp:507
-#: apps/openhouse-updater/ui.cpp:510
+#: apps/openhouse-installer/ui.cpp:3118
+#: apps/openhouse-installer/ui.cpp:3121
+#: apps/openhouse-updater/ui.cpp:606
+#: apps/openhouse-updater/ui.cpp:609
 msgid "Devices off"
 msgstr "设备已关闭"
 
 #: apps/openhouse-overlay/ui.cpp:319
 #: apps/openhouse-overlay/ui.cpp:591
 #: apps/openhouse-overlay/ui.cpp:700
-#: apps/openhouse-updater/ui.cpp:585
+#: apps/openhouse-updater/ui.cpp:684
 msgid "Devices"
 msgstr "设备"
 
@@ -331,7 +350,7 @@ msgid "Manage base stations"
 msgstr "管理基站"
 
 #: apps/openhouse-overlay/ui.cpp:1332
-#: apps/openhouse-updater/ui.cpp:780
+#: apps/openhouse-updater/ui.cpp:879
 msgid "Repeaters"
 msgstr "中继器"
 
@@ -372,3 +391,27 @@ msgstr "无法获取此引导程序的 USB 序列号或物理端口，重启后�
 #: src/common/ui_language.hpp:47
 msgid "Language"
 msgstr "语言"
+
+#: src/common/valve_radio.cpp:105
+#: src/common/valve_radio.cpp:112
+msgid "SteamVR's Index radio package wasn't found"
+msgstr "未找到 SteamVR 的 Index 射频固件包"
+
+#: src/common/valve_radio.cpp:135
+#, c-format
+msgid "couldn't reach the radio%s, close SteamVR and try again"
+msgstr "无法连接射频模块%s，请关闭 SteamVR 后重试"
+
+#: src/common/valve_radio.cpp:145
+#, c-format
+msgid "the radio didn't come up in its bootloader%s, unplug it (or power cycle the headset), plug it back in and try again"
+msgstr "射频模块没有进入 bootloader%s，请拔下后重新插入（或给头显断电重启），然后重试"
+
+#: src/common/valve_radio.cpp:158
+msgid "the radio stopped answering: unplug it (or power cycle the headset), plug it back in, then try again"
+msgstr "射频模块停止响应，请拔下后重新插入（或给头显断电重启），然后重试"
+
+#: src/common/valve_radio.cpp:166
+#, c-format
+msgid "this isn't an Index radio (application at 0x%X, hardware 0x%X), nothing was written"
+msgstr "这不是 Index 射频模块（应用程序位于 0x%X，硬件 0x%X），未写入任何内容"

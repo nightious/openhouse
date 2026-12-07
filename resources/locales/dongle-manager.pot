@@ -22,13 +22,6 @@ msgstr ""
 msgid "Done: the repeater restarts with the new firmware"
 msgstr ""
 
-#: apps/doorman-dongle-manager/dongle.cpp:928
-#: apps/doorman-dongle-manager/dongle.cpp:940
-#: apps/doorman-dongle-manager/dongle.cpp:975
-#: apps/doorman-dongle-manager/dongle.cpp:999
-msgid "the dongle didn't answer"
-msgstr ""
-
 #: apps/doorman-dongle-manager/dongle.cpp:940
 msgid "Pairing stopped"
 msgstr ""

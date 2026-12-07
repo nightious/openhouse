@@ -10,11 +10,22 @@
 extern const uint8_t payload_start[], payload_end[];
 
 static void nvmc_wait(void) { while (!NRF_NVMC->READY) {} }
+#if BANK_LAYOUT_VALVE
+/* A watchdog the stock app started keeps running through resets and the bootloader: fed while installing (a reset
+   halfway would only start the install again, but every time). */
+static void wdt_feed(void)
+{
+  if (!NRF_WDT->RUNSTATUS) return;
+  for (int i = 0; i < 8; i++) if (NRF_WDT->RREN & (1u << i)) NRF_WDT->RR[i] = WDT_RR_RR_Reload;
+}
+#else
+static void wdt_feed(void) {}
+#endif
 
 static void erase(uint32_t addr, uint32_t len)
 {
   NRF_NVMC->CONFIG = NVMC_CONFIG_WEN_Een; nvmc_wait();
-  for (uint32_t a = addr; a < addr + len; a += 0x1000) { NRF_NVMC->ERASEPAGE = a; nvmc_wait(); }
+  for (uint32_t a = addr; a < addr + len; a += 0x1000) { wdt_feed(); NRF_NVMC->ERASEPAGE = a; nvmc_wait(); }
   NRF_NVMC->CONFIG = NVMC_CONFIG_WEN_Ren; nvmc_wait();
 }
 
@@ -35,7 +46,10 @@ static void flash_put(void *c, uint8_t b)
 {
   flash_out_t *o = c;
   o->acc |= (uint32_t)b << (8 * (o->n & 3));
-  if ((++o->n & 3) == 0) { *(volatile uint32_t *)(o->base + o->n - 4) = o->acc; nvmc_wait(); o->acc = 0; }
+  if ((++o->n & 3) == 0) {
+    *(volatile uint32_t *)(o->base + o->n - 4) = o->acc; nvmc_wait(); o->acc = 0;
+    if ((o->n & 0x3FF) == 0) wdt_feed();
+  }
 }
 static uint8_t flash_get(void *c, uint32_t pos)
 {
@@ -91,6 +105,12 @@ __attribute__((noreturn)) void stub_main(void)
     else if (best && !bank_valid(best)) best = 0;      /* bank A was the newest and is gone now */
   }
   if (best) jump(best);
+#if BANK_LAYOUT_VALVE
+  /* Valve's bootloader starts this stub whenever its own image checks out, and only the app can ask it for DFU:
+     with nothing to run, ask it here (as cmd 0x10 does), or the radio stays out of reach. */
+  NRF_POWER->GPREGRET = GPREGRET_SERIAL_DFU;
+  NVIC_SystemReset();
+#endif
   for (;;) { __WFE(); }                                /* nothing to run: the bootloader is the way in */
 }
 

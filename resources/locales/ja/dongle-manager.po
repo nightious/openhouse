@@ -25,13 +25,6 @@ msgstr "新しいファームウェアを検証できませんでした。リピ
 msgid "Done: the repeater restarts with the new firmware"
 msgstr "更新が完了しました。リピーターが新しいファームウェアで再起動します"
 
-#: apps/doorman-dongle-manager/dongle.cpp:928
-#: apps/doorman-dongle-manager/dongle.cpp:940
-#: apps/doorman-dongle-manager/dongle.cpp:975
-#: apps/doorman-dongle-manager/dongle.cpp:999
-msgid "the dongle didn't answer"
-msgstr "ドングルから応答がありません"
-
 #: apps/doorman-dongle-manager/dongle.cpp:940
 msgid "Pairing stopped"
 msgstr "ペアリングを停止しました"
@@ -815,7 +808,7 @@ msgstr "損失上限を超えるチャンネルはありません"
 msgid "Blocked %d high-loss channel (%d/%d allowed)"
 msgid_plural "Blocked %d high-loss channels (%d/%d allowed)"
 msgstr[0] "高損失チャンネルを %d 個ブロックしました（%d/%d 許可）"
-msgstr[1] ""
+msgstr[1] "高損失チャンネルを %d 個ブロックしました（%d/%d 許可）"
 
 #: apps/doorman-dongle-manager/ui.cpp:1372
 #, c-format
@@ -1274,7 +1267,7 @@ msgstr "メインに空きがありません"
 msgid "Its %d paired device stops working with it."
 msgid_plural "Its %d paired devices stop working with it."
 msgstr[0] "このドングルとペアリング済みの %d 台のデバイスは動作しなくなります。"
-msgstr[1] ""
+msgstr[1] "このドングルとペアリング済みの %d 台のデバイスは動作しなくなります。"
 
 #: apps/doorman-dongle-manager/ui.cpp:2449
 msgid "Link"

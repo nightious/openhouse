@@ -1,6 +1,6 @@
 # Doorman dongle firmware (ai/doorman/dongle-fw.md)
 # make            -> every board's install image and bank images (below)
-# make idx       -> the Valve Index HMD radio image (ai/doorman/index-radio.md)
+# make idx       -> the Valve Index HMD radio's zip (ai/doorman/index-radio.md); make nekovr: a NekoVR receiver radio's
 # make check-nrf52833 -> the nRF52833 boards only
 CC = arm-none-eabi-gcc
 OBJCOPY = arm-none-eabi-objcopy
@@ -44,7 +44,7 @@ TEST_SLOTS ?= 2
 TEST_SLOTS_BOARDS ?=
 
 all: $(foreach v,$(VARIANTS),build/doorman_dongle_$(v).hex build/doorman_dongle_$(v)_a.bin build/doorman_dongle_$(v)_b.bin) \
-  $(foreach v,$(VARIANTS),$(if $(filter uf2,$(bootloader_$(v))),build/doorman_dongle_$(v).uf2)) $(foreach v,$(IDX_BOARDS),build/doorman_dongle_$(v).bin) \
+  $(foreach v,$(VARIANTS),$(if $(filter uf2,$(bootloader_$(v))),build/doorman_dongle_$(v).uf2)) \
   zips
 
 define variant
@@ -63,40 +63,29 @@ build/doorman_dongle_$(1).elf: Makefile build/board_$(1).h src/stub.c src/banks.
 endef
 $(foreach v,$(BANKED),$(eval $(call variant,$(v))))
 
-# One zip per shipped board (and the Index radio): build/zips/<name>.zip, what the packages carry in
+# One zip per shipped board (and the Valve radios): build/zips/<name>.zip, what the packages carry in
 # firmwares/dongle/ (../tools/boards.py zip: board.json, the install image, the two bank images).
 build/zips/%.zip: ../boards/%.json ../tools/boards.py ../common/doorman_versions.h
 	@mkdir -p build/zips
 	python3 ../tools/boards.py zip $* build $@
 $(foreach v,$(VARIANTS),$(eval build/zips/$(v).zip: build/doorman_dongle_$(v).hex build/doorman_dongle_$(v)_a.bin build/doorman_dongle_$(v)_b.bin $(if $(filter uf2,$(bootloader_$(v))),build/doorman_dongle_$(v).uf2)))
-$(foreach v,$(IDX_BOARDS),$(eval build/zips/$(v).zip: build/doorman_dongle_$(v).bin))
-zips: $(foreach v,$(VARIANTS),build/zips/$(v).zip) $(foreach v,$(IDX_BOARDS),build/zips/$(v).zip)
+$(foreach v,$(VALVE_RADIOS),$(eval build/zips/$(v).zip: build/doorman_dongle_$(v).bin build/doorman_dongle_$(v)_a.bin build/doorman_dongle_$(v)_b.bin))
+zips: $(foreach v,$(VARIANTS),build/zips/$(v).zip) $(foreach v,$(VALVE_RADIOS),build/zips/$(v).zip)
 
 # The nRF52833 builds (the generic boards): both banks and the install image.
 check-nrf52833: build/zips/generic833.zip build/zips/generic833_dfu.zip
 
-# Valve Index HMD radio ("gravidongle", ai/doorman/index-radio.md): nRF52840 + S140 6.1.1, one image at 0x26000
-# updated through Valve's serial-DFU bootloader; no banks, no stub.
-build/doorman_dongle_idx.elf: Makefile build/board_idx.h $(call sources,nrf52840) $(call startup,idx) src/*.h ../common/*.h $(NRFX)/mdk/nrf_common.ld ld/app_idx.ld
-	@mkdir -p build
-	$(CC) $(CFLAGS) $(call chip_flags,idx) $(call board_flags,idx) $(call sources,nrf52840) $(call startup,idx) \
-	  $(LDFLAGS) -Tld/app_idx.ld -Wl,-Map=build/doorman_dongle_idx.map -o $@
-	arm-none-eabi-size $@
-build/doorman_dongle_idx.bin: build/doorman_dongle_idx.elf
-	$(OBJCOPY) -O binary $< $@
-	truncate -s %4 $@
-idx: build/doorman_dongle_idx.bin
-
-# NekoVR receiver radio: the same single-image layout as the Index radio (ld/app_idx.ld), with its own product string.
-build/doorman_dongle_nekovr.elf: Makefile build/board_nekovr.h $(call sources,nrf52840) $(call startup,nekovr) src/*.h ../common/*.h $(NRFX)/mdk/nrf_common.ld ld/app_idx.ld
-	@mkdir -p build
-	$(CC) $(CFLAGS) $(call chip_flags,nekovr) $(call board_flags,nekovr) $(call sources,nrf52840) $(call startup,nekovr) \
-	  $(LDFLAGS) -Tld/app_idx.ld -Wl,-Map=build/doorman_dongle_nekovr.map -o $@
-	arm-none-eabi-size $@
-build/doorman_dongle_nekovr.bin: build/doorman_dongle_nekovr.elf
-	$(OBJCOPY) -O binary $< $@
-	truncate -s %4 $@
-nekovr: build/doorman_dongle_nekovr.bin
+# The Valve radios (the Index HMD's, ai/doorman/index-radio.md, and a NekoVR receiver's): two banks like every board,
+# installed through Valve's serial-DFU bootloader, which takes a raw image from the app start (0x26000): the stub with
+# its payload. Only that image is the bootloader's (and what it checks); the banks above it change by themselves.
+define valve_image
+build/doorman_dongle_$(1).bin: build/doorman_dongle_$(1).elf
+	$$(OBJCOPY) -O binary $$< $$@
+	truncate -s %4 $$@
+endef
+$(foreach v,$(VALVE_RADIOS),$(eval $(call valve_image,$(v))))
+idx: build/zips/idx.zip
+nekovr: build/zips/nekovr.zip
 
 # a bank image as raw bytes from its first address, padded to whole words
 build/%_a.bin: build/%_a.elf

@@ -33,13 +33,6 @@ msgstr "새 펌웨어 검증에 실패했습니다. 기존 펌웨어를 유지�
 msgid "Done: the repeater restarts with the new firmware"
 msgstr "완료: 리피터가 새 펌웨어로 재시작합니다"
 
-#: apps/doorman-dongle-manager/dongle.cpp:928
-#: apps/doorman-dongle-manager/dongle.cpp:940
-#: apps/doorman-dongle-manager/dongle.cpp:975
-#: apps/doorman-dongle-manager/dongle.cpp:999
-msgid "the dongle didn't answer"
-msgstr "동글이 응답하지 않았습니다"
-
 #: apps/doorman-dongle-manager/dongle.cpp:940
 msgid "Pairing stopped"
 msgstr "페어링 중지됨"
@@ -823,7 +816,7 @@ msgstr "손실 기준을 넘는 채널이 없습니다"
 msgid "Blocked %d high-loss channel (%d/%d allowed)"
 msgid_plural "Blocked %d high-loss channels (%d/%d allowed)"
 msgstr[0] "손실이 높은 채널 %d개를 차단했습니다 (%d/%d 허용)"
-msgstr[1] ""
+msgstr[1] "손실이 높은 채널 %d개를 차단했습니다 (%d/%d 허용)"
 
 #: apps/doorman-dongle-manager/ui.cpp:1372
 #, c-format
@@ -1282,7 +1275,7 @@ msgstr "메인이 가득 찼습니다"
 msgid "Its %d paired device stops working with it."
 msgid_plural "Its %d paired devices stop working with it."
 msgstr[0] "페어링된 기기 %d대는 더 이상 이 동글로 작동하지 않습니다."
-msgstr[1] ""
+msgstr[1] "페어링된 기기 %d대는 더 이상 이 동글로 작동하지 않습니다."
 
 #: apps/doorman-dongle-manager/ui.cpp:2449
 msgid "Link"
