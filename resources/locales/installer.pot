@@ -45,106 +45,75 @@ msgstr ""
 msgid "the UF2 drive stopped accepting firmware blocks"
 msgstr ""
 
-#: apps/openhouse-installer/radio.cpp:363
+#: apps/openhouse-installer/radio.cpp:364
 msgid "couldn't open the Doorman Dongle (close SteamVR and doorman-dongle-manager)"
 msgstr ""
 
-#: apps/openhouse-installer/radio.cpp:367
+#: apps/openhouse-installer/radio.cpp:368
 msgid "the device didn't answer (is it on and connected?)"
 msgstr ""
 
-#: apps/openhouse-installer/radio.cpp:379
+#: apps/openhouse-installer/radio.cpp:380
 #, c-format
 msgid "sending the firmware failed at byte %zu (the device's signal may be weak)"
 msgstr ""
 
-#: apps/openhouse-installer/radio.cpp:384
+#: apps/openhouse-installer/radio.cpp:385
 msgid "the device's check of the firmware failed; its current radio firmware stays"
 msgstr ""
 
-#: apps/openhouse-installer/radio.cpp:400
+#: apps/openhouse-installer/radio.cpp:401
 msgid "couldn't open the dongle (close SteamVR first)"
 msgstr ""
 
-#: apps/openhouse-installer/radio.cpp:429
+#: apps/openhouse-installer/radio.cpp:430
 msgid "the device didn't confirm the firmware; its current radio firmware stays"
 msgstr ""
 
-#: apps/openhouse-installer/radio.cpp:573
+#: apps/openhouse-installer/radio.cpp:574
 #, c-format
 msgid "the firmware file is missing (%s)"
 msgstr ""
 
-#: apps/openhouse-installer/radio.cpp:588
+#: apps/openhouse-installer/radio.cpp:589
 #, c-format
 msgid "%s isn't a radio firmware image"
 msgstr ""
 
-#: apps/openhouse-installer/radio.cpp:640
+#: apps/openhouse-installer/radio.cpp:641
 #, c-format
 msgid "SteamVR's firmware updater isn't there (%s)"
 msgstr ""
 
-#: apps/openhouse-installer/radio.cpp:658
+#: apps/openhouse-installer/radio.cpp:659
 msgid "the controller didn't restart into its bootloader; unplug it, plug it back in and try again"
 msgstr ""
 
-#: apps/openhouse-installer/radio.cpp:669
+#: apps/openhouse-installer/radio.cpp:670
 msgid "this device's radio can't be flashed here"
 msgstr ""
 
-#: apps/openhouse-installer/radio.cpp:687
+#: apps/openhouse-installer/radio.cpp:688
 msgid "couldn't start SteamVR's firmware updater"
 msgstr ""
 
-#: apps/openhouse-installer/radio.cpp:687
+#: apps/openhouse-installer/radio.cpp:688
 #, c-format
 msgid "SteamVR's firmware updater failed: %s"
 msgstr ""
 
-#: apps/openhouse-installer/radio.cpp:796
+#: apps/openhouse-installer/radio.cpp:797
 msgid "this firmware is for another kind of device"
 msgstr ""
 
-#: apps/openhouse-installer/radio.cpp:828
+#: apps/openhouse-installer/radio.cpp:829
 #: apps/openhouse-installer/ui.cpp:805
 #: apps/openhouse-installer/ui.cpp:2423
 msgid "couldn't open the dongle, close SteamVR and doorman-dongle-manager"
 msgstr ""
 
-#: apps/openhouse-installer/radio.cpp:837
+#: apps/openhouse-installer/radio.cpp:838
 msgid "writing the firmware failed"
-msgstr ""
-
-#: apps/openhouse-installer/radio.cpp:1040
-#: apps/openhouse-installer/radio.cpp:1047
-msgid "SteamVR's Index radio package wasn't found"
-msgstr ""
-
-#: apps/openhouse-installer/radio.cpp:1044
-#: apps/openhouse-installer/ui.cpp:2026
-#: apps/openhouse-installer/ui.cpp:2252
-#: apps/openhouse-installer/ui.cpp:2408
-msgid "firmware not found in the firmwares folder"
-msgstr ""
-
-#: apps/openhouse-installer/radio.cpp:1070
-#, c-format
-msgid "couldn't reach the radio%s, close SteamVR and try again"
-msgstr ""
-
-#: apps/openhouse-installer/radio.cpp:1081
-#, c-format
-msgid "the radio didn't come up in its bootloader%s, unplug it (or power cycle the headset), plug it back in and try again"
-msgstr ""
-
-#: apps/openhouse-installer/radio.cpp:1094
-msgid "the radio stopped answering: unplug it (or power cycle the headset), plug it back in, then try again"
-msgstr ""
-
-#: apps/openhouse-installer/radio.cpp:1102
-#, c-format
-msgid "this isn't an Index radio (application at 0x%X, hardware 0x%X), nothing was written"
 msgstr ""
 
 #: apps/openhouse-installer/ui.cpp:110
@@ -268,10 +237,6 @@ msgstr ""
 #: apps/openhouse-installer/ui.cpp:782
 #: apps/openhouse-installer/ui.cpp:1618
 msgid "Doorman"
-msgstr ""
-
-#: apps/openhouse-installer/ui.cpp:817
-msgid "the radio didn't come up in its bootloader: unplug the receiver, plug it back in and try again"
 msgstr ""
 
 #: apps/openhouse-installer/ui.cpp:829
@@ -597,7 +562,7 @@ msgstr ""
 
 #: apps/openhouse-installer/ui.cpp:1425
 #: apps/openhouse-installer/ui.cpp:1593
-#: apps/openhouse-installer/ui.cpp:3084
+#: apps/openhouse-installer/ui.cpp:3085
 msgid "Update failed"
 msgstr ""
 
@@ -1423,12 +1388,12 @@ msgid "Up to date (firmware %04X)"
 msgstr ""
 
 #: apps/openhouse-installer/ui.cpp:2900
-#: apps/openhouse-installer/ui.cpp:2954
+#: apps/openhouse-installer/ui.cpp:2955
 msgid "Firmware not found in the firmwares folder"
 msgstr ""
 
 #: apps/openhouse-installer/ui.cpp:2907
-#: apps/openhouse-installer/ui.cpp:2956
+#: apps/openhouse-installer/ui.cpp:2957
 #, c-format
 msgid "Updating, try %d of %d"
 msgstr ""
@@ -1446,161 +1411,161 @@ msgstr ""
 msgid "Failed. Connect it with a cable and flash it from Install or Update Firmware"
 msgstr ""
 
-#: apps/openhouse-installer/ui.cpp:2935
+#: apps/openhouse-installer/ui.cpp:2936
 msgid "Updating the radio"
 msgstr ""
 
-#: apps/openhouse-installer/ui.cpp:2941
-#: apps/openhouse-installer/ui.cpp:2970
+#: apps/openhouse-installer/ui.cpp:2942
+#: apps/openhouse-installer/ui.cpp:2971
 msgid "it didn't come back with the new firmware"
 msgstr ""
 
-#: apps/openhouse-installer/ui.cpp:2944
+#: apps/openhouse-installer/ui.cpp:2945
 msgid "Failed. Unplug the receiver, plug it back in and try again from Install or Update Firmware > Doorman > NekoVR Receiver"
 msgstr ""
 
-#: apps/openhouse-installer/ui.cpp:2945
+#: apps/openhouse-installer/ui.cpp:2946
 msgid "Failed. Unplug the radio (or power cycle the headset), plug it back in and try again from Install or Update Firmware > Doorman > Valve Index"
 msgstr ""
 
-#: apps/openhouse-installer/ui.cpp:2946
+#: apps/openhouse-installer/ui.cpp:2947
 msgid "the radio wasn't updated"
 msgstr ""
 
-#: apps/openhouse-installer/ui.cpp:2950
+#: apps/openhouse-installer/ui.cpp:2951
 msgid "Its firmware is too old to update here: use Install or Update Firmware > Doorman"
 msgstr ""
 
-#: apps/openhouse-installer/ui.cpp:2951
-#: apps/openhouse-installer/ui.cpp:2954
-#: apps/openhouse-installer/ui.cpp:2976
+#: apps/openhouse-installer/ui.cpp:2952
+#: apps/openhouse-installer/ui.cpp:2955
+#: apps/openhouse-installer/ui.cpp:2977
 msgid "the dongle wasn't updated"
 msgstr ""
 
-#: apps/openhouse-installer/ui.cpp:2964
+#: apps/openhouse-installer/ui.cpp:2965
 msgid "Updating the dongle"
 msgstr ""
 
-#: apps/openhouse-installer/ui.cpp:2975
+#: apps/openhouse-installer/ui.cpp:2976
 msgid "Failed. Unplug it, plug it back in and try again"
 msgstr ""
 
-#: apps/openhouse-installer/ui.cpp:2982
+#: apps/openhouse-installer/ui.cpp:2983
 #, c-format
 msgid "Update %s"
 msgstr ""
 
-#: apps/openhouse-installer/ui.cpp:3002
+#: apps/openhouse-installer/ui.cpp:3003
 msgid "Turn on every device paired to this dongle"
 msgstr ""
 
-#: apps/openhouse-installer/ui.cpp:3003
+#: apps/openhouse-installer/ui.cpp:3004
 msgid "Updated devices are turned off. The dongle is updated last."
 msgstr ""
 
-#: apps/openhouse-installer/ui.cpp:3050
+#: apps/openhouse-installer/ui.cpp:3051
 msgid "Was off: not updated"
 msgstr ""
 
-#: apps/openhouse-installer/ui.cpp:3051
+#: apps/openhouse-installer/ui.cpp:3052
 #, c-format
 msgid "Off, needs an update (radio %08X): turn it on"
 msgstr ""
 
-#: apps/openhouse-installer/ui.cpp:3053
+#: apps/openhouse-installer/ui.cpp:3054
 msgid "Off: turn it on"
 msgstr ""
 
-#: apps/openhouse-installer/ui.cpp:3056
+#: apps/openhouse-installer/ui.cpp:3057
 msgid "Its firmware isn't in this installer's firmwares folder"
 msgstr ""
 
-#: apps/openhouse-installer/ui.cpp:3058
+#: apps/openhouse-installer/ui.cpp:3059
 #, c-format
 msgid "Needs an update (radio %08X)"
 msgstr ""
 
-#: apps/openhouse-installer/ui.cpp:3059
+#: apps/openhouse-installer/ui.cpp:3060
 msgid "Waiting"
 msgstr ""
 
-#: apps/openhouse-installer/ui.cpp:3067
+#: apps/openhouse-installer/ui.cpp:3068
 #, c-format
 msgid "Firmware %04X, updates to %04X"
 msgstr ""
 
-#: apps/openhouse-installer/ui.cpp:3073
+#: apps/openhouse-installer/ui.cpp:3074
 #, c-format
 msgid "Firmware %s, no update in this installer"
 msgstr ""
 
-#: apps/openhouse-installer/ui.cpp:3083
+#: apps/openhouse-installer/ui.cpp:3084
 msgid "Update finished"
 msgstr ""
 
-#: apps/openhouse-installer/ui.cpp:3094
+#: apps/openhouse-installer/ui.cpp:3095
 msgid "This dongle's firmware is too old to update here: use Install or Update Firmware > Doorman"
 msgstr ""
 
-#: apps/openhouse-installer/ui.cpp:3101
+#: apps/openhouse-installer/ui.cpp:3102
 msgid "Everything on this dongle is up to date"
 msgstr ""
 
-#: apps/openhouse-installer/ui.cpp:3105
+#: apps/openhouse-installer/ui.cpp:3106
 msgid "Looking for devices..."
 msgstr ""
 
-#: apps/openhouse-installer/ui.cpp:3106
+#: apps/openhouse-installer/ui.cpp:3107
 #, c-format
 msgid "Nothing to update (%d of %d devices are off)"
 msgstr ""
 
-#: apps/openhouse-installer/ui.cpp:3106
+#: apps/openhouse-installer/ui.cpp:3107
 msgid "Nothing to update"
 msgstr ""
 
-#: apps/openhouse-installer/ui.cpp:3107
+#: apps/openhouse-installer/ui.cpp:3108
 #, c-format
 msgid "%d device to update is off"
 msgid_plural "%d devices to update are off"
 msgstr[0] ""
 msgstr[1] ""
 
-#: apps/openhouse-installer/ui.cpp:3108
+#: apps/openhouse-installer/ui.cpp:3109
 #, c-format
 msgid "%d of %d devices are off"
 msgstr ""
 
-#: apps/openhouse-installer/ui.cpp:3109
+#: apps/openhouse-installer/ui.cpp:3110
 msgid "The dongle"
 msgstr ""
 
-#: apps/openhouse-installer/ui.cpp:3110
+#: apps/openhouse-installer/ui.cpp:3111
 #, c-format
 msgid "%d device, then the dongle"
 msgid_plural "%d devices, then the dongle"
 msgstr[0] ""
 msgstr[1] ""
 
-#: apps/openhouse-installer/ui.cpp:3110
+#: apps/openhouse-installer/ui.cpp:3111
 #, c-format
 msgid "%d device"
 msgid_plural "%d devices"
 msgstr[0] ""
 msgstr[1] ""
 
-#: apps/openhouse-installer/ui.cpp:3115
+#: apps/openhouse-installer/ui.cpp:3116
 msgid "Turn all devices on first. One that doesn't reconnect can be updated by cable from the flashing menu"
 msgstr ""
 
-#: apps/openhouse-installer/ui.cpp:3122
+#: apps/openhouse-installer/ui.cpp:3123
 msgid "Devices that need to be updated are not turned on."
 msgstr ""
 
-#: apps/openhouse-installer/ui.cpp:3123
+#: apps/openhouse-installer/ui.cpp:3124
 msgid "Some devices are off and their radio versions are unknown."
 msgstr ""
 
-#: apps/openhouse-installer/ui.cpp:3124
+#: apps/openhouse-installer/ui.cpp:3125
 msgid "Turn those devices on to update everything together. Continue?"
 msgstr ""

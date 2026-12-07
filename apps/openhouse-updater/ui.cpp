@@ -11,6 +11,9 @@
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
+#include <future>
+#include <mutex>
+#include <thread>
 #include <iterator>
 
 #ifdef _WIN32
@@ -19,7 +22,9 @@
 
 #include "common/doorman_boards.hpp"
 #include "common/dongle_firmware.hpp"
+#include "common/nordic_dfu.hpp"
 #include "common/radio_image.hpp"
+#include "common/valve_radio.hpp"
 #include "common/ui_theme.hpp"
 #include "lh/telemetry.hpp"
 
@@ -184,7 +189,11 @@ void Ui::Poll(double now) {
 }
 
 void Ui::Refresh(double now) {
-  (void)now;
+  // SteamVR's Index radio package: what an Index or NekoVR radio from before its bank build is moved over with
+  if (now - valvePackageT_ > 5) {
+    valvePackageT_ = now;
+    valvePackage_ = lh::valve_radio::IndexRadioPackage(lh::platform::SteamVRDirectory());
+  }
   std::vector<DongleView> views;
   const fs::path dongleDir = PackageFolder("dongle");
   const uint16_t packaged = dongleDir.empty() ? 0 : lh::dongle_firmware::PackageVersion(dongleDir);
@@ -207,7 +216,14 @@ void Ui::Refresh(double now) {
     v.label = (board ? std::string(board->indexRadio ? TR("Valve Index Radio") : board->display) : std::string(TR("Doorman Dongle"))) + "  " +
               dongle::ShortSerial(st.serial);
     v.canUpdateHere = st.Banked() && board && !dongleDir.empty() && lh::dongle_firmware::Has(dongleDir, *board);
-    v.firmwareOld = packaged && st.firmware && st.firmware != packaged;   // older or newer: the package's goes on
+    if (st.ValveSingleImage()) {   // moved onto the banks through Valve's bootloader: the Index and NekoVR zips, SteamVR's package
+      bool zips = !dongleDir.empty();
+      for (const auto& b : lh::doorman_boards::kBoards)
+        if (b.indexRadio || b.nekoRadio) zips = zips && lh::dongle_firmware::Has(dongleDir, b);
+      v.canUpdateHere = zips && !valvePackage_.empty();
+    }
+    // older or newer: the package's goes on; a Valve radio before its bank build, whatever its version
+    v.firmwareOld = packaged && st.firmware && (st.firmware != packaged || st.ValveSingleImage());
     std::array<LocalRadioJob, dongle::kSlots> local;
     {
       std::lock_guard lock(*jobMutex_);
@@ -250,6 +266,16 @@ void Ui::Refresh(double now) {
       v.devices.push_back(d);
     }
     views.push_back(std::move(v));
+  }
+  // A radio in Valve's bootloader (or restarting out of it) is off USB as a dongle for a while: its card stays.
+  {
+    std::lock_guard lock(*jobMutex_);
+    for (auto& old : views_) {
+      const auto j = dongleJobs_.find(old.state.serial);
+      const bool moving = j != dongleJobs_.end() && j->second.valve && (j->second.state == "writing" || j->second.state == "restarting");
+      if (moving && std::none_of(views.begin(), views.end(), [&](const DongleView& x) { return x.state.serial == old.state.serial; }))
+        views.push_back(std::move(old));
+    }
   }
   views_ = std::move(views);
   if (views_.size() == 1 && selected_.empty()) { selected_ = views_[0].state.serial; autoSelected_ = true; }
@@ -347,6 +373,7 @@ void Ui::ReleaseDongle(const std::string& serial) {
 }
 
 void Ui::WriteDongle(DongleView& v) {
+  if (v.state.ValveSingleImage()) { MigrateRadio(v); return; }
   const std::string serial = v.state.serial;
   bool held = false;
   {
@@ -376,6 +403,78 @@ void Ui::WriteDongle(DongleView& v) {
         j.error = ok ? std::string() : message;
         j.startT = now_;
       });
+}
+
+namespace {
+std::mutex g_valveFlash;   // one radio in Valve's bootloader at a time: each is told apart by its hub port or by appearing
+}  // namespace
+
+// An Index or NekoVR radio from before its bank build: Valve's bootloader installs the bank build's image (the boot
+// stub with bank A), as the installer does; from then on it updates itself. A failed transfer leaves it in Valve's
+// bootloader, where the installer (or this again) can still reach it.
+void Ui::MigrateRadio(DongleView& v) {
+  const std::string serial = v.state.serial;
+  const bool nekoBuild = v.state.NekoRadio();
+  {
+    std::lock_guard lock(*jobMutex_);
+    auto& j = dongleJobs_[serial];
+    j = {"writing", 0, "", now_, j.held, true};
+  }
+  std::thread([this, mutex = jobMutex_, serial, nekoBuild, dongle = v.dongle, dir = PackageFolder("dongle"), package = valvePackage_] {
+    const auto set = [&](const std::string& state, float progress, const std::string& error) {
+      std::lock_guard lock(*mutex);
+      auto& j = dongleJobs_[serial];
+      j.state = state; j.progress = progress; j.error = error;
+      if (state != "writing") j.startT = now_;
+    };
+    std::lock_guard one(g_valveFlash);
+    // Behind a NekoVR receiver's hub its bootloader is the one on its port; its image is the NekoVR build there
+    // (an Index build on a receiver moves over, as in the installer).
+    std::string hub;
+    const int port = lh::dfu::NekoVrHubPort(0x6767, 0x0727, serial, &hub);
+    const lh::doorman_boards::Board* board = nullptr;
+    for (const auto& b : lh::doorman_boards::kBoards)
+      if ((nekoBuild || port) ? b.nekoRadio : b.indexRadio) board = &b;
+    std::error_code ec;
+    const fs::path image = fs::temp_directory_path(ec) / ("openhouse-" + std::string(board ? board->name : "radio") + "-image.bin");
+    if (!board || !lh::dongle_firmware::Extract(dir, *board, "image.bin", image)) {
+      set("failed", 0, TR("The dongle's firmware is missing next to the app"));
+      return;
+    }
+    const auto enter = [&](std::string& bootSerial, std::string* why) {
+      auto done = std::make_shared<std::promise<bool>>();
+      auto ok = done->get_future();
+      dongle->EnterBootloader([done](bool replied, const std::string&) { done->set_value(replied); });
+      if (ok.wait_for(std::chrono::seconds(5)) != std::future_status::ready || !ok.get()) {
+        *why = TR("the dongle didn't answer");
+        return false;
+      }
+      if (!port) return true;   // the Index's: the bootloader that appears
+      for (const auto start = std::chrono::steady_clock::now(); std::chrono::steady_clock::now() - start < std::chrono::seconds(15);) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(250));
+        for (const auto& b : lh::dfu::FindValveBootloaders()) {
+          std::string at;
+          if (lh::dfu::NekoVrHubPort(0x28DE, 0x2104, b.serial, &at) == port && at == hub) { bootSerial = b.serial; return true; }
+        }
+      }
+      *why = TR("the radio didn't come up in its bootloader: unplug the receiver, plug it back in and try again");
+      return false;
+    };
+    // An Index radio takes a bootloader that appears, never one on a NekoVR receiver's hub.
+    const auto receivers = [] {
+      std::set<std::string> hubs;
+      for (const auto& b : lh::dfu::FindValveBootloaders()) {
+        std::string at;
+        if (lh::dfu::NekoVrHubPort(0x28DE, 0x2104, b.serial, &at)) hubs.insert(at);
+      }
+      return hubs;
+    };
+    std::string error;
+    const bool ok = lh::valve_radio::FlashIndexRadio("", enter, false, lh::platform::PathUtf8(image), package,
+                                                     [&](float f, const std::string&) { set("writing", f, ""); }, &error, receivers);
+    fs::remove(image, ec);
+    set(ok ? "restarting" : "failed", ok ? 1.f : 0.f, error);
+  }).detach();
 }
 
 void Ui::StartRun(DongleView& v, bool ask) {
@@ -436,7 +535,7 @@ void Ui::AdvanceRuns(double now) {
     std::lock_guard lock(*jobMutex_);
     for (auto& [serial, j] : dongleJobs_) {
       // gone and never back with the new firmware
-      if (j.state == "restarting" && now - j.startT > 30) { j.state = "failed"; j.error = TR("it didn't come back: unplug it and plug it back in"); }
+      if (j.state == "restarting" && now - j.startT > (j.valve ? 90 : 30)) { j.state = "failed"; j.error = TR("it didn't come back: unplug it and plug it back in"); }
       // over: the driver takes it back
       if (j.held && (j.state == "done" || j.state == "failed")) { j.held = false; release.push_back(serial); }
     }

@@ -285,11 +285,18 @@ static void view_push(void)
     int e = slot_ent[k];
     if (!used) { if (e >= 0) ent_forget(e); continue; }
     if (e < 0 || memcmp(plist.e[e].id, pairs.id[k], 8)) {   /* a device put on the slot directly */
+      const int empty = e < 0;                              /* else the slot's name and radio are its last device's */
       const int other = ent_find(pairs.id[k]);
-      e = other >= 0 && plist.e[other].slot >= DML_SLOTS ? other : ent_alloc(1);
+      const int spare = other >= 0 && plist.e[other].slot >= DML_SLOTS;
+      e = spare ? other : ent_alloc(1);
       if (e < 0) continue;
       memcpy(plist.e[e].id, pairs.id[k], 8); plist.e[e].used = 1;
-      bind(e, k);
+      if (empty && !spare) {                                /* new to the list (the old page's import) */
+        name_cut(plist.e[e].name, pairs.name[k], PNAME_LEN - 1);
+        plist.e[e].radio = pairs.radio[k];
+      }
+      bind(e, k);                                           /* bind refreshes the slot from the list */
+      continue;
     }
     name_cut(plist.e[e].name, pairs.name[k], PNAME_LEN - 1);
     plist.e[e].radio = pairs.radio[k];

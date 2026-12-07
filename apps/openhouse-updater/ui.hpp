@@ -77,6 +77,7 @@ class Ui {
     std::string error;
     double startT = 0;
     bool held = false;   // asked the driver to let go of it (given back when it's over)
+    bool valve = false;  // an Index or NekoVR radio moving onto its bank build through Valve's bootloader
   };
   // A radio update run here (no driver): the dongle's worker sends it, then we watch the slot.
   struct LocalRadioJob {
@@ -116,6 +117,7 @@ class Ui {
   void StartRadio(DongleView& v, int slot);
   void StartDongleUpdate(DongleView& v);
   void WriteDongle(DongleView& v);
+  void MigrateRadio(DongleView& v);
   void ReleaseDongle(const std::string& serial);
   void AdvanceRuns(double now);
   void Notify(const std::string& text);
@@ -137,6 +139,8 @@ class Ui {
   struct RepJob { std::string state, error; float progress = 0; };
   std::map<std::string, RepJob> repJobs_;
   std::string confirmFor_;             // the dongle the "devices off" question is about
+  std::string valvePackage_;           // SteamVR's Index radio package (the Valve radios' signed reference), "" none
+  double valvePackageT_ = -100;
   bool autoStarted_ = false;
   std::set<std::string> autoTried_;   // --auto: what it started already ("serial/slot", "serial"): once each
   double startT_ = -1;

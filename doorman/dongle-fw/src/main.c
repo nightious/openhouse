@@ -199,16 +199,53 @@ void USBD_IRQHandler(void) { tud_int_handler(0); }
 
 /* ---------- command handling ---------- */
 static uint32_t boot_resetreas, usb_rx, usb_tx;
-static uint8_t reply[64], pending_reply, pending_action, pending_scan, scan_first;
+enum { REPLY_SIZE = 64, REPLY_CAPACITY = 4 };
+static uint8_t reply[REPLY_SIZE];                   /* latest USB command, for feature GET_REPORT */
+static uint8_t pending_action, pending_arg;
+static struct hid_reply {
+    uint8_t data[REPLY_SIZE], scan_pending, scan_first;
+} replies[REPLY_CAPACITY];
+static uint8_t reply_head, reply_count;
+static uint32_t replies_queued, reply_max_depth, reply_overflows;
+
+/* Command and completion callbacks run in tud_task(), like the main loop's send path.
+   TinyUSB copies a submitted report into its own IN buffer before we reuse the slot. */
+static unsigned reply_index(unsigned offset) { return (reply_head + offset) % REPLY_CAPACITY; }
+
+static void reply_pop(void) {
+    reply_head = (uint8_t)reply_index(1);
+    reply_count--;
+}
+
+static void reply_queue(int scan, uint8_t first) {
+    if (reply_count == REPLY_CAPACITY) {
+        reply_pop();                                /* keep the newest replies on overflow */
+        reply_overflows++;
+    }
+    struct hid_reply *entry = &replies[reply_index(reply_count++)];
+    memcpy(entry->data, reply, sizeof entry->data);
+    entry->scan_pending = scan != 0;
+    entry->scan_first = first;
+    replies_queued++;
+    if (reply_count > reply_max_depth) reply_max_depth = reply_count;
+}
+
+/* Keep a scan's position and command header while its radio work waits for a cycle boundary.
+   Run it even when interrupt IN is busy, so the feature-report path can read its result. */
+static void reply_scan(void) {
+    for (unsigned i = 0; i < reply_count; i++) {
+        struct hid_reply *entry = &replies[reply_index(i)];
+        if (!entry->scan_pending) continue;
+        link_rssi_scan(entry->scan_first, entry->data + 3, 60);
+        entry->scan_pending = 0;
+        if (i + 1 == reply_count) memcpy(reply, entry->data, sizeof reply);
+        return;
+    }
+}
 
 static void put32(uint8_t *p, uint32_t v) { memcpy(p, &v, 4); }
 
 /* Self-update (banks.h): this image runs in one bank, updates go into the other. */
-#if BOARD_IDX
-/* No bank layout on the Index radio: one image at 0x26000, updated through the bootloader's
-   serial DFU.  Keep the bank commands out of the protocol so a host can't poke bank addresses. */
-static uint32_t running_bank(void) { return 0; }
-#else
 static uint32_t upd_size, upd_crc;
 static uint8_t upd_open;
 static uint32_t running_bank(void) { return (uint32_t)__isr_vector - BANK_IMAGE_OFS; }
@@ -232,14 +269,13 @@ static void nvmc_write(uint32_t addr, const uint8_t *src, uint32_t n)
     }
     NRF_NVMC->CONFIG = NVMC_CONFIG_WEN_Ren; nvmc_ready();
 }
-#endif
 
-static void handle(const uint8_t *in, uint16_t len) {
+static int handle(const uint8_t *in, uint16_t len, uint8_t *out, uint8_t *action) {
     usb_rx++;
-    if (len < 2) return;
-    memset(reply, 0, sizeof reply);
-    reply[0] = in[0]; reply[1] = in[1];
-    uint8_t *d = reply + 3, st = ST_OK;
+    if (len < 2) return 0;
+    memset(out, 0, REPLY_SIZE);
+    out[0] = in[0]; out[1] = in[1];
+    uint8_t *d = out + 3, st = ST_OK;
     switch (in[0]) {
     case CMD_INFO:
         memcpy(d, "OHDG", 4);
@@ -257,11 +293,14 @@ static void handle(const uint8_t *in, uint16_t len) {
         put32(d + 53, *(volatile uint32_t *)0x3000 == 0x51B1E5DB);   /* SoftDevice magic still in flash? */
         d[57] = BOARD_ID;    /* 0 UF2 (Pro Micro style), 1 Holyiot 21017, 2 PCA10059, 3 Kuroshin (Nordic DFU) */
         d[58] = safe_mode;
-        d[59] = BOARD_IDX ? 0 : (running_bank() == BANK_A ? 1 : 2);   /* which bank runs (banks.h) */
+        d[59] = running_bank() == BANK_A ? 1 : 2;  /* which bank runs (banks.h) */
         d[60] = SLOTS_ON;    /* slots it has (0 from firmware before 0x002A: 8) */
         break;
-    case CMD_STATS: put32(d, usb_rx); put32(d + 4, usb_tx); put32(d + 8, ms_ticks); break;
-#if !BOARD_IDX
+    case CMD_STATS:
+        put32(d, usb_rx); put32(d + 4, usb_tx); put32(d + 8, ms_ticks);
+        /* Cumulative enqueues (including replacements), high-water mark, oldest replies dropped. */
+        put32(d + 12, replies_queued); put32(d + 16, reply_max_depth); put32(d + 20, reply_overflows);
+        break;
     case CMD_BANK_BEGIN: {
         uint32_t size, crc; memcpy(&size, in + 2, 4); memcpy(&crc, in + 6, 4);
         if (!size || size > BANK_IMAGE_MAX || (size & 3)) { st = ST_BAD_ARG; break; }
@@ -288,11 +327,10 @@ static void handle(const uint8_t *in, uint16_t len) {
         nvmc_write(b, (const uint8_t *)&h, sizeof h);
         if (!bank_valid(b)) { st = ST_TIMEOUT; break; }
         upd_open = 0;
-        pending_action = CMD_RESET;                 /* the stub boots the newest valid bank */
+        *action = CMD_RESET;                        /* the stub boots the newest valid bank */
         put32(d, h.seq);
         break;
     }
-#endif /* !BOARD_IDX */
     case 0x7D: {                                /* read memory: [addr u32][n <= 56]; flash, UICR, FICR, RAM */
         uint32_t a; memcpy(&a, in + 2, 4);
         uint8_t n = in[6] > 56 ? 56 : in[6];
@@ -316,20 +354,20 @@ static void handle(const uint8_t *in, uint16_t len) {
         break;
     case CMD_ECHO: memcpy(d, in + 2, len - 2 > 61 ? 61 : len - 2); break;
     case CMD_DFU_UF2: case CMD_DFU_SERIAL: case CMD_RESET: case CMD_CRASH_TEST:
-        pending_action = in[0]; d[0] = in[2]; break;   /* done after the reply has gone out */
+        *action = in[0]; d[0] = len > 2 ? in[2] : 0; break;   /* after the reply has gone out */
     case CMD_CLEAR_CRASH: crash->magic = 0; NRF_POWER->GPREGRET2 = 0; break;
-    case CMD_RADIO_RSSI_SCAN: scan_first = in[2]; pending_scan = 1; return;   /* runs between cycles */
+    case CMD_RADIO_RSSI_SCAN: if (len < 3) st = ST_BAD_ARG; break;   /* runs between cycles */
     default: if (!link_cmd(in, d, &st)) st = ST_BAD_CMD;
     }
-    reply[2] = st;
-    pending_reply = 1;
+    out[2] = st;
+    return 1;
 }
 
 /* A repeater: a command its main relayed over the air (link_remote_take). Only its info and self-update (banks.h)
    are taken; the reply goes back with the next SREPs. A commit's restart waits a moment, so that reply gets out. */
 static uint32_t remote_reset_ms;
 static void remote_run(void) {
-    if (pending_reply || pending_action) return;    /* a USB command's reply still going out: next pass */
+    if (reply_count || pending_action) return;      /* a USB command's reply still going out: next pass */
     uint8_t in[64];
     const int n = link_remote_take(in);
     if (n < 2) return;
@@ -339,10 +377,10 @@ static void remote_run(void) {
         link_remote_reply(r, 3);
         return;
     }
-    handle(in, (uint16_t)n);
-    pending_reply = 0;                              /* not for USB */
-    link_remote_reply(reply, c == CMD_INFO ? 64 : 3 + 8);
-    if (pending_action == CMD_RESET) { pending_action = 0; remote_reset_ms = ms_ticks + 600; if (!remote_reset_ms) remote_reset_ms = 1; }
+    uint8_t out[REPLY_SIZE], action = 0;
+    handle(in, (uint16_t)n, out, &action);
+    link_remote_reply(out, c == CMD_INFO ? REPLY_SIZE : 3 + 8);
+    if (action == CMD_RESET) { remote_reset_ms = ms_ticks + 600; if (!remote_reset_ms) remote_reset_ms = 1; }
 }
 
 static void do_action(uint8_t a, uint8_t arg) {
@@ -370,7 +408,12 @@ uint16_t tud_hid_get_report_cb(uint8_t itf, uint8_t id, hid_report_type_t t, uin
 }
 void tud_hid_set_report_cb(uint8_t itf, uint8_t id, hid_report_type_t t, const uint8_t *buf, uint16_t n) {
     (void)itf; (void)t;
-    if (id == 0 && n) handle(buf, n);
+    if (id != 0 || !n) return;
+    uint8_t action = 0;
+    if (!handle(buf, n, reply, &action)) return;
+    const int scan = buf[0] == CMD_RADIO_RSSI_SCAN && reply[2] == ST_OK;
+    reply_queue(scan, scan ? buf[2] : 0);
+    if (action) { pending_action = action; pending_arg = reply[3]; }
 }
 
 /* The next report for an interface: on interface 0 a reply first; slot s's stream
@@ -379,7 +422,17 @@ static void usb_send_next(uint8_t itf)
 {
     static uint8_t rep[DONGLE_NIF][64];
     if (!tud_mounted() || !tud_hid_n_ready(itf)) return;
-    if (itf == 0 && pending_reply) { tud_hid_n_report(0, 0, reply, 64); usb_tx++; pending_reply = 0; return; }
+    if (itf == 0 && reply_count) {
+        const struct hid_reply *entry = &replies[reply_head];
+        /* A pending scan holds its place while interface 0 streams. */
+        if (!entry->scan_pending) {
+            if (tud_hid_n_report(0, 0, entry->data, REPLY_SIZE)) {
+                usb_tx++;
+                reply_pop();
+            }
+            return;
+        }
+    }
     if (link_stream_pop(rep[itf], itf)) tud_hid_n_report(itf, 0, rep[itf], 64);
 }
 /* A report went out: queue the next one right away. Queued only from the main loop, the endpoint sat
@@ -458,11 +511,11 @@ int main(void) {
         tud_task();
         if (ms_ticks > 10000 && NRF_POWER->GPREGRET2 && !safe_mode) NRF_POWER->GPREGRET2 = 0;   /* stable: not a quick crash */
         if (!safe_mode) link_poll();        /* one TDMA cycle; services USB through usb_service() */
-        if (pending_scan) { pending_scan = 0; link_rssi_scan(scan_first, reply + 3, 60); reply[2] = ST_OK; pending_reply = 1; }
+        reply_scan();
         usb_service();
         remote_run();
         if (remote_reset_ms && (int32_t)(ms_ticks - remote_reset_ms) >= 0) NVIC_SystemReset();   /* the stub boots the new bank */
-        if (pending_action && !pending_reply) { uint8_t a = pending_action; pending_action = 0; do_action(a, reply[3]); }
+        if (pending_action && !reply_count) { uint8_t a = pending_action; pending_action = 0; do_action(a, pending_arg); }
         /* Repeater: relaying = solid (green); attached, nothing to relay = slow pulse (orange), or 1 s on and
            1 s off on a plain LED; weak signal to its main = fast flash (orange); looking for a main = a short
            blink twice a second (blue). A main keeps its blink, once a second. */

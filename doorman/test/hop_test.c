@@ -15,6 +15,7 @@
  *   6. Saved repeater target filters JOINs, and returning to normal restores automatic selection.
  *   7. Follower rank: keep hearing lower siblings, split a contested turn, and recover after a sibling leaves.
  *   8. An in-step group recovers when all its previously absent repeaters return.
+ *   9. Boot import from both legacy pairing pages keeps the slot data and repeater settings.
  *   hop_test            exit status 0 when every check passed */
 #include <stdio.h>
 #include <stdlib.h>
@@ -34,6 +35,10 @@ static NRF_TIMER_Type *test_timer3(void)
 }
 #undef NRF_TIMER3
 #define NRF_TIMER3 test_timer3()
+/* Give the boot import a RAM-backed flash page. */
+static uintptr_t test_pair_page;
+#undef BOARD_PAIR_PAGE
+#define BOARD_PAIR_PAGE test_pair_page
 #include "../dongle-fw/src/link.c"
 
 volatile uint32_t ms_ticks;
@@ -359,6 +364,67 @@ static int list_cmd(uint8_t c, uint8_t a, uint8_t b, const char *txt, uint8_t d[
   memset(d, 0, 61);
   CHECK(link_cmd(in, d, &st), "command %02x handled", c);
   return st;
+}
+
+static void check_pair_import(const char *format, uint32_t used, const uint8_t id[][8],
+                              const char name[][64], const uint32_t *radio, const role_store_t *role)
+{
+  pairs_load();
+  CHECK(pairs.used == used, "%s keeps the used slots", format);
+  CHECK(!memcmp(&pairs.r, role, sizeof *role), "%s keeps the role in the slot view", format);
+  CHECK(!memcmp(&plist.r, role, sizeof *role), "%s keeps the role in the list", format);
+  CHECK(plist.magic == PLIST_MAGIC && !memcmp((const void *)PAIR_PAGE, &plist, sizeof plist),
+        "%s saves the imported list", format);
+  for (int k = 0; k < DML_SLOTS; k++) {
+    if (!((used >> k) & 1)) {
+      CHECK(slot_ent[k] == -1, "%s slot %d stays empty", format, k);
+      continue;
+    }
+    const int e = ent_find(id[k]);
+    CHECK(e >= 0 && plist.e[e].slot == k && slot_ent[k] == e, "%s slot %d keeps its list entry", format, k);
+    CHECK(!memcmp(pairs.id[k], id[k], 8), "%s slot %d keeps its id", format, k);
+    CHECK(e >= 0 && !strcmp(plist.e[e].name, name[k]), "%s slot %d keeps its list name", format, k);
+    CHECK(!strcmp(pairs.name[k], name[k]), "%s slot %d keeps its slot name", format, k);
+    CHECK(e >= 0 && plist.e[e].radio == radio[k], "%s slot %d keeps its list radio version", format, k);
+    CHECK(pairs.radio[k] == radio[k], "%s slot %d keeps its slot radio version", format, k);
+  }
+}
+
+static void test_pair_import(void)
+{
+  const size_t page_size = 4096;
+  void *page = malloc(page_size);
+  if (!page) abort();
+  test_pair_page = (uintptr_t)page;
+  stub_nvmc.READY = 1;
+
+  pair_store_t old = {
+    .magic = PAIR_MAGIC, .used = (1u << 0) | (1u << 4) | (1u << 9), .names_magic = NAME_MAGIC,
+    .name = { [0] = "One", [4] = "Two", [9] = "Three" },
+    .radios_magic = RADIO_MAGIC,
+    .radio = { [0] = 0x6A00002B, [4] = 0x6A00002A, [9] = 0x6A000029 },
+    .r = { .rmagic = ROLE_MAGIC, .sat_mask = 3, .flags = ROLE_F_NO_AUTO }
+  };
+  for (int k = 0; k < DML_SLOTS; k++) if ((old.used >> k) & 1) dev_id(k, old.id[k]);
+  memset(page, 0xFF, page_size);
+  memcpy(page, &old, sizeof old);
+  check_pair_import("OHP1", old.used, old.id, old.name, old.radio, &old.r);
+
+  pair_store8_t old8 = {
+    .magic = PAIR_MAGIC8, .used = (1u << 0) | (1u << 4) | (1u << 7), .names_magic = NAME_MAGIC,
+    .name = { [0] = "Four", [4] = "Five", [7] = "Six" },
+    .r = { .rmagic = ROLE_MAGIC, .role = 1, .sat_id = 1, .main_base = 0x13573579 }
+  };
+  const uint32_t no_radio[8] = { 0 };                        /* OHPR did not store radio versions */
+  for (int k = 0; k < 8; k++) if ((old8.used >> k) & 1) dev_id(k, old8.id[k]);
+  memset(page, 0xFF, page_size);
+  memcpy(page, &old8, sizeof old8);
+  check_pair_import("OHPR", old8.used, old8.id, old8.name, no_radio, &old8.r);
+
+  stub_nvmc.READY = 0;
+  test_pair_page = 0;
+  free(page);
+  list_reset();                                             /* leave no imported list or repeater role behind */
 }
 
 static void test_pair_list(void)
@@ -1379,6 +1445,7 @@ int main(void)
   test_home_random(0xF000, 3000);
   test_fixed();
   test_wifi_band();
+  test_pair_import();
   test_pair_list();
   test_tuning();
   test_repeater_mode();

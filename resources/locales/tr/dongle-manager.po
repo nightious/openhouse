@@ -24,13 +24,6 @@ msgstr "Yeni firmware doğrulanamadı, eski firmware'i kalıyor"
 msgid "Done: the repeater restarts with the new firmware"
 msgstr "Tamam: repeater yeni firmware ile yeniden başlıyor"
 
-#: apps/doorman-dongle-manager/dongle.cpp:928
-#: apps/doorman-dongle-manager/dongle.cpp:940
-#: apps/doorman-dongle-manager/dongle.cpp:975
-#: apps/doorman-dongle-manager/dongle.cpp:999
-msgid "the dongle didn't answer"
-msgstr "Dongle cevap vermedi"
-
 #: apps/doorman-dongle-manager/dongle.cpp:940
 msgid "Pairing stopped"
 msgstr "Eşleştirme durduruldu"

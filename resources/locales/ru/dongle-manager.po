@@ -25,13 +25,6 @@ msgstr "новая прошивка не прошла проверку; оста
 msgid "Done: the repeater restarts with the new firmware"
 msgstr "Готово: ретранслятор перезапустится с новой прошивкой"
 
-#: apps/doorman-dongle-manager/dongle.cpp:928
-#: apps/doorman-dongle-manager/dongle.cpp:940
-#: apps/doorman-dongle-manager/dongle.cpp:975
-#: apps/doorman-dongle-manager/dongle.cpp:999
-msgid "the dongle didn't answer"
-msgstr "донгл не ответил"
-
 #: apps/doorman-dongle-manager/dongle.cpp:940
 msgid "Pairing stopped"
 msgstr "Сопряжение остановлено"

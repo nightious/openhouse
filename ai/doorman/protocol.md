@@ -261,7 +261,7 @@ and `doorman_link.py`. Older two-interface firmware isn't supported.
 | cmd | meaning |
 |---|---|
 | 0x01 | info: magic, fw version, variant (sd/nosd), WDT, app base, RESETREAS, uptime, device id, crash record, quick crashes, SoftDevice present |
-| 0x02 | USB counters |
+| 0x02 | USB counters: data bytes 12-15 reply enqueues including replacements, 16-19 max pending reply depth, 20-23 oldest replies dropped on queue overflow (little-endian u32, since boot). Counters are sampled before this reply is enqueued |
 | 0x03 | echo |
 | 0x10 / 0x11 | enter the UF2 / serial DFU bootloader |
 | 0x12 | reset |

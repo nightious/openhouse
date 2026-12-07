@@ -13,13 +13,20 @@ msgstr ""
 "X-Language-Name: 한국어\n"
 "X-Generator: Poedit 3.10\n"
 
+#: apps/doorman-dongle-manager/dongle.cpp:928
+#: apps/doorman-dongle-manager/dongle.cpp:940
+#: apps/doorman-dongle-manager/dongle.cpp:975
+#: apps/doorman-dongle-manager/dongle.cpp:999
+msgid "the dongle didn't answer"
+msgstr "동글이 응답하지 않았습니다"
+
 #: apps/doorman-dongle-manager/dongle.cpp:1310
-#: apps/openhouse-installer/radio.cpp:833
+#: apps/openhouse-installer/radio.cpp:834
 msgid "the dongle didn't start the update"
 msgstr "동글이 업데이트를 시작하지 않았습니다"
 
 #: apps/doorman-dongle-manager/dongle.cpp:1317
-#: apps/openhouse-installer/radio.cpp:840
+#: apps/openhouse-installer/radio.cpp:841
 msgid "the new firmware didn't check out"
 msgstr "새 펌웨어 검증에 실패했습니다"
 
@@ -45,8 +52,8 @@ msgstr "비어 있음"
 
 #: apps/doorman-dongle-manager/ui.cpp:386
 #: apps/openhouse-installer/ui.cpp:708
-#: apps/openhouse-installer/ui.cpp:3075
-#: apps/openhouse-updater/ui.cpp:207
+#: apps/openhouse-installer/ui.cpp:3076
+#: apps/openhouse-updater/ui.cpp:216
 msgid "Doorman Dongle"
 msgstr "Doorman 동글"
 
@@ -73,14 +80,14 @@ msgstr "정보"
 #: apps/doorman-dongle-manager/ui.cpp:728
 #: apps/doorman-dongle-manager/ui.cpp:948
 #: apps/doorman-dongle-manager/ui.cpp:1013
-#: apps/openhouse-installer/ui.cpp:3017
+#: apps/openhouse-installer/ui.cpp:3018
 msgid "Slot"
 msgstr "슬롯"
 
 #: apps/doorman-dongle-manager/ui.cpp:729
 #: apps/doorman-dongle-manager/ui.cpp:947
 #: apps/doorman-dongle-manager/ui.cpp:1015
-#: apps/openhouse-installer/ui.cpp:3018
+#: apps/openhouse-installer/ui.cpp:3019
 msgid "Device"
 msgstr "기기"
 
@@ -118,8 +125,8 @@ msgstr "꺼짐"
 
 #: apps/doorman-dongle-manager/ui.cpp:803
 #: apps/doorman-dongle-manager/ui.cpp:2956
-#: apps/openhouse-installer/ui.cpp:3015
-#: apps/openhouse-installer/ui.cpp:3039
+#: apps/openhouse-installer/ui.cpp:3016
+#: apps/openhouse-installer/ui.cpp:3040
 #, c-format
 msgid "Slot %d"
 msgstr "슬롯 %d"
@@ -144,7 +151,7 @@ msgid "Reading..."
 msgstr "읽는 중..."
 
 #: apps/doorman-dongle-manager/ui.cpp:950
-#: apps/openhouse-installer/ui.cpp:3019
+#: apps/openhouse-installer/ui.cpp:3020
 #: apps/openhouse-overlay/ui.cpp:600
 #: apps/openhouse-overlay/ui.cpp:728
 msgid "State"
@@ -204,41 +211,46 @@ msgstr "%s 실패: %s"
 
 #: apps/doorman-dongle-manager/ui.cpp:3562
 #: apps/openhouse-installer/ui.cpp:1734
-#: apps/openhouse-installer/ui.cpp:3015
-#: apps/openhouse-installer/ui.cpp:3075
+#: apps/openhouse-installer/ui.cpp:3016
+#: apps/openhouse-installer/ui.cpp:3076
 msgid "Dongle"
 msgstr "동글"
 
 #: apps/doorman-dongle-manager/ui.cpp:3604
 #: apps/doorman-dongle-manager/ui.cpp:3617
-#: apps/openhouse-updater/ui.cpp:620
+#: apps/openhouse-updater/ui.cpp:719
 msgid "Updating..."
 msgstr "업데이트 중..."
 
 #: apps/doorman-dongle-manager/ui.cpp:3664
 #: apps/doorman-dongle-manager/ui.cpp:3701
-#: apps/openhouse-updater/ui.cpp:642
-#: apps/openhouse-updater/ui.cpp:799
+#: apps/openhouse-updater/ui.cpp:741
+#: apps/openhouse-updater/ui.cpp:898
 #, c-format
 msgid "Update failed: %s"
 msgstr "업데이트 실패: %s"
 
 #: apps/openhouse-installer/ui.cpp:708
-#: apps/openhouse-updater/ui.cpp:207
+#: apps/openhouse-updater/ui.cpp:216
 msgid "Valve Index Radio"
 msgstr "Valve Index 무선 모듈"
+
+#: apps/openhouse-installer/ui.cpp:817
+#: apps/openhouse-updater/ui.cpp:460
+msgid "the radio didn't come up in its bootloader: unplug the receiver, plug it back in and try again"
+msgstr "무선 모듈이 부트로더 상태로 전환되지 않았습니다. 수신기를 분리했다가 다시 꽂은 뒤 다시 시도하세요"
 
 #: apps/openhouse-installer/ui.cpp:1362
 #: apps/openhouse-overlay/ui.cpp:487
 #: apps/openhouse-overlay/ui.cpp:494
-#: apps/openhouse-updater/ui.cpp:647
+#: apps/openhouse-updater/ui.cpp:746
 msgid "Update available"
 msgstr "업데이트 있음"
 
 #: apps/openhouse-installer/ui.cpp:1363
 #: apps/openhouse-installer/ui.cpp:2920
-#: apps/openhouse-installer/ui.cpp:3061
-#: apps/openhouse-installer/ui.cpp:3074
+#: apps/openhouse-installer/ui.cpp:3062
+#: apps/openhouse-installer/ui.cpp:3075
 msgid "Up to date"
 msgstr "최신 버전"
 
@@ -274,61 +286,68 @@ msgstr "트래커"
 msgid "Wireless"
 msgstr "무선"
 
+#: apps/openhouse-installer/ui.cpp:2026
+#: apps/openhouse-installer/ui.cpp:2252
+#: apps/openhouse-installer/ui.cpp:2408
+#: src/common/valve_radio.cpp:109
+msgid "firmware not found in the firmwares folder"
+msgstr "firmwares 폴더에서 펌웨어를 찾을 수 없습니다"
+
 #: apps/openhouse-installer/ui.cpp:2072
 #: apps/openhouse-overlay/ui.cpp:1152
 msgid "Kuroshin"
 msgstr "Kuroshin"
 
 #: apps/openhouse-installer/ui.cpp:2846
-#: apps/openhouse-updater/ui.cpp:531
+#: apps/openhouse-updater/ui.cpp:630
 msgid "Select the dongle"
 msgstr "동글을 선택하세요"
 
 #: apps/openhouse-installer/ui.cpp:2863
-#: apps/openhouse-updater/ui.cpp:499
+#: apps/openhouse-updater/ui.cpp:598
 msgid "No Doorman Dongles plugged in"
 msgstr "연결된 Doorman 동글이 없습니다"
 
 #: apps/openhouse-installer/ui.cpp:2863
-#: apps/openhouse-updater/ui.cpp:499
+#: apps/openhouse-updater/ui.cpp:598
 msgid "Looking for dongles..."
 msgstr "동글을 찾는 중..."
 
 #: apps/openhouse-installer/ui.cpp:2907
 #: apps/openhouse-installer/ui.cpp:2922
-#: apps/openhouse-installer/ui.cpp:2956
-#: apps/openhouse-updater/ui.cpp:637
+#: apps/openhouse-installer/ui.cpp:2957
+#: apps/openhouse-updater/ui.cpp:736
 msgid "Updating"
 msgstr "업데이트 중"
 
-#: apps/openhouse-installer/ui.cpp:2939
-#: apps/openhouse-installer/ui.cpp:2961
-#: apps/openhouse-installer/ui.cpp:2968
-#: apps/openhouse-updater/ui.cpp:641
+#: apps/openhouse-installer/ui.cpp:2940
+#: apps/openhouse-installer/ui.cpp:2962
+#: apps/openhouse-installer/ui.cpp:2969
+#: apps/openhouse-updater/ui.cpp:740
 msgid "Updated"
 msgstr "업데이트됨"
 
-#: apps/openhouse-installer/ui.cpp:3042
-#: apps/openhouse-updater/ui.cpp:245
+#: apps/openhouse-installer/ui.cpp:3043
+#: apps/openhouse-updater/ui.cpp:261
 msgid "Paired device"
 msgstr "페어링된 기기"
 
-#: apps/openhouse-installer/ui.cpp:3052
-#: apps/openhouse-updater/ui.cpp:645
+#: apps/openhouse-installer/ui.cpp:3053
+#: apps/openhouse-updater/ui.cpp:744
 msgid "Off, up to date"
 msgstr "꺼짐, 최신 버전"
 
-#: apps/openhouse-installer/ui.cpp:3117
-#: apps/openhouse-installer/ui.cpp:3120
-#: apps/openhouse-updater/ui.cpp:507
-#: apps/openhouse-updater/ui.cpp:510
+#: apps/openhouse-installer/ui.cpp:3118
+#: apps/openhouse-installer/ui.cpp:3121
+#: apps/openhouse-updater/ui.cpp:606
+#: apps/openhouse-updater/ui.cpp:609
 msgid "Devices off"
 msgstr "기기 꺼짐"
 
 #: apps/openhouse-overlay/ui.cpp:319
 #: apps/openhouse-overlay/ui.cpp:591
 #: apps/openhouse-overlay/ui.cpp:700
-#: apps/openhouse-updater/ui.cpp:585
+#: apps/openhouse-updater/ui.cpp:684
 msgid "Devices"
 msgstr "기기"
 
@@ -339,7 +358,7 @@ msgid "Manage base stations"
 msgstr "베이스 스테이션 관리"
 
 #: apps/openhouse-overlay/ui.cpp:1332
-#: apps/openhouse-updater/ui.cpp:780
+#: apps/openhouse-updater/ui.cpp:879
 msgid "Repeaters"
 msgstr "리피터"
 
@@ -380,3 +399,27 @@ msgstr "이 부트로더의 USB 시리얼이나 물리 포트를 읽을 수 없�
 #: src/common/ui_language.hpp:47
 msgid "Language"
 msgstr "언어"
+
+#: src/common/valve_radio.cpp:105
+#: src/common/valve_radio.cpp:112
+msgid "SteamVR's Index radio package wasn't found"
+msgstr "SteamVR의 Index 무선 패키지를 찾을 수 없습니다"
+
+#: src/common/valve_radio.cpp:135
+#, c-format
+msgid "couldn't reach the radio%s, close SteamVR and try again"
+msgstr "무선 모듈에 연결할 수 없습니다%s. SteamVR을 종료하고 다시 시도하세요"
+
+#: src/common/valve_radio.cpp:145
+#, c-format
+msgid "the radio didn't come up in its bootloader%s, unplug it (or power cycle the headset), plug it back in and try again"
+msgstr "무선 모듈이 부트로더로 시작되지 않았습니다%s. 분리했다가 다시 꽂은(또는 헤드셋 전원을 껐다 켠) 뒤 다시 시도하세요"
+
+#: src/common/valve_radio.cpp:158
+msgid "the radio stopped answering: unplug it (or power cycle the headset), plug it back in, then try again"
+msgstr "무선 모듈이 응답하지 않습니다. 분리했다가 다시 꽂은(또는 헤드셋 전원을 껐다 켠) 뒤 다시 시도하세요"
+
+#: src/common/valve_radio.cpp:166
+#, c-format
+msgid "this isn't an Index radio (application at 0x%X, hardware 0x%X), nothing was written"
+msgstr "Index 무선 모듈이 아닙니다(애플리케이션 0x%X, 하드웨어 0x%X). 아무것도 쓰지 않았습니다"
