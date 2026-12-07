@@ -89,7 +89,7 @@ msgstr "Repeater"
 #: apps/doorman-dongle-manager/ui.cpp:595
 #: apps/doorman-dongle-manager/ui.cpp:4086
 #: apps/openhouse-overlay/ui.cpp:323
-#: apps/openhouse-overlay/ui.cpp:1704
+#: apps/openhouse-overlay/ui.cpp:1709
 msgid "About"
 msgstr "Hakkında"
 
@@ -315,7 +315,7 @@ msgid "Up to date"
 msgstr "Güncel"
 
 #: apps/openhouse-installer/ui.cpp:1450
-#: apps/openhouse-overlay/ui.cpp:1723
+#: apps/openhouse-overlay/ui.cpp:1728
 msgid "Reinstall"
 msgstr "Yeniden kur"
 

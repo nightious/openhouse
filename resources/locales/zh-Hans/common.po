@@ -90,7 +90,7 @@ msgstr "中继器"
 #: apps/doorman-dongle-manager/ui.cpp:595
 #: apps/doorman-dongle-manager/ui.cpp:4086
 #: apps/openhouse-overlay/ui.cpp:323
-#: apps/openhouse-overlay/ui.cpp:1704
+#: apps/openhouse-overlay/ui.cpp:1709
 msgid "About"
 msgstr "关于"
 
@@ -316,7 +316,7 @@ msgid "Up to date"
 msgstr "已是最新"
 
 #: apps/openhouse-installer/ui.cpp:1450
-#: apps/openhouse-overlay/ui.cpp:1723
+#: apps/openhouse-overlay/ui.cpp:1728
 msgid "Reinstall"
 msgstr "重新安装"
 
