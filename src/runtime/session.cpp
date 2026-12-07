@@ -2022,9 +2022,6 @@ void SessionImpl::LoadSettings() {
       }
       mixed_ = o;
     }
-    // Under SteamVR the driver's settings page wins (SetHoldCovered); Monado and WiVRn use these.
-    holdCoveredTrackers_ = j.value("holdCoveredTrackers", false);
-    holdCoveredSeconds_ = j.value("holdCoveredSeconds", 10.0);
     channelPolicy_ = doorman_channels::ParsePolicy(j);
     if (j.contains("roles")) {
       // {"LHR-...": "left_hand" | "right_hand" | "generic_tracker"}, per device; the rest
