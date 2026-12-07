@@ -278,12 +278,40 @@ void Ui::SetUpImGui(float k) {
   style.Colors[ImGuiCol_ChildBg] = lh::ui::CardColor();   // bordered panels are cards over the snow
 }
 
+namespace {
+constexpr const char* kReceiver = "receiver:";   // dongle_ for a NekoVR receiver as a whole: this + its hub
+}
+
+std::string Ui::SelectedReceiver() const {
+  return dongle_.rfind(kReceiver, 0) == 0 ? dongle_.substr(std::strlen(kReceiver)) : std::string();
+}
+
+// A receiver's radios that are plugged in, by radio number.
+std::vector<Ui::RadioView> Ui::ReceiverRadios(const std::string& hub) {
+  std::vector<RadioView> out;
+  if (hub.empty()) return out;
+  for (const auto& d : manager_.Dongles()) {
+    DongleState st = d->Snapshot();
+    if (st.ReceiverRadio() && st.hub == hub) out.push_back({d, std::move(st), 0});
+  }
+  std::sort(out.begin(), out.end(), [](const RadioView& a, const RadioView& b) { return a.state.hubPort < b.state.hubPort; });
+  for (auto& r : out) r.radio = r.state.hubPort;
+  return out;
+}
+
 std::shared_ptr<Dongle> Ui::Current() {
   const auto& all = manager_.Dongles();
+  if (const std::string hub = SelectedReceiver(); !hub.empty()) {   // the receiver: its first radio
+    const auto radios = ReceiverRadios(hub);
+    if (!radios.empty()) return radios.front().dongle;
+  }
   for (const auto& d : all)
     if (d->Serial() == dongle_) return d;
   if (all.empty()) return nullptr;
-  dongle_ = all.front()->Serial();
+  // Nothing (or something gone) picked: the first dongle, or a receiver's radio's whole receiver.
+  const DongleState first = all.front()->Snapshot();
+  dongle_ = first.ReceiverRadio() ? kReceiver + first.hub : all.front()->Serial();
+  if (first.ReceiverRadio()) return ReceiverRadios(first.hub).front().dongle;
   return all.front();
 }
 
@@ -394,9 +422,17 @@ void Ui::Draw(float width, float height) {
   ImGui::BeginChild("page", ImVec2(0, body), ImGuiChildFlags_None);
   ImGui::PopStyleColor();
   const auto dongle = Current();
+  const std::string receiver = SelectedReceiver();
   if (page_ == Page::About) About();
   else if (!dongle) NoDongle();
-  else {
+  else if (!receiver.empty()) {
+    const auto radios = ReceiverRadios(receiver);
+    switch (page_) {
+      case Page::Paired: ReceiverPaired(radios); break;
+      case Page::Firmware: ReceiverFirmware(radios); break;
+      default: page_ = Page::Overview; ReceiverOverview(radios); break;
+    }
+  } else {
     const DongleState d = dongle->Snapshot();
     if (!d.open && !d.error.empty()) {
       Title(d.serial.c_str());
@@ -502,19 +538,42 @@ void Ui::Sidebar(float height) {
   const auto& all = manager_.Dongles();
   const auto cur = Current();
   const DongleState s = cur ? cur->Snapshot() : DongleState{};
+  const std::string receiver = SelectedReceiver();
   if (cur) ImGui::TextWrapped("%s", BoardName(s.board, s.softdeviceVariant).c_str());
+  if (cur && receiver.empty() && s.ReceiverRadio()) ImGui::TextDisabled("%s", lh::i18n::Fmt(TR("Radio %d"), s.hubPort).c_str());
   if (all.size() > 1) {
-    // The closed selector shows the serial so two dongles of the same model can be told apart.
+    // The closed selector shows the serial so two dongles of the same model can be told apart; a receiver's radio
+    // its number, a receiver as a whole how many radios it has.
     const float r = ImGui::GetFontSize() * 0.26f;
-    const std::string preview = "  " + ShortSerial(dongle_);
+    const std::string preview = "  " + (!receiver.empty() ? lh::i18n::Fmt(TRN("%d radio", "%d radios", int(ReceiverRadios(receiver).size())),
+                                                                          int(ReceiverRadios(receiver).size()))
+                                        : cur && s.ReceiverRadio() ? lh::i18n::Fmt(TR("Radio %d"), s.hubPort) + "  " + ShortSerial(dongle_)
+                                                                   : ShortSerial(dongle_));
     ImDrawList* dl = ImGui::GetWindowDrawList();
     const ImVec2 at = ImGui::GetCursorScreenPos();
     ImGui::SetNextItemWidth(-1);
     const bool open = ImGui::BeginCombo("##dongle", preview.c_str());
     dl->AddCircleFilled(ImVec2(at.x + ImGui::GetStyle().FramePadding.x + r, at.y + ImGui::GetFrameHeight() / 2), r, U32(cur ? RoleColor(s) : kOff));
     if (open) {
+      std::set<std::string> listed;   // receivers already listed with their radios
       for (const auto& d : all) {
         const auto entry = d->Snapshot();
+        if (entry.ReceiverRadio()) {
+          if (!listed.insert(entry.hub).second) continue;
+          // the receiver, then each of its radios under it
+          const auto radios = ReceiverRadios(entry.hub);
+          const std::string key = kReceiver + entry.hub;
+          const std::string label = "  " + BoardName(entry.board, entry.softdeviceVariant) + "  (" +
+                                    lh::i18n::Fmt(TRN("%d radio", "%d radios", int(radios.size())), int(radios.size())) + ")";
+          if (ImGui::Selectable((label + "##" + key).c_str(), dongle_ == key)) dongle_ = key;
+          for (const auto& rv : radios) {
+            const ImVec2 p = ImGui::GetCursorScreenPos();
+            const std::string item = "      " + lh::i18n::Fmt(TR("Radio %d"), rv.radio) + "  " + ShortSerial(rv.state.serial);
+            if (ImGui::Selectable((item + "##" + rv.state.serial).c_str(), rv.state.serial == dongle_)) dongle_ = rv.state.serial;
+            ImGui::GetWindowDrawList()->AddCircleFilled(ImVec2(p.x + r * 4, p.y + ImGui::GetTextLineHeight() / 2), r, U32(RoleColor(rv.state)));
+          }
+          continue;
+        }
         const std::string label = "  " + ShortSerial(entry.serial) + "  " + BoardName(entry.board, entry.softdeviceVariant);
         const ImVec2 p = ImGui::GetCursorScreenPos();
         if (ImGui::Selectable((label + "##" + entry.serial).c_str(), entry.serial == dongle_)) dongle_ = entry.serial;
@@ -548,6 +607,8 @@ void Ui::Sidebar(float height) {
     if (repeaterDot.w == 0 && !repeaterMade_.empty()) repeaterDot = kInfo;
   }
   for (const auto& item : items) {
+    if (!receiver.empty() && item.page != Page::Overview && item.page != Page::Paired && item.page != Page::Firmware && item.page != Page::About)
+      continue;   // the rest is each radio's own (picked above)
     if ((item.page == Page::Timing || item.page == Page::Repeater) && !extras && page_ != item.page) continue;
     if (item.page == Page::Paired && !(cur && s.pairList) && page_ != item.page) continue;   // firmware 0x003B+
     if (lh::ui::NavItem(item.label, item.icon, page_ == item.page, rowHeight)) page_ = item.page;
@@ -596,13 +657,12 @@ void Ui::NoDongle() {
 }
 
 // The pairing banner: a countdown while the dongle is pairing, else the button.
-void Ui::PairBar(const DongleState& d) {
-  const auto dongle = Current();
+void Ui::PairBar(const std::shared_ptr<Dongle>& dongle, const DongleState& d, int radio) {
   if (!d.pairing && pairSpareFor_ == d.serial) pairSpareFor_.clear();
   if (d.pairing) {
     const double left = d.pairUntil > 0 ? std::max(0.0, d.pairUntil - Now()) : -1;
-    char text[128];
-    std::snprintf(text, sizeof text, "%s%s",
+    char text[160];
+    std::snprintf(text, sizeof text, "%s%s%s", radio ? (lh::i18n::Fmt(TR("Radio %d"), radio) + ": ").c_str() : "",
                   pairSpareFor_ == d.serial ? TR("Pairing as a spare")
                   : d.pairTarget >= 0 ? lh::i18n::Fmt(TR("Pairing into slot %d"), d.pairTarget).c_str() : TR("Pairing into the first free slot"),
                   left >= 0 ? ("  -  " + lh::i18n::Fmt(TR("%d s left"), int(left))).c_str() : "");
@@ -677,7 +737,7 @@ void Ui::PairBar(const DongleState& d) {
 
 void Ui::Overview(const DongleState& d) {
   Title(TR("Overview"), lh::ui::Icon::Overview);
-  PairBar(d);
+  PairBar(Current(), d);
   ImGui::Spacing();
   const float gap = ImGui::GetStyle().ItemSpacing.x;
   const float tw = (ImGui::GetContentRegionAvail().x - gap * 3) / 4;
@@ -777,8 +837,7 @@ void Ui::Overview(const DongleState& d) {
   }
 }
 
-void Ui::SlotCard(const DongleState& d, int i, float width) {
-  const auto dongle = Current();
+void Ui::SlotCard(const std::shared_ptr<Dongle>& dongle, const DongleState& d, int i, float width, int radio) {
   const auto& s = d.slots[i];
   const ImVec4 edge = !s.used ? kOff : s.active ? kGood : kWarn;
   ImGui::PushID(i);
@@ -802,10 +861,16 @@ void Ui::SlotCard(const DongleState& d, int i, float width) {
   ImGui::PushFont(nullptr, lh::ui::kTitleSize);
   ImGui::Text(TR("Slot %d"), i);
   ImGui::PopFont();
+  if (radio) {   // on a receiver: which radio it's on
+    ImGui::SameLine();
+    ImGui::TextDisabled("%s", lh::i18n::Fmt(TR("Radio %d"), radio).c_str());
+  }
   ImGui::SameLine();
-  ImGui::SetCursorPosX(ImGui::GetContentRegionMax().x - ImGui::GetFontSize() * 7);
+  const char* stateWord = !s.used ? TR("Empty") : s.active ? TR("Connected") : TR("Off");
+  ImGui::SetCursorPosX(std::max(ImGui::GetCursorPosX(), ImGui::GetContentRegionMax().x - std::max(ImGui::GetFontSize() * 7,
+                                                                                               ImGui::CalcTextSize(stateWord).x + ImGui::GetFontSize() * 1.5f)));
   Dot(edge);
-  ImGui::TextColored(edge, "%s", !s.used ? TR("Empty") : s.active ? TR("Connected") : TR("Off"));
+  ImGui::TextColored(edge, "%s", stateWord);
   ImGui::Separator();
   if (!s.used) {
     ImGui::TextDisabled(TR("Nothing paired"));
@@ -889,7 +954,7 @@ void Ui::SlotCard(const DongleState& d, int i, float width) {
 
 void Ui::Slots(const DongleState& d) {
   Title(TR("Slots"), lh::ui::Icon::Slots);
-  PairBar(d);
+  PairBar(Current(), d);
   if (!d.pairing) {
     const char* label = TR("Unpair all");
     const float width = FitWidth(ImGui::GetFontSize() * 10, {label});
@@ -914,11 +979,15 @@ void Ui::Slots(const DongleState& d) {
   const float minCardWidth = 3 * (widestAction + 2 * style.FramePadding.x) + 2 * (style.WindowPadding.x + gap);
   const int preferred = available > ImGui::GetFontSize() * 60 ? 3 : 2;
   const int columns = std::clamp(int((available + gap) / (minCardWidth + gap)), 1, preferred);
-  const float w = (available - gap * (columns - 1)) / columns;
+  // Only the cards scroll: the title and the pairing bar stay. (The scrollbar takes its width from the cards.)
+  ImGui::BeginChild("##cards", ImVec2(0, 0), ImGuiChildFlags_None);
+  const float inner = ImGui::GetContentRegionAvail().x;
+  const float w = (inner - gap * (columns - 1)) / columns;
   for (int i = 0; i < d.slotCount; ++i) {
     if (i % columns) ImGui::SameLine();
-    SlotCard(d, i, w);
+    SlotCard(Current(), d, i, w);
   }
+  ImGui::EndChild();
 }
 
 // Every device paired to the dongle (firmware 0x003B+): the ones with a slot, and spares that take a slot when
@@ -928,7 +997,7 @@ void Ui::Paired(const DongleState& d) {
   auto dongle = Current();
   if (!dongle) return;
   dongle->WantPairedList();
-  PairBar(d);
+  PairBar(Current(), d);
   if (!d.pairing) {
     const char* label = TR("Unpair all");
     const float width = FitWidth(ImGui::GetFontSize() * 10, {label});
@@ -942,9 +1011,20 @@ void Ui::Paired(const DongleState& d) {
   if (!d.pairList) { ImGui::TextDisabled(TR("Reading...")); return; }
   ImGui::TextDisabled(TR("%d of %d paired"), int(d.pairedList.size()), d.pairMax);
   ImGui::Spacing();
-  if (ImGui::BeginTable("paired", 5, ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_SizingStretchProp)) {
+  PairedTable({{dongle, d, 0}});
+}
+
+// The paired-device rows of one dongle, or of a receiver's radios (each row acts on the radio it's on).
+void Ui::PairedTable(const std::vector<RadioView>& radios) {
+  const bool receiver = radios.size() > 1 || (!radios.empty() && radios.front().radio);
+  ImGui::BeginChild("##paired", ImVec2(0, 0), ImGuiChildFlags_None);
+  if (ImGui::BeginTable("paired", receiver ? 6 : 5, ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_SizingStretchProp)) {
     const float fs = ImGui::GetFontSize();
     ImGui::TableSetupColumn(TR("Device"));
+    if (receiver) {
+      const char* on = TR("On");
+      ImGui::TableSetupColumn(on, ImGuiTableColumnFlags_WidthFixed, std::max(fs * 5, ImGui::CalcTextSize(on).x));
+    }
     const char* slot = TR("Slot");
     ImGui::TableSetupColumn(slot, ImGuiTableColumnFlags_WidthFixed, std::max(fs * 3, ImGui::CalcTextSize(slot).x));
     const char* state = TR("State");
@@ -954,55 +1034,326 @@ void Ui::Paired(const DongleState& d) {
     const float bw = std::max(ImGui::CalcTextSize(TR("Rename")).x, ImGui::CalcTextSize(TR("Unpair")).x) + ImGui::GetStyle().FramePadding.x * 2;
     ImGui::TableSetupColumn("##actions", ImGuiTableColumnFlags_WidthFixed, bw * 2 + ImGui::GetStyle().ItemSpacing.x);
     ImGui::TableHeadersRow();
-    for (const auto& p : d.pairedList) {
-      ImGui::PushID(p.index);
-      ImGui::TableNextRow();
-      ImGui::TableNextColumn();
-      std::string label = p.name;
-      if (const auto k = known_.find(p.pairId); k != known_.end()) {
-        if (label.empty()) label = !k->second.nickname.empty() ? k->second.nickname : k->second.model;
-        if (!k->second.serial.empty()) label += (label.empty() ? "" : "  ") + k->second.serial;
-      }
-      if (label.empty()) label = std::string(TR("Unknown device")) + "  " + p.pairId.substr(0, 8);
-      ImGui::TextColored(p.on ? ImGui::GetStyleColorVec4(ImGuiCol_Text) : kOff, "%s", label.c_str());
-      ImGui::TableNextColumn();
-      if (p.slot >= 0) ImGui::Text("%d", p.slot); else ImGui::TextDisabled("-");
-      ImGui::TableNextColumn();
-      if (p.on) ImGui::TextColored(kGood, TR("Connected"));
-      else if (p.slot >= 0) ImGui::TextDisabled(TR("Off"));
-      else ImGui::TextDisabled(TR("Spare"));
-      ImGui::TableNextColumn();
-      if (p.radio) ImGui::Text("0x%08X", unsigned(p.radio)); else ImGui::TextDisabled("-");
-      ImGui::TableNextColumn();
-      if (ImGui::SmallButton(TR("Rename"))) {
-        pendingEntry_ = p.index;
-        std::snprintf(rename_, sizeof rename_, "%s", p.name.c_str());
-        ImGui::OpenPopup(NOTR("rename entry"));
-      }
-      ImGui::SameLine();
-      if (ImGui::SmallButton(TR("Unpair"))) { pendingEntry_ = p.index; ImGui::OpenPopup(TR("Unpair?")); }
-      if (ImGui::BeginPopup(NOTR("rename entry"))) {
-        ImGui::TextDisabled(TR("Name"));
-        ImGui::SetNextItemWidth(fs * 14);
-        if (ImGui::IsWindowAppearing()) ImGui::SetKeyboardFocusHere();
-        if (ImGui::InputText("##name", rename_, sizeof rename_, ImGuiInputTextFlags_EnterReturnsTrue)) {
-          if (pendingEntry_ == p.index) {
-            known_[p.pairId].nickname = rename_;
-            knownDirty_ = true;
-            dongle->RenamePaired(p.index, rename_, Report(TR("Rename")));
-          }
-          ImGui::CloseCurrentPopup();
+    for (size_t k = 0; k < radios.size(); ++k) {
+      const auto& dongle = radios[k].dongle;
+      const DongleState& d = radios[k].state;
+      ImGui::PushID(int(k));
+      for (const auto& p : d.pairedList) {
+        ImGui::PushID(p.index);
+        ImGui::TableNextRow();
+        ImGui::TableNextColumn();
+        std::string label = p.name;
+        if (const auto kn = known_.find(p.pairId); kn != known_.end()) {
+          if (label.empty()) label = !kn->second.nickname.empty() ? kn->second.nickname : kn->second.model;
+          if (!kn->second.serial.empty()) label += (label.empty() ? "" : "  ") + kn->second.serial;
         }
-        ImGui::TextDisabled(TR("Enter to save"));
-        ImGui::EndPopup();
+        if (label.empty()) label = std::string(TR("Unknown device")) + "  " + p.pairId.substr(0, 8);
+        ImGui::TextColored(p.on ? ImGui::GetStyleColorVec4(ImGuiCol_Text) : kOff, "%s", label.c_str());
+        if (receiver) {
+          ImGui::TableNextColumn();
+          ImGui::TextUnformatted(lh::i18n::Fmt(TR("Radio %d"), radios[k].radio).c_str());
+        }
+        ImGui::TableNextColumn();
+        if (p.slot >= 0) ImGui::Text("%d", p.slot); else ImGui::TextDisabled("-");
+        ImGui::TableNextColumn();
+        if (p.on) ImGui::TextColored(kGood, TR("Connected"));
+        else if (p.slot >= 0) ImGui::TextDisabled(TR("Off"));
+        else ImGui::TextDisabled(TR("Spare"));
+        ImGui::TableNextColumn();
+        if (p.radio) ImGui::Text("0x%08X", unsigned(p.radio)); else ImGui::TextDisabled("-");
+        ImGui::TableNextColumn();
+        if (ImGui::SmallButton(TR("Rename"))) {
+          pendingEntry_ = p.index;
+          std::snprintf(rename_, sizeof rename_, "%s", p.name.c_str());
+          ImGui::OpenPopup(NOTR("rename entry"));
+        }
+        ImGui::SameLine();
+        if (ImGui::SmallButton(TR("Unpair"))) { pendingEntry_ = p.index; ImGui::OpenPopup(TR("Unpair?")); }
+        if (ImGui::BeginPopup(NOTR("rename entry"))) {
+          ImGui::TextDisabled(TR("Name"));
+          ImGui::SetNextItemWidth(fs * 14);
+          if (ImGui::IsWindowAppearing()) ImGui::SetKeyboardFocusHere();
+          if (ImGui::InputText("##name", rename_, sizeof rename_, ImGuiInputTextFlags_EnterReturnsTrue)) {
+            if (pendingEntry_ == p.index) {
+              known_[p.pairId].nickname = rename_;
+              knownDirty_ = true;
+              dongle->RenamePaired(p.index, rename_, Report(TR("Rename")));
+            }
+            ImGui::CloseCurrentPopup();
+          }
+          ImGui::TextDisabled(TR("Enter to save"));
+          ImGui::EndPopup();
+        }
+        const auto text = lh::i18n::Fmt(TR("Unpair %s? It can't connect until it's paired again."), label.c_str());
+        if (Confirm(TR("Unpair?"), text.c_str()) && pendingEntry_ == p.index) dongle->ForgetPaired(p.index, Report(TR("Unpair")));
+        ImGui::PopID();
       }
-      const auto text = lh::i18n::Fmt(TR("Unpair %s? It can't connect until it's paired again."), label.c_str());
-      if (Confirm(TR("Unpair?"), text.c_str()) && pendingEntry_ == p.index) dongle->ForgetPaired(p.index, Report(TR("Unpair")));
       ImGui::PopID();
     }
     ImGui::EndTable();
   }
-  if (d.pairedList.empty()) ImGui::TextDisabled(TR("Nothing paired"));
+  bool any = false;
+  for (const auto& r : radios) any |= !r.state.pairedList.empty();
+  if (!any) ImGui::TextDisabled(TR("Nothing paired"));
+  ImGui::EndChild();
+}
+
+// ---- a NekoVR receiver as one ----
+
+// Pairing: on the radio with the fewest devices (that has room), or the bar of the one pairing now.
+void Ui::ReceiverPairBar(const std::vector<RadioView>& radios) {
+  for (const auto& r : radios)
+    if (r.state.pairing) { PairBar(r.dongle, r.state, r.radio); return; }
+  const RadioView* pick = nullptr;
+  const auto room = [](const DongleState& d) {
+    for (int i = 0; i < d.slotCount; ++i)
+      if (!d.slots[i].used || (d.firmware >= 0x003B && !d.slots[i].active)) return true;
+    return false;
+  };
+  for (const auto& r : radios) {
+    if (!r.state.open || r.state.firmware == 0) continue;
+    const auto better = [&](const RadioView& a, const RadioView& b) {   // a over b
+      if (room(a.state) != room(b.state)) return room(a.state);
+      return a.state.paired < b.state.paired;   // (ties: the lower radio number, listed first)
+    };
+    if (!pick || better(r, *pick)) pick = &r;
+  }
+  if (!pick) {
+    ImGui::BeginDisabled();
+    BigButton(TR("Pair a device"), ImGui::GetFontSize() * 12);
+    ImGui::EndDisabled();
+    return;
+  }
+  PairBar(pick->dongle, pick->state, pick->radio);
+}
+
+// The receiver's own page: how it's doing, its radios (each opens on its own), every device on it.
+void Ui::ReceiverOverview(const std::vector<RadioView>& radios) {
+  const auto* board = radios.empty() ? nullptr : radios.front().state.FirmwareBoard();
+  Title(board ? board->display : TR("NekoVR Receiver"), lh::ui::Icon::Overview);
+  ReceiverPairBar(radios);
+  int joined = 0, paired = 0, n = 0, inStep = 0;
+  double kbps = 0, loss = 0;
+  bool pairing = false;
+  for (const auto& rv : radios) {
+    const DongleState& d = rv.state;
+    joined += d.joined; paired += d.paired; kbps += d.kBytesPerSec;
+    pairing |= d.pairing;
+    inStep += d.syncMode == 1 || d.syncMode == 2;
+    for (int i = 0; i < d.slotCount; ++i)
+      if (d.slots[i].active && d.slots[i].lossPercent >= 0) { loss += d.slots[i].lossPercent; ++n; }
+  }
+  if (!pairing) {
+    const char* label = TR("Unpair all");
+    const float width = FitWidth(ImGui::GetFontSize() * 10, {label});
+    ImGui::SameLine();
+    ImGui::SetCursorPosX(ImGui::GetContentRegionMax().x - width);
+    ImGui::BeginDisabled(paired == 0);
+    if (TintButton(label, kBad, width)) ImGui::OpenPopup(TR("Unpair all?"));
+    ImGui::EndDisabled();
+  }
+  if (Confirm(TR("Unpair all?"), TR("Every device will need to be paired again")))
+    for (const auto& rv : radios)
+      if (rv.state.paired) rv.dongle->Forget(-1, Report(TR("Unpair all")));
+  ImGui::Spacing();
+  const float gap = ImGui::GetStyle().ItemSpacing.x;
+  const float tw = (ImGui::GetContentRegionAvail().x - gap * 3) / 4;
+  char v[64];
+  std::snprintf(v, sizeof v, "%d / %d", joined, paired);
+  Tile("r1", v, TR("Devices connected"), joined ? kGood : kOff, tw);
+  ImGui::SameLine();
+  std::snprintf(v, sizeof v, "%d / %d", inStep, int(radios.size()));
+  Tile("r2", v, TR("Radios in step"), radios.size() < 2 ? kOff : inStep == int(radios.size()) ? kGood : kWarn, tw);
+  ImGui::SameLine();
+  std::snprintf(v, sizeof v, TR("%.1f kB/s"), kbps);
+  Tile("r3", v, TR("data from devices"), kAccent, tw);
+  ImGui::SameLine();
+  if (n) std::snprintf(v, sizeof v, "%.1f %%", loss / n); else std::snprintf(v, sizeof v, "-");
+  Tile("r4", v, TR("radio loss (resent)"), n ? LossColor(loss / n) : kOff, tw);
+  ImGui::Spacing();
+
+  ImGui::BeginChild("##receiver", ImVec2(0, 0), ImGuiChildFlags_None);   // scrolls below the tiles
+  ImGui::SeparatorText(TR("Radios"));
+  // One small card per radio: its number, devices on it, in step or not. Picking one opens its own pages.
+  const float fs = ImGui::GetFontSize();
+  const float avail = ImGui::GetContentRegionAvail().x;
+  const int columns = std::clamp(int((avail + gap) / (fs * 11 + gap)), 1, 7);
+  const float cw = (avail - gap * (columns - 1)) / columns;
+  const float ch = ImGui::GetTextLineHeightWithSpacing() * 3 + ImGui::GetStyle().WindowPadding.y * 2;
+  for (size_t k = 0; k < radios.size(); ++k) {
+    const DongleState& d = radios[k].state;
+    if (k % size_t(columns)) ImGui::SameLine();
+    ImGui::PushID(int(k));
+    const ImVec4 edge = !d.open ? kBad : d.joined ? kGood : d.paired ? kWarn : kOff;
+    ImGui::PushStyleColor(ImGuiCol_Border, ImVec4(edge.x, edge.y, edge.z, 0.6f));
+    ImGui::BeginChild("radio", ImVec2(cw, ch), ImGuiChildFlags_Borders, ImGuiWindowFlags_NoScrollbar);
+    ImGui::PopStyleColor();
+    Dot(edge);
+    ImGui::TextUnformatted(lh::i18n::Fmt(TR("Radio %d"), radios[k].radio).c_str());
+    ImGui::TextDisabled("%s", lh::i18n::Fmt(TR("%d of %d on"), d.joined, d.paired).c_str());
+    const std::string step = d.syncMode == 1 ? std::string(TR("Leading")) : d.syncMode == 2 ? lh::i18n::Fmt(TR("In step, %d"), d.syncRank)
+                           : d.syncMode == 0 ? std::string(TR("On its own")) : std::string("-");
+    ImGui::TextColored(d.syncMode == 1 || d.syncMode == 2 ? kInfo : kOff, "%s", step.c_str());
+    ImGui::EndChild();
+    if (ImGui::IsItemClicked()) dongle_ = d.serial;   // its own pages
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", lh::i18n::Fmt(TR("Open Radio %d"), radios[k].radio).c_str());
+    ImGui::PopID();
+  }
+
+  ImGui::Spacing();
+  ImGui::SeparatorText(TR("Devices"));
+  if (!paired) ImGui::TextDisabled(TR("Nothing paired"));
+  else if (ImGui::BeginTable("devices", 7, ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_SizingStretchProp)) {
+    const auto fit = [&](const char* head, float least) { return std::max(ImGui::CalcTextSize(head).x, fs * least); };
+    ImGui::TableSetupColumn(TR("Device"));
+    ImGui::TableSetupColumn(TR("Radio"), ImGuiTableColumnFlags_WidthFixed, fit(TR("Radio"), 4));
+    ImGui::TableSetupColumn(TR("Status"), ImGuiTableColumnFlags_WidthFixed, fit(TR("Connected"), 6) + fs);
+    ImGui::TableSetupColumn(TR("Signal"), ImGuiTableColumnFlags_WidthFixed, fs * 8);
+    ImGui::TableSetupColumn(TR("Loss"), ImGuiTableColumnFlags_WidthFixed, fs * 5);
+    ImGui::TableSetupColumn(TR("Data"), ImGuiTableColumnFlags_WidthFixed, fs * 6);
+    ImGui::TableSetupColumn("##unpair", ImGuiTableColumnFlags_WidthFixed, ImGui::CalcTextSize(TR("Unpair")).x + ImGui::GetStyle().FramePadding.x * 2);
+    ImGui::TableHeadersRow();
+    for (size_t k = 0; k < radios.size(); ++k) {
+      const DongleState& d = radios[k].state;
+      ImGui::PushID(int(k));
+      for (int i = 0; i < d.slotCount; ++i) {
+        const auto& sl = d.slots[i];
+        if (!sl.used) continue;
+        ImGui::PushID(i);
+        ImGui::TableNextRow(ImGuiTableRowFlags_None, ImGui::GetFrameHeight());
+        ImGui::TableNextColumn(); ImGui::AlignTextToFramePadding();
+        ImGui::TextUnformatted(DeviceLabel(sl).c_str());
+        ImGui::TableNextColumn(); ImGui::AlignTextToFramePadding();
+        ImGui::TextDisabled("%d", radios[k].radio);
+        ImGui::TableNextColumn(); ImGui::AlignTextToFramePadding();
+        Dot(sl.active ? kGood : kOff, 5, true);
+        ImGui::TextColored(sl.active ? kGood : kOff, "%s", sl.active ? TR("Connected") : TR("Off"));
+        ImGui::TableNextColumn(); ImGui::AlignTextToFramePadding();
+        if (sl.active) { SignalBars(sl.rssiDongle); ImGui::SameLine(); ImGui::TextColored(RssiColor(sl.rssiDongle), TR("%d dBm"), sl.rssiDongle); }
+        else ImGui::TextDisabled("-");
+        ImGui::TableNextColumn(); ImGui::AlignTextToFramePadding();
+        if (sl.active && sl.lossPercent >= 0) ImGui::TextColored(LossColor(sl.lossPercent), "%.1f %%", sl.lossPercent); else ImGui::TextDisabled("-");
+        ImGui::TableNextColumn(); ImGui::AlignTextToFramePadding();
+        if (sl.active) ImGui::Text(TR("%.1f kB/s"), sl.kBytesPerSec); else ImGui::TextDisabled("-");
+        ImGui::TableNextColumn();
+        if (ImGui::SmallButton(TR("Unpair"))) ImGui::OpenPopup(TR("Unpair?"));
+        const auto text = lh::i18n::Fmt(TR("Unpair %s? It can't connect until it's paired again."), DeviceLabel(sl).c_str());
+        if (Confirm(TR("Unpair?"), text.c_str())) radios[k].dongle->Forget(i, Report(TR("Unpair")));
+        ImGui::PopID();
+      }
+      ImGui::PopID();
+    }
+    ImGui::EndTable();
+  }
+  ImGui::EndChild();
+}
+
+void Ui::ReceiverPaired(const std::vector<RadioView>& radios) {
+  Title(TR("Paired devices"), lh::ui::Icon::Tracker);
+  ReceiverPairBar(radios);
+  bool any = false, read = !radios.empty(), pairing = false;
+  int count = 0, most = 0;
+  for (const auto& r : radios) {
+    r.dongle->WantPairedList();
+    any |= !r.state.pairedList.empty();
+    read &= r.state.pairList;
+    pairing |= r.state.pairing;
+    count += int(r.state.pairedList.size());
+    most += r.state.pairMax;
+  }
+  if (!pairing) {
+    const char* label = TR("Unpair all");
+    const float width = FitWidth(ImGui::GetFontSize() * 10, {label});
+    ImGui::SameLine();
+    ImGui::SetCursorPosX(ImGui::GetContentRegionMax().x - width);
+    ImGui::BeginDisabled(!any);
+    if (TintButton(label, kBad, width)) ImGui::OpenPopup(TR("Unpair all?"));
+    ImGui::EndDisabled();
+  }
+  if (Confirm(TR("Unpair all?"), TR("Every device will need to be paired again")))
+    for (const auto& r : radios)
+      if (!r.state.pairedList.empty()) r.dongle->Forget(-1, Report(TR("Unpair all")));
+  if (!read) { ImGui::TextDisabled(TR("Reading...")); return; }
+  ImGui::TextDisabled(TR("%d of %d paired"), count, most);
+  ImGui::Spacing();
+  PairedTable(radios);
+}
+
+void Ui::ReceiverFirmware(const std::vector<RadioView>& radios) {
+  Title(TR("Firmware"), lh::ui::Icon::Chip);
+  const fs::path dir = PackagedDongleDir();
+  const uint16_t packaged = dir.empty() ? 0 : lh::dongle_firmware::PackageVersion(dir);
+  bool installer = false, have = !radios.empty(), behind = false;
+  if (ImGui::BeginTable("fw", 3, ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_RowBg)) {
+    for (const auto& r : radios) {
+      const DongleState& d = r.state;
+      const auto* board = d.FirmwareBoard();
+      installer |= d.ValveSingleImage();
+      have &= board && !dir.empty() && lh::dongle_firmware::Has(dir, *board);
+      behind |= packaged && d.firmware && d.firmware != packaged;
+      ImGui::TableNextRow();
+      ImGui::TableNextColumn();
+      ImGui::TextUnformatted(lh::i18n::Fmt(TR("Radio %d"), r.radio).c_str());
+      ImGui::TableNextColumn();
+      ImGui::TextUnformatted(lh::i18n::Fmt(TR("%d (%s%s%s)"), d.firmware, BoardName(d.board, d.softdeviceVariant).c_str(),
+                                           d.bank == 1 ? TR(", bank A") : d.bank == 2 ? TR(", bank B") : "", d.watchdog ? TR(", watchdog") : "")
+                                 .c_str());
+      ImGui::TableNextColumn();
+      ImGui::TextDisabled("%s", ShortSerial(d.serial).c_str());
+    }
+    ImGui::EndTable();
+  }
+  ImGui::Spacing();
+  ImGui::SeparatorText(TR("Update"));
+  if (installer) {
+    ImGui::TextWrapped(TR("Update it from openhouse-installer: Update Dongles"));
+  } else {
+    if (!have) ImGui::TextColored(kWarn, TR("Firmware not found next to the app"));
+    else if (packaged) ImGui::TextDisabled("%s", lh::i18n::Fmt(TR("Packaged firmware %d"), packaged).c_str());
+    ImGui::BeginDisabled(!have || updating_);
+    if (TintButton(updating_ ? TR("Updating...") : TR("Update all radios"), behind ? kAccent : kInfo, ImGui::GetFontSize() * 12))
+      ImGui::OpenPopup(TR("Update?"));
+    ImGui::EndDisabled();
+    if (have && Confirm(TR("Update?"), TR("Every device drops for a few seconds"))) StartReceiverUpdate(radios, dir);
+  }
+  std::lock_guard lock(updateMutex_);
+  if (!updateStatus_.empty()) ImGui::TextColored(updateError_ ? kBad : updating_ ? kInfo : kGood, "%s", updateStatus_.c_str());
+}
+
+// Each radio updates itself (its bank), one after another; it stops at the first that fails.
+void Ui::StartReceiverUpdate(std::vector<RadioView> radios, const fs::path& dir) {
+  if (updating_ || radios.empty()) return;
+  if (updater_.joinable()) updater_.join();
+  updating_ = true;
+  auto set = [this](const std::string& s, bool error = false) {
+    std::lock_guard lock(updateMutex_);
+    updateStatus_ = s;
+    updateError_ = error;
+  };
+  // Each step's done callback holds the chain (no cycle: it refers to itself weakly).
+  using Step = std::function<void(size_t)>;
+  auto next = std::make_shared<Step>();
+  *next = [this, radios, dir, set, self = std::weak_ptr<Step>(next)](size_t k) {
+    if (k >= radios.size()) { set(TR("Updated")); updating_ = false; return; }
+    const auto& r = radios[k];
+    const DongleState d = r.dongle->Snapshot();
+    const std::string name = lh::i18n::Fmt(TR("Radio %d"), r.radio);
+    const auto* board = d.FirmwareBoard();
+    std::vector<uint8_t> image;
+    if (!board || !d.Banked() || !lh::dongle_firmware::Read(dir, *board, lh::doorman_boards::BankEntry(d.bank), &image) || image.size() < 1024) {
+      set(name + ": " + TR("Firmware not found next to the app"), true);
+      updating_ = false;
+      return;
+    }
+    r.dongle->BankUpdate(std::move(image),
+                         [set, name](float f) { set(name + ": " + lh::i18n::Fmt(TR("Writing the firmware... %d%%"), int(f * 100))); },
+                         [this, set, name, keep = self.lock(), k](bool ok, const std::string& message) {
+                           if (!ok) { set(name + ": " + lh::i18n::Fmt(TR("Update failed: %s"), message.c_str()), true); updating_ = false; return; }
+                           if (keep) (*keep)(k + 1);
+                         });
+  };
+  set(TR("Writing the firmware..."));
+  (*next)(0);
 }
 
 void Ui::Radio(const DongleState& d) {

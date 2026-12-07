@@ -67,6 +67,11 @@ class Ui {
   // Interference at a dongle: strong signal both ways, high loss (per dongle: loss averaged over ~30 s)
   void CheckInterference(const viewer::State& s);
   std::map<std::string, double> lossAvg_, lossSeen_;
+  // A NekoVR receiver's radios, by dongle serial: its hub and the radio's number (port), looked up every few seconds.
+  std::map<std::string, std::pair<std::string, int>> hubs_;
+  double hubsT_ = -100;
+  void ReceiverCard(const std::string& hub, const std::vector<std::string>& radios,
+                    const std::map<std::string, std::vector<const viewer::Receiver*>>& doorman);
   double interferenceTold_ = -1e9, interferenceT_ = -1;
   std::vector<std::string> alerts_;
   void Map();

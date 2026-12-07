@@ -86,7 +86,7 @@ bool TriggerIndexRadioDfu(const std::string& serial) {
 
 bool FlashIndexRadio(const std::string& radio, const EnterDfu& enterDfu, bool restore, const std::string& imagePath,
                      const std::string& package, const Progress& progress, std::string* error,
-                     const std::function<std::set<std::string>()>& receiverHubs) {
+                     const std::function<std::set<std::string>()>& receiverHubs, const ImageFor& imageFor) {
   namespace dfu = lh::dfu;
   // The reference init packet and the stock application: the package's application entry (manifest.json).
   std::vector<uint8_t> manifest, dat;
@@ -99,16 +99,22 @@ bool FlashIndexRadio(const std::string& radio, const EnterDfu& enterDfu, bool re
     } catch (...) {}
   }
   // The application image, linked for 0x26000: ours (none there: nothing is touched), or for a restore the stock one.
+  // With imageFor it's picked once the bootloader says what it holds (read below), from a file or ("") the package.
   dfu::Image image;
   image.base = kIndexAppBase;
-  if (restore) {
-    if (!dfu::ReadZipEntry(package, binName, &image.data)) { *error = TR("SteamVR's Index radio package wasn't found"); return false; }
-  } else {
-    std::ifstream in(std::filesystem::path(std::u8string(imagePath.begin(), imagePath.end())), std::ios::binary);
-    image.data.assign(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
-    if (image.data.size() < 1024) { *error = TR("firmware not found in the firmwares folder"); return false; }
-  }
-  image.data.resize((image.data.size() + 3) & ~size_t(3), 0xFF);
+  const auto load = [&](bool stock, const std::string& path) {
+    image.data.clear();
+    if (stock) {
+      if (!dfu::ReadZipEntry(package, binName, &image.data)) { *error = TR("SteamVR's Index radio package wasn't found"); return false; }
+    } else {
+      std::ifstream in(std::filesystem::path(std::u8string(path.begin(), path.end())), std::ios::binary);
+      image.data.assign(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+      if (image.data.size() < 1024) { *error = TR("firmware not found in the firmwares folder"); return false; }
+    }
+    image.data.resize((image.data.size() + 3) & ~size_t(3), 0xFF);
+    return true;
+  };
+  if (!imageFor && !load(restore, imagePath)) return false;
   if (package.empty() || !dfu::ReadZipEntry(package, datName, &dat)) { *error = TR("SteamVR's Index radio package wasn't found"); return false; }
 
   std::string serial = radio;   // enterDfu may name the bootloader
@@ -159,6 +165,10 @@ bool FlashIndexRadio(const std::string& radio, const EnterDfu& enterDfu, bool re
   };
   uint32_t version = 0, appBase = 0, hw = 0;
   if (!dfu::ValveBootloaderInfo(port, &version, &appBase, error)) { wedged(); dfu::ValveBootloaderExit(port); return false; }
+  if (imageFor) {   // nothing written yet: a missing file leaves the radio's application as it was
+    const std::string path = imageFor(version);
+    if (!load(path.empty(), path)) { dfu::ValveBootloaderExit(port); return false; }
+  }
   std::vector<uint8_t> packet;
   if (!dfu::ValveInitPacket(dat, version, image.data, &packet, &hw, error)) { dfu::ValveBootloaderExit(port); return false; }
   if (appBase != kIndexAppBase || hw != kIndexHw) {

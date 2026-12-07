@@ -70,4 +70,34 @@ TEST(DongleManagerBoardTest, IndexAndNekoVrRadioBuildsUpdateFromTheInstaller) {
   state.ReadBoardInfo(info);
   EXPECT_FALSE(state.SingleImageRadio());
 }
+
+TEST(DongleManagerBoardTest, NekoVrReceiversHaveASyncedAndAnIndexHmdBuild) {
+  std::array<uint8_t, 61> info{};
+  info[6] = 1;
+  info[57] = 23;  // nekovr: an Index HMD receiver's radio
+  DongleState state;
+  state.ReadBoardInfo(info);
+  EXPECT_TRUE(state.NekoRadio());
+  EXPECT_FALSE(state.NekoSync());
+  ASSERT_NE(state.FirmwareBoard(), nullptr);
+  EXPECT_EQ(lh::doorman_boards::ZipName(*state.FirmwareBoard()), "nekovr.zip");
+
+  info[57] = 24;  // nekovr_sync: a synced receiver's radio
+  state.ReadBoardInfo(info);
+  EXPECT_TRUE(state.NekoRadio());
+  EXPECT_TRUE(state.NekoSync());
+  EXPECT_TRUE(state.SingleImageRadio());
+  ASSERT_NE(state.FirmwareBoard(), nullptr);
+  EXPECT_EQ(lh::doorman_boards::ZipName(*state.FirmwareBoard()), "nekovr_sync.zip");
+  EXPECT_STREQ(state.FirmwareBoard()->bootloader, "valve_serial");
+
+  // Both builds and the Index's are installed through Valve's bootloader, then update through their banks.
+  info[59] = 2;
+  state.ReadBoardInfo(info);
+  EXPECT_TRUE(state.Banked());
+  EXPECT_FALSE(state.ValveSingleImage());
+  info[59] = 0;
+  state.ReadBoardInfo(info);
+  EXPECT_TRUE(state.ValveSingleImage());
+}
 }  // namespace

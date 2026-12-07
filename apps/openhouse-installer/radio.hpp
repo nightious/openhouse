@@ -105,11 +105,14 @@ struct DoormanDongleInfo {
   int bank = 0;                  // the bank it runs from (1 A, 2 B); 0: older firmware without banks
   int slots = 8;                 // the slots it has (it says so from firmware 0x002A; older ones have 8)
   int oldRadios = -1;            // its connected devices whose radio has an update (-1: not asked)
+  std::string hub;               // a NekoVR receiver's radio: its hub and port on it, its number (FindDongleUpdates)
+  int hubPort = 0;
   const lh::doorman_boards::Board* Board() const { return lh::doorman_boards::Find(board, softDeviceBuild); }
   bool NordicDfu() const { const auto* b = Board(); return b && std::strcmp(b->bootloader, "nordic_dfu") == 0; }
   bool Banked() const { return bank != 0; }   // updates itself over USB, no bootloader
   bool IndexRadio() const { const auto* b = Board(); return b && b->indexRadio; }
   bool NekoRadio() const { const auto* b = Board(); return b && b->nekoRadio; }
+  bool NekoSync() const { const auto* b = Board(); return b && b->nekoSync; }   // the synced receiver's build
   // Either single-image (valve-serial) radio build: flashed and restored the same way (through Valve's bootloader).
   bool SingleImageRadio() const { return IndexRadio() || NekoRadio(); }
   // One from before their bank build: it needs the bank build's install whatever its version says.
@@ -151,7 +154,8 @@ using lh::valve_radio::TriggerIndexRadioDfu;
 // (shown instead of the generic error). serial: its USB serial, "" to take the bootloader that appears.
 using lh::valve_radio::EnterDfu;
 bool FlashIndexRadio(const std::string& serial, const EnterDfu& enterDfu, bool restore,
-                     const std::string& image, const std::string& package, const Progress& progress, std::string* error);
+                     const std::string& image, const std::string& package, const Progress& progress, std::string* error,
+                     const lh::valve_radio::ImageFor& imageFor = {});
 
 // ---- NekoVR receivers: Valve radios (nRF52840, Valve's bootloader) behind one hub, port = radio number ----
 struct NekoVrRadio {

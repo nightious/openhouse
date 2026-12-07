@@ -114,6 +114,11 @@ struct DongleState {
   int board = -1;  // CMD_INFO byte 57, unknown until the first successful read
   int bank = 0;   // 1 A, 2 B: the bank running (0: older firmware, updates through its bootloader)
   int slotCount = 8;  // slots it has (it says so from firmware 0x002A; older ones have 8)
+  // Behind a NekoVR receiver's hub: the hub (its instance id) and the radio's port on it, its number ("Radio 3").
+  std::string hub;
+  int hubPort = 0;
+  int syncMode = -1, syncRank = 0, syncPeers = 0;   // in step: -1 unknown, 0 on its own, 1 leading, 2 following (cmd 0x44)
+  bool ReceiverRadio() const { return hubPort > 0 && SingleImageRadio(); }   // one of a NekoVR receiver's radios
   void ReadBoardInfo(const std::array<uint8_t, 61>& info) {
     softdeviceVariant = info[6] != 0;
     board = info[57];
@@ -134,6 +139,10 @@ struct DongleState {
   bool NekoRadio() const {
     const auto* b = lh::doorman_boards::Find(board, softdeviceVariant);
     return b && b->nekoRadio;
+  }
+  bool NekoSync() const {   // a synced NekoVR receiver's build
+    const auto* b = lh::doorman_boards::Find(board, softdeviceVariant);
+    return b && b->nekoSync;
   }
   // An Index or NekoVR radio from before their bank build: it moves onto the banks once through Valve's bootloader
   // (openhouse-updater or openhouse-installer), then updates itself like every dongle.
@@ -240,6 +249,7 @@ struct DongleState {
 class Dongle {
  public:
   Dongle(std::array<std::string, kInterfaces> paths, std::string serial);
+  explicit Dongle(DongleState fake);   // (testing) shows this state, opens nothing, runs nothing
   ~Dongle();
   const std::string& Serial() const { return serial_; }
   const std::string& Path() const { return paths_[0]; }
@@ -257,6 +267,7 @@ class Dongle {
   void Identify(int slot, Done done);           // read its config over the radio for its name
   // Read unnamed devices' configs by itself (off while the driver runs: it names them).
   void SetAutoIdentify(bool on) { autoIdentify_ = on; }
+  void SetHub(const std::string& hub, int port);   // where it sits on a NekoVR receiver (DongleManager's scan)
   // RSSI over 2400..2480 MHz (pauses the link ~0.2 s per pass; multi-pass inserts safe gaps when devices are active).
   void Scan(Done done, int passes = 1);
   // Continuous channel diagnostics (debug mode): collects unbounded loss/auto-drop and optional RF sweeps.
@@ -432,7 +443,7 @@ class DongleManager {
   const std::vector<std::shared_ptr<Dongle>>& Dongles() const { return dongles_; }
 
  private:
-  struct Found { std::array<std::string, kInterfaces> paths; std::string serial; };
+  struct Found { std::array<std::string, kInterfaces> paths; std::string serial, hub; int hubPort = 0; };
   void Scan();  // background thread: uses zero-I/O ListHid on Windows via ScanDoormanDongles()
 
   std::vector<std::shared_ptr<Dongle>> dongles_;

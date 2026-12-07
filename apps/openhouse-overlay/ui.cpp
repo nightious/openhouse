@@ -17,6 +17,7 @@
 #include <fstream>
 #include <set>
 
+#include "common/nordic_dfu.hpp"
 #include "common/tracker_names.hpp"
 #include "common/ui_fonts.hpp"
 #include "common/ui_scale.hpp"
@@ -1150,6 +1151,8 @@ const char* BoardName(int board) {
     case 1: return TR("Holyiot");
     case 2: return TR("PCA10059");
     case 3: return TR("Kuroshin");
+    case 23:
+    case 24: return TR("NekoVR Receiver");
     default: return TR("Dongle");
   }
 }
@@ -1349,7 +1352,29 @@ void Ui::Dongles() {
     if (r.slot >= 0) doorman[r.serial.substr(0, r.serial.rfind('/'))].push_back(&r);
     else watchman.push_back(&r);
   }
+  // A NekoVR receiver's radios: one card for the whole receiver (by the hub they're on).
+  if (now_ - hubsT_ > 5) {
+    hubsT_ = now_;
+    const bool fake = std::getenv("OPENHOUSE_OVERLAY_FAKE_RECEIVER") != nullptr;   // (testing: fake telemetry)
+    int fakePort = 0;
+    for (const auto& [dongle, slots] : doorman) {
+      std::string hub;
+      int port = lh::dfu::NekoVrHubPort(0x6767, 0x0727, dongle, &hub);
+      const auto found = s.dongles.find(dongle);
+      const int board = found == s.dongles.end() ? -1 : found->second.board;
+      if (!port && fake && (board == 23 || board == 24)) hub = "fake", port = ++fakePort;
+      hubs_[dongle] = {port ? hub : std::string(), port};
+    }
+  }
+  std::map<std::string, std::vector<std::string>> receivers;   // hub -> its radios' dongles, by radio number
+  for (const auto& [dongle, slots] : doorman)
+    if (const auto h = hubs_.find(dongle); h != hubs_.end() && h->second.second) receivers[h->second.first].push_back(dongle);
+  for (auto& [hub, radios] : receivers) {
+    std::sort(radios.begin(), radios.end(), [&](const std::string& a, const std::string& b) { return hubs_[a].second < hubs_[b].second; });
+    ReceiverCard(hub, radios, doorman);
+  }
   for (auto& [dongle, slots] : doorman) {
+    if (const auto h = hubs_.find(dongle); h != hubs_.end() && h->second.second) continue;   // in its receiver's card
     const auto found = s.dongles.find(dongle);
     const Dongle* info = found == s.dongles.end() ? nullptr : &found->second;
     const bool repeating = info && info->role == "repeater";
@@ -1437,6 +1462,110 @@ void Ui::Dongles() {
     }
   }
   ImGui::EndChild();
+}
+
+// A NekoVR receiver as one card: a strip of its radios, every device on it, and one Pair (on the radio with the
+// fewest devices).
+void Ui::ReceiverCard(const std::string& hub, const std::vector<std::string>& radios,
+                      const std::map<std::string, std::vector<const Receiver*>>& doorman) {
+  const State& s = client_.Current();
+  const float em = ImGui::GetFontSize();
+  auto deviceName = [&](const std::string& serial) {
+    for (const auto& d : s.devices) if (d.serial == serial) return DeviceName(d) + "  " + Short(serial);
+    return serial;
+  };
+  int linked = 0, paired = 0, total = 0;
+  double kbps = 0;
+  const Receiver* pairOn = nullptr;   // an empty slot on the radio with the fewest devices
+  int pairOnCount = 1 << 30;
+  bool old = false;
+  for (const auto& dongle : radios) {
+    int n = 0;
+    const Receiver* empty = nullptr;
+    for (const Receiver* r : doorman.at(dongle)) {
+      total++;
+      paired += r->paired; n += r->paired;
+      linked += r->linked; kbps += r->linked ? r->kBytesPerSec : 0;
+      if (!r->paired && !empty) empty = r;
+      old |= r->firmwareOld;
+    }
+    if (empty && n < pairOnCount) pairOn = empty, pairOnCount = n;
+  }
+  ImGui::PushID(hub.c_str());
+  char head[256];
+  const std::string name = TR("NekoVR Receiver");
+  if (linked) std::snprintf(head, sizeof head, TR("%s   %d connected, %.1f kB/s###card"), name.c_str(), linked, kbps);
+  else std::snprintf(head, sizeof head, TR("%s   none connected###card"), name.c_str());
+  if (!ImGui::CollapsingHeader(head, ImGuiTreeNodeFlags_DefaultOpen)) { ImGui::PopID(); return; }
+  // The radios: each a chip with its number and how many of its devices are on.
+  const float pad = em * 0.35f;
+  for (size_t k = 0; k < radios.size(); ++k) {
+    int on = 0, has = 0;
+    for (const Receiver* r : doorman.at(radios[k])) on += r->linked, has += r->paired;
+    const int number = hubs_[radios[k]].second;
+    const std::string text = lh::i18n::Fmt(TR("Radio %d"), number) + "  " + std::to_string(on) + "/" + std::to_string(has);
+    const ImVec2 size(ImGui::CalcTextSize(text.c_str()).x + pad * 2 + em * 1.0f, ImGui::GetFrameHeight());
+    if (k && ImGui::GetContentRegionAvail().x > size.x + ImGui::GetStyle().ItemSpacing.x + ImGui::GetItemRectMax().x - ImGui::GetCursorScreenPos().x)
+      ImGui::SameLine();
+    const ImVec2 at = ImGui::GetCursorScreenPos();
+    ImGui::Dummy(size);
+    ImDrawList* dl = ImGui::GetWindowDrawList();
+    const ImVec4 c = on ? kGood : has ? kWarn : kOff;
+    dl->AddRect(at, ImVec2(at.x + size.x, at.y + size.y), ImGui::GetColorU32(ImVec4(c.x, c.y, c.z, 0.6f)), em * 0.3f);
+    dl->AddCircleFilled(ImVec2(at.x + pad + em * 0.3f, at.y + size.y / 2), em * 0.22f, ImGui::GetColorU32(c));
+    dl->AddText(ImVec2(at.x + pad + em * 1.0f, at.y + (size.y - ImGui::GetTextLineHeight()) / 2), ImGui::GetColorU32(ImGuiCol_Text), text.c_str());
+    if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayShort)) {
+      const Receiver* first = doorman.at(radios[k]).front();
+      ImGui::SetTooltip("%s", lh::i18n::Fmt(TR("%s\n%d of %d devices on\nFirmware %04X"), ShortDongle(radios[k]).c_str(), on, has, first->firmware).c_str());
+    }
+  }
+  // Every device on the receiver.
+  const ImGuiTableFlags flags = ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_PadOuterX;
+  if (paired && ImGui::BeginTable("slots", 5, flags)) {
+    const char* radioHead = TR("Radio");
+    ImGui::TableSetupColumn(TR("Device"), ImGuiTableColumnFlags_WidthStretch);
+    ImGui::TableSetupColumn(radioHead, ImGuiTableColumnFlags_WidthFixed, std::max(ImGui::CalcTextSize(radioHead).x, ImGui::CalcTextSize("0").x) + em * 0.5f);
+    ImGui::TableSetupColumn(TR("Signal"), ImGuiTableColumnFlags_WidthFixed, em * 2.5f);
+    ImGui::TableSetupColumn(TR("Loss"), ImGuiTableColumnFlags_WidthFixed, em * 3.5f);
+    ImGui::TableSetupColumn("", ImGuiTableColumnFlags_WidthFixed, em * 3.2f);
+    for (const auto& dongle : radios) {
+      ImGui::PushID(dongle.c_str());
+      for (const Receiver* r : doorman.at(dongle)) {
+        if (!r->paired) continue;
+        ImGui::PushID(r->slot);
+        ImGui::TableNextRow();
+        ImGui::TableNextColumn();
+        if (!r->linked) { Dot(kOff, em * 0.28f); ImGui::TextDisabled("%s", r->connected.empty() ? TR("Off") : deviceName(r->connected).c_str()); }
+        else { Dot(kGood, em * 0.28f); ImGui::TextUnformatted(r->connected.empty() ? TR("Connecting") : deviceName(r->connected).c_str()); }
+        if (r->linked && ImGui::IsItemHovered(ImGuiHoveredFlags_DelayShort))
+          ImGui::SetTooltip("%s", lh::i18n::Fmt(TR("Slot %d\n%d dBm at the dongle, %d at the device\n%.1f kB/s"), r->slot + 1, r->rssiDongle,
+                                                r->rssiDevice, r->kBytesPerSec).c_str());
+        ImGui::TableNextColumn();
+        ImGui::TextDisabled("%d", hubs_[dongle].second);
+        ImGui::TableNextColumn();
+        const int bars = r->linked ? SignalBars(*r) : -1;
+        if (bars < 0) ImGui::TextDisabled("-"); else Bars(bars);
+        ImGui::TableNextColumn();
+        if (!r->linked || r->loss < 0) ImGui::TextDisabled("-");
+        else ImGui::TextColored(LossColor(r->loss), "%.1f%%", r->loss);
+        ImGui::TableNextColumn();
+        if (!r->linked && ImGui::SmallButton(TR("Pair")))
+          Send(json{{"cmd", "pair"}, {"receiver", r->serial}, {"seconds", 30}}.dump(), lh::i18n::Fmt(TR("Pairing on %s"), r->serial.c_str()));
+        ImGui::PopID();
+      }
+      ImGui::PopID();
+    }
+    ImGui::EndTable();
+  }
+  ImGui::TextDisabled(TR("%d empty"), total - paired);
+  if (pairOn) {
+    ImGui::SameLine();
+    if (ImGui::SmallButton(TR("Pair")))
+      Send(json{{"cmd", "pair"}, {"receiver", pairOn->serial}, {"seconds", 30}}.dump(), TR("Pairing on the NekoVR Receiver"));
+    Tip(TR("Hold the device's power button until it blinks"));
+  }
+  if (old) ImGui::TextColored(kWarn, "%s", TR("Firmware needs an update"));
+  ImGui::PopID();
 }
 
 void Ui::Map() {

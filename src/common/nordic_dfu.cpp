@@ -471,8 +471,9 @@ std::string DoormanUsbLocation(const std::string& serial) {
 }
 
 int NekoVrHubPort(uint16_t vid, uint16_t pid, const std::string& serial, std::string* hub) {
-  if (serial.empty()) return 0;
-  const std::string want = lh::slimevr_flash::Upper(serial);
+  // The USB serial, given as it is or as openhouse names a dongle ("OHDG-<serial>")
+  const std::string want = lh::slimevr_flash::NormalizeSerial(serial);
+  if (want.empty()) return 0;
 #ifdef _WIN32
   char id[256];
   std::snprintf(id, sizeof id, "USB\\VID_%04X&PID_%04X\\%s", vid, pid, want.c_str());

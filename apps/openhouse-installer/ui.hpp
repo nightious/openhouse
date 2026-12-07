@@ -212,8 +212,8 @@ class Ui {
   bool sawUnplug_ = false;
 
   // Dongle flow
-  enum class DongleStep { Board, Other, SlimeVr, IndexWarning, Detect, NekoWarning, Neko, Flashing, Done } dongleStep_ = DongleStep::Board;
-  bool confirmedIndex_ = false;        // the Index (or NekoVR) warning accepted
+  enum class DongleStep { Board, Other, SlimeVr, IndexWarning, Detect, Neko, Flashing, Done } dongleStep_ = DongleStep::Board;
+  bool confirmedIndex_ = false;        // the Index warning accepted
   bool confirmedIndexFlash_ = false;   // and again when flashing it
   int dongleBoard_ = 0;  // board picked: 0 UF2, 1 Holyiot 21017, 2 PCA10059 (DoormanDongleInfo::board)
   struct DongleSeen {

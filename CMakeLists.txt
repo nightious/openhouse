@@ -405,14 +405,14 @@ if(LH_BUILD_VIEWER)
                      apps/openhouse-overlay/openvr_runtime.cpp apps/openhouse-overlay/update_check.cpp
                      apps/openhouse-overlay/driver_check.cpp
                      apps/openhouse-overlay/telemetry_client.cpp apps/openhouse-overlay/log_view.cpp
-                     apps/openhouse-overlay/views.cpp)
+                     apps/openhouse-overlay/views.cpp src/common/nordic_dfu.cpp)
       target_include_directories(openhouse-overlay PRIVATE src ${OPENVR_INCLUDE_DIR})
       if(LIGHTHOUSE_INCLUDE_DIR)
         target_compile_definitions(openhouse-overlay PRIVATE LH_CHECK_LIGHTHOUSE_ABI)
       endif()
       target_link_libraries(openhouse-overlay PRIVATE lh_ui_fonts lh_common lh_report nlohmann_json::nlohmann_json ${CMAKE_DL_LIBS})
       if(WIN32)
-        target_link_libraries(openhouse-overlay PRIVATE winhttp shell32 winmm)
+        target_link_libraries(openhouse-overlay PRIVATE winhttp shell32 winmm setupapi cfgmgr32)
       endif()
       if(MSVC)
         target_link_options(openhouse-overlay PRIVATE /ENTRY:mainCRTStartup)  # a GUI app with main()

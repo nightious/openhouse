@@ -162,3 +162,15 @@ Dongles for one already running Doorman). It does what `radiotool flash` does, i
 * refuses (and exits the bootloader) unless the bootloader's application starts at `0x26000` and the
   reference is hardware `0x2102`; the version is the one the bootloader holds;
 * the image is `firmwares/dongle/doorman-index.bin` (`build/doorman_dongle_idx.bin`).
+
+## NekoVR receivers: two builds, one receiver view
+
+- `nekovr` (board 23, Index HMD receivers) and `nekovr_sync` (board 24, synced receivers, product "Doorman NekoVR
+  Sync Radio"). Which one a radio needs is read in Valve's bootloader: the application version it holds stays through
+  Doorman installs, and 1619830293 (`lh::valve_radio::kNekoSyncVersion`) means synced. `FlashIndexRadio`'s `imageFor`
+  picks the image after `ValveBootloaderInfo`, before anything is written.
+- Restore puts back the receiver's own firmware: the Valve VR Radio sync build (`firmwares/radio/valve-vr-radio-sync.bin`,
+  from `doorman/valve_radio/`) on synced radios, SteamVR's Index firmware on the others.
+- Every radio of a receiver can run Doorman: up to 8 dongles run in step (firmware 0x0040, `sy_turn` in link.c).
+- The dongle manager, updater and installer show a receiver's radios as one (by hub, "Radio N" = hub port).
+  `OPENHOUSE_DONGLE_FAKE_RECEIVER=N` gives the dongle manager and updater N stand-in radios for snapshots.

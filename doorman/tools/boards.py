@@ -28,6 +28,7 @@ build/doorman_dongle_<name>*, its zip <name>.zip):
   pair_page   the flash page that keeps pairings
   kind        dongle (default) | index_radio | nekovr_radio | check (built in CI, never shipped)
   dfu_by_pads its bootloader only starts from its pads
+  sync        a NekoVR receiver radio on a synced receiver (radio 1 drives the board's sync line; Valve VR Radio)
 """
 import json
 import pathlib
@@ -105,6 +106,8 @@ def header(b):
         f'#define BANK_LAYOUT_VALVE {int(b["flash"] == "valve")}',
         f'#define BOARD_NORDIC_DFU {int(b["bootloader"] != "uf2")}',
         f'#define BOARD_PAIR_PAGE {b["pair_page"]}u',
+        f'#define BOARD_NEKO_SYNC {int(bool(b.get("sync")))}',
+        f'#define BOARD_NEKO_RADIO {int(b["kind"] == "nekovr_radio")}',
         f'#define GPREGRET_UF2_DFU 0x{uf2:02X}',
         f'#define GPREGRET_SERIAL_DFU 0x{serial:02X}',
         f'#define BOARD_HAS_LED {int(has_plain_led)}',
@@ -155,10 +158,11 @@ def cstr(s):
 def cpp(boards):
     rows = []
     for b in sorted((b for b in boards if b['kind'] != 'check'), key=lambda b: (b['id'], b['softdevice'], b['name'])):
-        rows.append('  {%s, %d, %s, %s, %s, %s, %s, %s, %s, %s, %s},' % (
+        rows.append('  {%s, %d, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s},' % (
             cstr(b['name']), b['id'], 'true' if b['softdevice'] else 'false', cstr(b['display']), cstr(b.get('note', '')),
             cstr(b['soc']), cstr(b['bootloader']),
             'true' if b['kind'] == 'index_radio' else 'false', 'true' if b['kind'] == 'nekovr_radio' else 'false',
+            'true' if b.get('sync') else 'false',
             'true' if b.get('dfu_by_pads') else 'false',
             cstr(b.get('slimevr_board', ''))))
     return f'''// Doorman dongle boards, made by doorman/tools/boards.py from doorman/boards/*.json. Don't edit:
@@ -181,6 +185,7 @@ struct Board {{
   const char* bootloader;  // "uf2", "nordic_dfu" or "valve_serial"
   bool indexRadio;
   bool nekoRadio;            // a NekoVR receiver's radio build (same flash as the Index, its own product string)
+  bool nekoSync;             // ... for a synced receiver (its stock firmware: the Valve VR Radio sync build)
   bool dfuByPads;
   const char* slimevrBoard;  // optional CONFIG_BOARD name from SlimeVR nRF Receiver `info`
 }};

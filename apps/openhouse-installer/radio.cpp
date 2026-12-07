@@ -930,7 +930,8 @@ std::vector<NekoVrRadio> FindNekoVrRadios(const std::vector<std::string>& stock,
   for (const auto& d : dongles) {
     // 1A86:8091 is also WCH's generic CH334 hub: another board's dongle isn't a radio. One that didn't answer (no
     // firmware read) is an Index or NekoVR build by its product string. (Board 0 can't say it: that's also the UF2 board's id.)
-    const bool busy = d.firmware == 0 && (d.product == "Doorman Valve Index Radio" || d.product == "Doorman NekoVR Radio");
+    const bool busy = d.firmware == 0 && (d.product == "Doorman Valve Index Radio" || d.product == "Doorman NekoVR Radio" ||
+                                          d.product == "Doorman NekoVR Sync Radio");
     if (!d.IndexRadio() && !d.NekoRadio() && !busy) continue;
     NekoVrRadio r;
     r.serial = d.serial;
@@ -969,12 +970,13 @@ std::vector<NekoVrRadio> FindNekoVrRadios(const std::vector<std::string>& stock,
 }
 
 bool FlashIndexRadio(const std::string& serial, const EnterDfu& enterDfu, bool restore, const std::string& image,
-                     const std::string& package, const Progress& progress, std::string* error) {
+                     const std::string& package, const Progress& progress, std::string* error,
+                     const lh::valve_radio::ImageFor& imageFor) {
   return lh::valve_radio::FlashIndexRadio(serial, enterDfu, restore, image, package, progress, error, [] {
     std::set<std::string> hubs;
     for (const auto& r : FindNekoVrRadios()) hubs.insert(r.hub);
     return hubs;
-  });
+  }, imageFor);
 }
 
 }  // namespace openhouse::installer

@@ -5,6 +5,7 @@
 // names come from the driver's telemetry).
 //
 //   OPENHOUSE_DONGLE_SNAPSHOT=FILE.ppm  (testing) the frame after ~3 s goes to FILE, then exit
+//   OPENHOUSE_DONGLE_FAKE_RECEIVER=N  (testing) a NekoVR receiver with N stand-in radios
 //   OPENHOUSE_DONGLE_PAGE=slots|radio|channels|firmware|about  (testing) the page shown first
 #include <GLFW/glfw3.h>
 #include <imgui.h>

@@ -101,6 +101,9 @@ class Ui {
   void Refresh(double now);
   void DrawPicker(float width);
   void DrawDongle(DongleView& v, float width);
+  // A NekoVR receiver's radios as one: picked, shown and updated together (selected_ is its Key).
+  void DrawReceiver(const std::vector<DongleView*>& radios, float width);
+  static std::string Key(const DongleView& v);   // what selects it: its serial, or for a receiver's radio the receiver
   void DrawDevice(const DongleView& v, const DeviceRow& d, float width);
   void DrawRepeaters(const DongleView& v, float width);
   void StartRepeater(const DongleView& v, int k, const std::string& serial);

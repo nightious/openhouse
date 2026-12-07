@@ -39,8 +39,19 @@ class Ui {
   void StatusBar();
   void Overview(const DongleState& d);
   void Slots(const DongleState& d);
-  void SlotCard(const DongleState& d, int slot, float width);
+  void SlotCard(const std::shared_ptr<Dongle>& dongle, const DongleState& d, int slot, float width, int radio = 0);
   void Paired(const DongleState& d);
+  // A NekoVR receiver's radios, shown as one (dongle_ is kReceiver + its hub): its slots and paired devices together,
+  // pairing on the radio with the fewest devices, one update for all of them. Each radio is still there on its own.
+  struct RadioView { std::shared_ptr<Dongle> dongle; DongleState state; int radio; };   // radio: its number (0: not on a receiver)
+  void PairedTable(const std::vector<RadioView>& radios);
+  std::vector<RadioView> ReceiverRadios(const std::string& hub);
+  std::string SelectedReceiver() const;   // the receiver's hub when one is selected
+  void ReceiverOverview(const std::vector<RadioView>& radios);
+  void ReceiverPaired(const std::vector<RadioView>& radios);
+  void ReceiverFirmware(const std::vector<RadioView>& radios);
+  void ReceiverPairBar(const std::vector<RadioView>& radios);
+  void StartReceiverUpdate(std::vector<RadioView> radios, const std::filesystem::path& dir);
   int pendingEntry_ = -1;
   std::string pairSpareFor_;   // the dongle pairing a device as a spare (the bar says so)
   void Radio(const DongleState& d);
@@ -68,7 +79,7 @@ class Ui {
   void Firmware(const DongleState& d);
   void About();
   void NoDongle();
-  void PairBar(const DongleState& d);
+  void PairBar(const std::shared_ptr<Dongle>& dongle, const DongleState& d, int radio = 0);
 
   std::shared_ptr<Dongle> Current();
   Dongle::Done Report(const std::string& what);

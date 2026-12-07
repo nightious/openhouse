@@ -5,352 +5,400 @@ msgstr ""
 "X-Language-Name: 日本語\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
-#: apps/doorman-dongle-manager/dongle.cpp:928
-#: apps/doorman-dongle-manager/dongle.cpp:940
-#: apps/doorman-dongle-manager/dongle.cpp:975
-#: apps/doorman-dongle-manager/dongle.cpp:999
+#: apps/doorman-dongle-manager/dongle.cpp:950
+#: apps/doorman-dongle-manager/dongle.cpp:962
+#: apps/doorman-dongle-manager/dongle.cpp:997
+#: apps/doorman-dongle-manager/dongle.cpp:1021
 msgid "the dongle didn't answer"
 msgstr "ドングルから応答がありません"
 
-#: apps/doorman-dongle-manager/dongle.cpp:1310
+#: apps/doorman-dongle-manager/dongle.cpp:1332
 #: apps/openhouse-installer/radio.cpp:834
 msgid "the dongle didn't start the update"
 msgstr "ドングルの更新が開始されませんでした"
 
-#: apps/doorman-dongle-manager/dongle.cpp:1317
+#: apps/doorman-dongle-manager/dongle.cpp:1339
 #: apps/openhouse-installer/radio.cpp:841
 msgid "the new firmware didn't check out"
 msgstr "新しいファームウェアを検証できませんでした"
 
 #: apps/doorman-dongle-manager/ui.cpp:115
-#: apps/openhouse-overlay/ui.cpp:169
-#: apps/openhouse-overlay/ui.cpp:1092
+#: apps/openhouse-overlay/ui.cpp:170
+#: apps/openhouse-overlay/ui.cpp:1093
 msgid "Yes"
 msgstr "はい"
 
 #: apps/doorman-dongle-manager/ui.cpp:129
-#: apps/doorman-dongle-manager/ui.cpp:659
-#: apps/openhouse-installer/ui.cpp:1250
-#: apps/openhouse-installer/ui.cpp:2376
+#: apps/doorman-dongle-manager/ui.cpp:719
+#: apps/openhouse-installer/ui.cpp:1281
+#: apps/openhouse-installer/ui.cpp:2408
 msgid "Cancel"
 msgstr "キャンセル"
 
-#: apps/doorman-dongle-manager/ui.cpp:312
-#: apps/doorman-dongle-manager/ui.cpp:477
-#: apps/doorman-dongle-manager/ui.cpp:743
-#: apps/doorman-dongle-manager/ui.cpp:808
+#: apps/doorman-dongle-manager/ui.cpp:340
+#: apps/doorman-dongle-manager/ui.cpp:513
+#: apps/doorman-dongle-manager/ui.cpp:803
+#: apps/doorman-dongle-manager/ui.cpp:869
 msgid "Empty"
 msgstr "空き"
 
-#: apps/doorman-dongle-manager/ui.cpp:386
-#: apps/openhouse-installer/ui.cpp:708
-#: apps/openhouse-installer/ui.cpp:3076
+#: apps/doorman-dongle-manager/ui.cpp:414
+#: apps/openhouse-installer/ui.cpp:718
+#: apps/openhouse-installer/ui.cpp:3100
 #: apps/openhouse-updater/ui.cpp:216
 msgid "Doorman Dongle"
 msgstr "Doorman ドングル"
 
-#: apps/doorman-dongle-manager/ui.cpp:532
-#: apps/doorman-dongle-manager/ui.cpp:679
-#: apps/openhouse-overlay/ui.cpp:319
-#: apps/openhouse-overlay/ui.cpp:565
+#: apps/doorman-dongle-manager/ui.cpp:543
+#: apps/doorman-dongle-manager/ui.cpp:550
+#: apps/doorman-dongle-manager/ui.cpp:571
+#: apps/doorman-dongle-manager/ui.cpp:665
+#, c-format
+msgid "Radio %d"
+msgstr "無線モジュール %d"
+
+#: apps/doorman-dongle-manager/ui.cpp:548
+#: apps/doorman-dongle-manager/ui.cpp:567
+#: apps/openhouse-installer/ui.cpp:2858
+#: apps/openhouse-updater/ui.cpp:684
+#, c-format
+msgid "%d radio"
+msgid_plural "%d radios"
+msgstr[0] "%d 台の無線機"
+msgstr[1] "%d 台の無線機"
+
+#: apps/doorman-dongle-manager/ui.cpp:591
+#: apps/doorman-dongle-manager/ui.cpp:739
+#: apps/openhouse-overlay/ui.cpp:320
+#: apps/openhouse-overlay/ui.cpp:566
 msgid "Overview"
 msgstr "概要"
 
-#: apps/doorman-dongle-manager/ui.cpp:535
-#: apps/doorman-dongle-manager/ui.cpp:2404
-#: apps/openhouse-overlay/ui.cpp:1335
+#: apps/doorman-dongle-manager/ui.cpp:593
+#: apps/doorman-dongle-manager/ui.cpp:1032
+#: apps/doorman-dongle-manager/ui.cpp:1209
+#: apps/doorman-dongle-manager/ui.cpp:1209
+msgid "Radio"
+msgstr "無線"
+
+#: apps/doorman-dongle-manager/ui.cpp:594
+#: apps/doorman-dongle-manager/ui.cpp:2755
+#: apps/openhouse-overlay/ui.cpp:1338
 msgid "Repeater"
 msgstr "リピーター"
 
-#: apps/doorman-dongle-manager/ui.cpp:536
-#: apps/doorman-dongle-manager/ui.cpp:3735
-#: apps/openhouse-overlay/ui.cpp:322
-#: apps/openhouse-overlay/ui.cpp:1574
+#: apps/doorman-dongle-manager/ui.cpp:595
+#: apps/doorman-dongle-manager/ui.cpp:4086
+#: apps/openhouse-overlay/ui.cpp:323
+#: apps/openhouse-overlay/ui.cpp:1704
 msgid "About"
 msgstr "バージョン情報"
 
-#: apps/doorman-dongle-manager/ui.cpp:728
-#: apps/doorman-dongle-manager/ui.cpp:948
-#: apps/doorman-dongle-manager/ui.cpp:1013
-#: apps/openhouse-installer/ui.cpp:3018
+#: apps/doorman-dongle-manager/ui.cpp:788
+#: apps/doorman-dongle-manager/ui.cpp:1028
+#: apps/doorman-dongle-manager/ui.cpp:1364
+#: apps/openhouse-installer/ui.cpp:3042
 msgid "Slot"
 msgstr "スロット"
 
-#: apps/doorman-dongle-manager/ui.cpp:729
-#: apps/doorman-dongle-manager/ui.cpp:947
-#: apps/doorman-dongle-manager/ui.cpp:1015
-#: apps/openhouse-installer/ui.cpp:3019
+#: apps/doorman-dongle-manager/ui.cpp:789
+#: apps/doorman-dongle-manager/ui.cpp:1023
+#: apps/doorman-dongle-manager/ui.cpp:1208
+#: apps/doorman-dongle-manager/ui.cpp:1366
 msgid "Device"
 msgstr "デバイス"
 
-#: apps/doorman-dongle-manager/ui.cpp:730
-#: apps/openhouse-overlay/ui.cpp:644
-#: apps/openhouse-overlay/ui.cpp:1337
+#: apps/doorman-dongle-manager/ui.cpp:790
+#: apps/doorman-dongle-manager/ui.cpp:1210
+#: apps/openhouse-overlay/ui.cpp:645
+#: apps/openhouse-overlay/ui.cpp:1340
 msgid "Status"
 msgstr "状態"
 
-#: apps/doorman-dongle-manager/ui.cpp:731
-#: apps/openhouse-overlay/ui.cpp:1338
-#: apps/openhouse-overlay/ui.cpp:1384
+#: apps/doorman-dongle-manager/ui.cpp:791
+#: apps/doorman-dongle-manager/ui.cpp:1211
+#: apps/openhouse-overlay/ui.cpp:1341
+#: apps/openhouse-overlay/ui.cpp:1409
 msgid "Signal"
 msgstr "信号"
 
-#: apps/doorman-dongle-manager/ui.cpp:732
-#: apps/doorman-dongle-manager/ui.cpp:1016
-#: apps/openhouse-overlay/ui.cpp:1385
+#: apps/doorman-dongle-manager/ui.cpp:792
+#: apps/doorman-dongle-manager/ui.cpp:1212
+#: apps/doorman-dongle-manager/ui.cpp:1367
+#: apps/openhouse-overlay/ui.cpp:1410
 msgid "Loss"
 msgstr "損失率"
 
-#: apps/doorman-dongle-manager/ui.cpp:747
-#: apps/doorman-dongle-manager/ui.cpp:808
-#: apps/doorman-dongle-manager/ui.cpp:971
-#: apps/openhouse-overlay/ui.cpp:340
+#: apps/doorman-dongle-manager/ui.cpp:807
+#: apps/doorman-dongle-manager/ui.cpp:869
+#: apps/doorman-dongle-manager/ui.cpp:1059
+#: apps/doorman-dongle-manager/ui.cpp:1210
 msgid "Connected"
 msgstr "接続済み"
 
-#: apps/doorman-dongle-manager/ui.cpp:747
-#: apps/doorman-dongle-manager/ui.cpp:808
-#: apps/doorman-dongle-manager/ui.cpp:972
-#: apps/openhouse-overlay/ui.cpp:92
+#: apps/doorman-dongle-manager/ui.cpp:807
+#: apps/doorman-dongle-manager/ui.cpp:869
+#: apps/doorman-dongle-manager/ui.cpp:1060
+#: apps/doorman-dongle-manager/ui.cpp:1230
 msgid "Off"
 msgstr "オフ"
 
-#: apps/doorman-dongle-manager/ui.cpp:803
-#: apps/doorman-dongle-manager/ui.cpp:2956
-#: apps/openhouse-installer/ui.cpp:3016
+#: apps/doorman-dongle-manager/ui.cpp:862
+#: apps/doorman-dongle-manager/ui.cpp:3307
 #: apps/openhouse-installer/ui.cpp:3040
+#: apps/openhouse-installer/ui.cpp:3064
 #, c-format
 msgid "Slot %d"
 msgstr "スロット %d"
 
-#: apps/doorman-dongle-manager/ui.cpp:811
-#: apps/doorman-dongle-manager/ui.cpp:1005
-#: apps/doorman-dongle-manager/ui.cpp:1052
-#: apps/doorman-dongle-manager/ui.cpp:3445
+#: apps/doorman-dongle-manager/ui.cpp:876
+#: apps/doorman-dongle-manager/ui.cpp:1097
+#: apps/doorman-dongle-manager/ui.cpp:1205
+#: apps/doorman-dongle-manager/ui.cpp:1403
 msgid "Nothing paired"
 msgstr "未ペアリング"
 
-#: apps/doorman-dongle-manager/ui.cpp:868
-#: apps/doorman-dongle-manager/ui.cpp:985
-#: apps/openhouse-installer/ui.cpp:2116
-#: apps/openhouse-overlay/ui.cpp:765
+#: apps/doorman-dongle-manager/ui.cpp:933
+#: apps/doorman-dongle-manager/ui.cpp:1073
+#: apps/openhouse-installer/ui.cpp:2148
+#: apps/openhouse-overlay/ui.cpp:766
 msgid "Name"
 msgstr "名前"
 
-#: apps/doorman-dongle-manager/ui.cpp:942
-#: apps/openhouse-installer/ui.cpp:1682
+#: apps/doorman-dongle-manager/ui.cpp:1011
+#: apps/doorman-dongle-manager/ui.cpp:1276
+#: apps/openhouse-installer/ui.cpp:1713
 msgid "Reading..."
 msgstr "読み取り中…"
 
-#: apps/doorman-dongle-manager/ui.cpp:950
-#: apps/openhouse-installer/ui.cpp:3020
-#: apps/openhouse-overlay/ui.cpp:600
-#: apps/openhouse-overlay/ui.cpp:728
+#: apps/doorman-dongle-manager/ui.cpp:1025
+#: apps/openhouse-overlay/ui.cpp:1025
+#: apps/openhouse-overlay/ui.cpp:1031
+msgid "On"
+msgstr "オン"
+
+#: apps/doorman-dongle-manager/ui.cpp:1030
+#: apps/openhouse-installer/ui.cpp:3044
+#: apps/openhouse-overlay/ui.cpp:601
+#: apps/openhouse-overlay/ui.cpp:729
 msgid "State"
 msgstr "状態"
 
-#: apps/doorman-dongle-manager/ui.cpp:1052
-#: apps/openhouse-overlay/ui.cpp:240
-#: apps/openhouse-overlay/ui.cpp:340
-#: apps/openhouse-overlay/ui.cpp:1459
-msgid "Not connected"
-msgstr "未接続"
+#: apps/doorman-dongle-manager/ui.cpp:1133
+#: apps/openhouse-installer/ui.cpp:1768
+#: apps/openhouse-installer/ui.cpp:1808
+#: apps/openhouse-installer/ui.cpp:2857
+msgid "NekoVR Receiver"
+msgstr "NekoVR Receiver"
 
-#: apps/doorman-dongle-manager/ui.cpp:1550
-#: apps/doorman-dongle-manager/ui.cpp:1576
-#: apps/openhouse-overlay/ui.cpp:1047
-msgid "Channel"
-msgstr "チャンネル"
+#: apps/doorman-dongle-manager/ui.cpp:1176
+#: apps/openhouse-updater/ui.cpp:804
+msgid "Radios"
+msgstr "無線機"
 
-#: apps/doorman-dongle-manager/ui.cpp:2170
-#: apps/doorman-dongle-manager/ui.cpp:2173
-#: apps/doorman-dongle-manager/ui.cpp:3589
-#: apps/doorman-dongle-manager/ui.cpp:3604
+#: apps/doorman-dongle-manager/ui.cpp:1204
+#: apps/openhouse-overlay/ui.cpp:320
+#: apps/openhouse-overlay/ui.cpp:592
+#: apps/openhouse-overlay/ui.cpp:701
+msgid "Devices"
+msgstr "デバイス"
+
+#: apps/doorman-dongle-manager/ui.cpp:1307
+#: apps/doorman-dongle-manager/ui.cpp:2521
+#: apps/doorman-dongle-manager/ui.cpp:2524
+#: apps/doorman-dongle-manager/ui.cpp:3940
 msgid "Update"
 msgstr "更新"
 
-#: apps/doorman-dongle-manager/ui.cpp:2427
-#: apps/openhouse-installer/ui.cpp:1273
-#: apps/openhouse-installer/ui.cpp:1719
-#: apps/openhouse-installer/ui.cpp:1922
+#: apps/doorman-dongle-manager/ui.cpp:1314
+#: apps/doorman-dongle-manager/ui.cpp:3955
+#: apps/doorman-dongle-manager/ui.cpp:3968
+#: apps/openhouse-updater/ui.cpp:773
+msgid "Updating..."
+msgstr "更新中…"
+
+#: apps/doorman-dongle-manager/ui.cpp:1337
+#: apps/openhouse-installer/ui.cpp:2964
+#: apps/openhouse-installer/ui.cpp:2986
+#: apps/openhouse-installer/ui.cpp:2993
+msgid "Updated"
+msgstr "更新済み"
+
+#: apps/doorman-dongle-manager/ui.cpp:1351
+#: apps/doorman-dongle-manager/ui.cpp:4015
+#: apps/doorman-dongle-manager/ui.cpp:4052
+#: apps/openhouse-updater/ui.cpp:814
+#, c-format
+msgid "Update failed: %s"
+msgstr "更新に失敗しました：%s"
+
+#: apps/doorman-dongle-manager/ui.cpp:1403
+#: apps/openhouse-overlay/ui.cpp:241
+#: apps/openhouse-overlay/ui.cpp:341
+#: apps/openhouse-overlay/ui.cpp:1588
+msgid "Not connected"
+msgstr "未接続"
+
+#: apps/doorman-dongle-manager/ui.cpp:1901
+#: apps/doorman-dongle-manager/ui.cpp:1927
+#: apps/openhouse-overlay/ui.cpp:1048
+msgid "Channel"
+msgstr "チャンネル"
+
+#: apps/doorman-dongle-manager/ui.cpp:2778
+#: apps/openhouse-installer/ui.cpp:1304
+#: apps/openhouse-installer/ui.cpp:1750
+#: apps/openhouse-installer/ui.cpp:1953
 #, c-format
 msgid "Failed: %s"
 msgstr "失敗しました：%s"
 
-#: apps/doorman-dongle-manager/ui.cpp:2690
+#: apps/doorman-dongle-manager/ui.cpp:3041
 #: apps/openhouse-installer/ui.cpp:97
 msgid "USB"
 msgstr "USB"
 
-#: apps/doorman-dongle-manager/ui.cpp:2853
-#: apps/doorman-dongle-manager/ui.cpp:2989
-#: apps/openhouse-overlay/ui.cpp:1089
+#: apps/doorman-dongle-manager/ui.cpp:3204
+#: apps/doorman-dongle-manager/ui.cpp:3340
+#: apps/openhouse-overlay/ui.cpp:1090
 msgid "Placement"
 msgstr "配置"
 
-#: apps/doorman-dongle-manager/ui.cpp:3292
+#: apps/doorman-dongle-manager/ui.cpp:3643
 #: src/common/i18n.hpp:29
 #, c-format
 msgid "Mode %d pinned"
 msgstr "モード %d 固定"
 
-#: apps/doorman-dongle-manager/ui.cpp:3322
-#: apps/openhouse-overlay/ui.cpp:255
-#: apps/openhouse-overlay/ui.cpp:1034
+#: apps/doorman-dongle-manager/ui.cpp:3673
+#: apps/openhouse-overlay/ui.cpp:256
+#: apps/openhouse-overlay/ui.cpp:1035
 #, c-format
 msgid "%s failed: %s"
 msgstr "%s に失敗しました：%s"
 
-#: apps/doorman-dongle-manager/ui.cpp:3562
-#: apps/openhouse-installer/ui.cpp:1734
-#: apps/openhouse-installer/ui.cpp:3016
-#: apps/openhouse-installer/ui.cpp:3076
+#: apps/doorman-dongle-manager/ui.cpp:3913
+#: apps/openhouse-installer/ui.cpp:1765
+#: apps/openhouse-installer/ui.cpp:3040
+#: apps/openhouse-installer/ui.cpp:3100
 msgid "Dongle"
 msgstr "ドングル"
 
-#: apps/doorman-dongle-manager/ui.cpp:3604
-#: apps/doorman-dongle-manager/ui.cpp:3617
-#: apps/openhouse-updater/ui.cpp:719
-msgid "Updating..."
-msgstr "更新中…"
-
-#: apps/doorman-dongle-manager/ui.cpp:3664
-#: apps/doorman-dongle-manager/ui.cpp:3701
-#: apps/openhouse-updater/ui.cpp:741
-#: apps/openhouse-updater/ui.cpp:898
-#, c-format
-msgid "Update failed: %s"
-msgstr "更新に失敗しました：%s"
-
-#: apps/openhouse-installer/ui.cpp:708
+#: apps/openhouse-installer/ui.cpp:718
 #: apps/openhouse-updater/ui.cpp:216
 msgid "Valve Index Radio"
 msgstr "Valve Index Radio"
 
-#: apps/openhouse-installer/ui.cpp:817
-#: apps/openhouse-updater/ui.cpp:460
+#: apps/openhouse-installer/ui.cpp:832
+#: apps/openhouse-updater/ui.cpp:483
 msgid "the radio didn't come up in its bootloader: unplug the receiver, plug it back in and try again"
 msgstr "無線モジュールがブートローダー状態になりませんでした。レシーバーを一度抜いてから差し直し、もう一度お試しください"
 
-#: apps/openhouse-installer/ui.cpp:1362
-#: apps/openhouse-overlay/ui.cpp:487
-#: apps/openhouse-overlay/ui.cpp:494
-#: apps/openhouse-updater/ui.cpp:746
-msgid "Update available"
-msgstr "更新あり"
-
-#: apps/openhouse-installer/ui.cpp:1363
-#: apps/openhouse-installer/ui.cpp:2920
-#: apps/openhouse-installer/ui.cpp:3062
-#: apps/openhouse-installer/ui.cpp:3075
-msgid "Up to date"
-msgstr "最新"
-
-#: apps/openhouse-installer/ui.cpp:1419
-#: apps/openhouse-overlay/ui.cpp:1593
-msgid "Reinstall"
-msgstr "再インストール"
-
-#: apps/openhouse-installer/ui.cpp:1491
-#: apps/openhouse-overlay/ui.cpp:519
-msgid "Your room and settings are kept"
-msgstr "ルーム情報と設定は保持されます"
-
-#: apps/openhouse-installer/ui.cpp:1509
-#: apps/openhouse-overlay/driver_check.cpp:319
-#: apps/openhouse-overlay/ui.cpp:522
-msgid "Uninstall"
-msgstr "アンインストール"
-
-#: apps/openhouse-installer/ui.cpp:1684
-#: apps/openhouse-overlay/ui.cpp:72
-msgid "Controller"
-msgstr "コントローラー"
-
-#: apps/openhouse-installer/ui.cpp:1684
-#: apps/openhouse-overlay/ui.cpp:72
-msgid "Tracker"
-msgstr "トラッカー"
-
-#: apps/openhouse-installer/ui.cpp:1751
-#: apps/openhouse-installer/ui.cpp:1763
-#: apps/openhouse-overlay/ui.cpp:1239
-msgid "Wireless"
-msgstr "無線"
-
-#: apps/openhouse-installer/ui.cpp:2026
-#: apps/openhouse-installer/ui.cpp:2252
-#: apps/openhouse-installer/ui.cpp:2408
-#: src/common/valve_radio.cpp:109
+#: apps/openhouse-installer/ui.cpp:861
+#: apps/openhouse-installer/ui.cpp:2058
+#: apps/openhouse-installer/ui.cpp:2284
+#: apps/openhouse-installer/ui.cpp:2440
 msgid "firmware not found in the firmwares folder"
 msgstr "firmwares フォルダーにファームウェアがありません"
 
-#: apps/openhouse-installer/ui.cpp:2072
-#: apps/openhouse-overlay/ui.cpp:1152
+#: apps/openhouse-installer/ui.cpp:1393
+#: apps/openhouse-installer/ui.cpp:2860
+#: apps/openhouse-overlay/ui.cpp:488
+#: apps/openhouse-overlay/ui.cpp:495
+msgid "Update available"
+msgstr "更新あり"
+
+#: apps/openhouse-installer/ui.cpp:1394
+#: apps/openhouse-installer/ui.cpp:2860
+#: apps/openhouse-installer/ui.cpp:2941
+#: apps/openhouse-installer/ui.cpp:3086
+msgid "Up to date"
+msgstr "最新"
+
+#: apps/openhouse-installer/ui.cpp:1450
+#: apps/openhouse-overlay/ui.cpp:1723
+msgid "Reinstall"
+msgstr "再インストール"
+
+#: apps/openhouse-installer/ui.cpp:1522
+#: apps/openhouse-overlay/ui.cpp:520
+msgid "Your room and settings are kept"
+msgstr "ルーム情報と設定は保持されます"
+
+#: apps/openhouse-installer/ui.cpp:1540
+#: apps/openhouse-overlay/driver_check.cpp:319
+#: apps/openhouse-overlay/ui.cpp:523
+msgid "Uninstall"
+msgstr "アンインストール"
+
+#: apps/openhouse-installer/ui.cpp:1715
+#: apps/openhouse-overlay/ui.cpp:73
+msgid "Controller"
+msgstr "コントローラー"
+
+#: apps/openhouse-installer/ui.cpp:1715
+#: apps/openhouse-overlay/ui.cpp:73
+msgid "Tracker"
+msgstr "トラッカー"
+
+#: apps/openhouse-installer/ui.cpp:1782
+#: apps/openhouse-installer/ui.cpp:1794
+#: apps/openhouse-overlay/ui.cpp:1242
+msgid "Wireless"
+msgstr "無線"
+
+#: apps/openhouse-installer/ui.cpp:2104
+#: apps/openhouse-overlay/ui.cpp:1153
 msgid "Kuroshin"
 msgstr "Kuroshin"
 
 #: apps/openhouse-installer/ui.cpp:2846
-#: apps/openhouse-updater/ui.cpp:630
+#: apps/openhouse-updater/ui.cpp:661
 msgid "Select the dongle"
 msgstr "ドングルを選択してください"
 
-#: apps/openhouse-installer/ui.cpp:2863
-#: apps/openhouse-updater/ui.cpp:598
+#: apps/openhouse-installer/ui.cpp:2884
+#: apps/openhouse-updater/ui.cpp:628
 msgid "No Doorman Dongles plugged in"
 msgstr "Doorman ドングルが接続されていません"
 
-#: apps/openhouse-installer/ui.cpp:2863
-#: apps/openhouse-updater/ui.cpp:598
+#: apps/openhouse-installer/ui.cpp:2884
+#: apps/openhouse-updater/ui.cpp:628
 msgid "Looking for dongles..."
 msgstr "ドングルを検索中…"
 
-#: apps/openhouse-installer/ui.cpp:2907
-#: apps/openhouse-installer/ui.cpp:2922
-#: apps/openhouse-installer/ui.cpp:2957
-#: apps/openhouse-updater/ui.cpp:736
+#: apps/openhouse-installer/ui.cpp:2928
+#: apps/openhouse-installer/ui.cpp:2943
+#: apps/openhouse-installer/ui.cpp:2981
+#: apps/openhouse-updater/ui.cpp:883
 msgid "Updating"
 msgstr "更新中"
 
-#: apps/openhouse-installer/ui.cpp:2940
-#: apps/openhouse-installer/ui.cpp:2962
-#: apps/openhouse-installer/ui.cpp:2969
-#: apps/openhouse-updater/ui.cpp:740
-msgid "Updated"
-msgstr "更新済み"
-
-#: apps/openhouse-installer/ui.cpp:3043
+#: apps/openhouse-installer/ui.cpp:3067
 #: apps/openhouse-updater/ui.cpp:261
 msgid "Paired device"
 msgstr "ペアリング済みデバイス"
 
-#: apps/openhouse-installer/ui.cpp:3053
-#: apps/openhouse-updater/ui.cpp:744
+#: apps/openhouse-installer/ui.cpp:3077
+#: apps/openhouse-updater/ui.cpp:891
 msgid "Off, up to date"
 msgstr "オフ、最新"
 
-#: apps/openhouse-installer/ui.cpp:3118
-#: apps/openhouse-installer/ui.cpp:3121
-#: apps/openhouse-updater/ui.cpp:606
-#: apps/openhouse-updater/ui.cpp:609
+#: apps/openhouse-installer/ui.cpp:3142
+#: apps/openhouse-installer/ui.cpp:3145
+#: apps/openhouse-updater/ui.cpp:637
+#: apps/openhouse-updater/ui.cpp:640
 msgid "Devices off"
 msgstr "電源オフのデバイス"
 
-#: apps/openhouse-overlay/ui.cpp:319
-#: apps/openhouse-overlay/ui.cpp:591
-#: apps/openhouse-overlay/ui.cpp:700
-#: apps/openhouse-updater/ui.cpp:684
-msgid "Devices"
-msgstr "デバイス"
-
-#: apps/openhouse-overlay/ui.cpp:944
-#: apps/openhouse-overlay/ui.cpp:944
+#: apps/openhouse-overlay/ui.cpp:945
+#: apps/openhouse-overlay/ui.cpp:945
 #: src/common/i18n.hpp:3
 msgid "Manage base stations"
 msgstr "ベースステーションを管理"
 
-#: apps/openhouse-overlay/ui.cpp:1332
-#: apps/openhouse-updater/ui.cpp:879
+#: apps/openhouse-overlay/ui.cpp:1335
+#: apps/openhouse-updater/ui.cpp:1028
 msgid "Repeaters"
 msgstr "リピーター"
 
@@ -392,26 +440,26 @@ msgstr "ブートローダーの USB シリアル番号も物理ポートも取�
 msgid "Language"
 msgstr "言語"
 
-#: src/common/valve_radio.cpp:105
-#: src/common/valve_radio.cpp:112
+#: src/common/valve_radio.cpp:108
+#: src/common/valve_radio.cpp:118
 msgid "SteamVR's Index radio package wasn't found"
 msgstr "SteamVR の Index 無線パッケージが見つかりません"
 
-#: src/common/valve_radio.cpp:135
+#: src/common/valve_radio.cpp:141
 #, c-format
 msgid "couldn't reach the radio%s, close SteamVR and try again"
 msgstr "無線モジュールに接続できません%s。SteamVR を終了してもう一度お試しください"
 
-#: src/common/valve_radio.cpp:145
+#: src/common/valve_radio.cpp:151
 #, c-format
 msgid "the radio didn't come up in its bootloader%s, unplug it (or power cycle the headset), plug it back in and try again"
 msgstr "無線モジュールがブートローダーで起動しませんでした%s。一度抜いてから差し直し（またはヘッドセットの電源を入れ直し）、もう一度お試しください"
 
-#: src/common/valve_radio.cpp:158
+#: src/common/valve_radio.cpp:164
 msgid "the radio stopped answering: unplug it (or power cycle the headset), plug it back in, then try again"
 msgstr "無線モジュールが応答しなくなりました。一度抜いてから差し直し（またはヘッドセットの電源を入れ直し）、もう一度お試しください"
 
-#: src/common/valve_radio.cpp:166
+#: src/common/valve_radio.cpp:176
 #, c-format
 msgid "this isn't an Index radio (application at 0x%X, hardware 0x%X), nothing was written"
 msgstr "これは Index の無線モジュールではありません（アプリケーション 0x%X、ハードウェア 0x%X）。何も書き込んでいません"

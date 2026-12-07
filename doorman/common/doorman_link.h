@@ -85,8 +85,11 @@ enum { DML_POLL = 0x01, DML_RESP = 0x02, DML_JOIN = 0x03, DML_JREQ = 0x04 };
    its last beacon's start after its due time, us, [34] the repeater room it needs / 8 us, [35] the shared repeater
    room / 8 us (the leader's). */
 #define DML_JOIN_LEN_S     36
-#define DML_SYNC_F_FOLLOW  0x01               /* in step with another dongle's beacon */
-#define DML_SYNC_F_LEAD    0x02               /* others follow it: [31] [32] are the shared cycle */
+/* Up to 8 in step from dongle 0x0040: a beacon turn every cycle (rank r on cycle r). The flags moved so a dongle
+   from before (0x01 follow, 0x02 lead: turns on even cycles, at most 4) never follows or leads one of these: they
+   only see each other as dongles on their own. */
+#define DML_SYNC_F_FOLLOW  0x04               /* in step with another dongle's beacon */
+#define DML_SYNC_F_LEAD    0x08               /* others follow it: [31] [32] are the shared cycle */
 /* Tagged feature reads: the host sends [0xC5][tag][report id]; the radio asks the main MCU with
    ['P'][report id] and sends the answer back as [0xC4][tag][answer without the 'P']. The main MCU's
    answers carry no id, so without the tag a late answer was taken for the next request. */

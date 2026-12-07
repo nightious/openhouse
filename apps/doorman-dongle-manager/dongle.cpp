@@ -13,6 +13,7 @@
 #include <cstring>
 
 #include "common/dongle_bank.hpp"
+#include "common/nordic_dfu.hpp"
 #include "device_config.hpp"
 #include "doorman_dongle.hpp"
 
@@ -66,6 +67,8 @@ Dongle::Dongle(std::array<std::string, kInterfaces> paths, std::string serial)
   thread_ = std::thread([this] { Run(); });
 }
 
+Dongle::Dongle(DongleState fake) : serial_(fake.serial), state_(std::move(fake)) {}
+
 Dongle::~Dongle() {
   stop_ = true;
   if (thread_.joinable()) thread_.join();
@@ -79,6 +82,12 @@ DongleState Dongle::Snapshot() const {
 void Dongle::Queue(std::function<void()> action) {
   std::lock_guard lock(mutex_);
   actions_.push_back(std::move(action));
+}
+
+void Dongle::SetHub(const std::string& hub, int port) {
+  std::lock_guard lock(mutex_);
+  state_.hub = hub;
+  state_.hubPort = port;
 }
 
 void Dongle::SetNickname(int slot, const std::string& name) {
@@ -359,6 +368,19 @@ void Dongle::Poll(double now) {
     }
     int fwNow = 0;
     { std::lock_guard lock(mutex_); fwNow = state_.firmware; }
+    // In step with other dongles (0x0035+): [mode 0 alone / 1 leading / 2 following][rank] .. [20] dongles heard.
+    // Only a receiver's radios ask (their page shows it).
+    bool receiverRadio = false;
+    { std::lock_guard lock(mutex_); receiverRadio = state_.ReceiverRadio(); }
+    if (receiverRadio && fwNow >= 0x0035) {
+      const uint8_t read = 0;
+      if (Command(0x44, &read, 1, &r) && r.data.size() >= 21) {
+        std::lock_guard lock(mutex_);
+        state_.syncMode = r.data[0];
+        state_.syncRank = r.data[1];
+        state_.syncPeers = r.data[20];
+      }
+    }
     if (fwNow >= 0x002C && Command(0x38, nullptr, 0, &r)) {   // the radios it remembers: [n][u32 per slot]
       std::lock_guard lock(mutex_);
       for (int k = 0; k < std::min<int>(r.data[0], kSlots) && 1 + 4 * k + 4 <= 61; ++k) state_.slots[size_t(k)].storedRadio = Rd32(r.data.data() + 1 + 4 * k);
@@ -1429,6 +1451,43 @@ static void DropLater(std::shared_ptr<Dongle> d) {
 DongleManager::DongleManager() {
   hid_init();
   scanner_ = std::thread([this] { Scan(); });
+  // OPENHOUSE_DONGLE_FAKE_RECEIVER=N (testing, with the snapshot): a NekoVR receiver's N radios, a few devices on each.
+  if (const char* fake = std::getenv("OPENHOUSE_DONGLE_FAKE_RECEIVER")) {
+    const int n = std::clamp(std::atoi(fake), 1, 7);
+    for (int k = 1; k <= n; ++k) {
+      DongleState st;
+      st.serial = "OHDG-FAKE00" + std::to_string(k);
+      st.open = true;
+      st.firmware = 0x0040;
+      st.board = 24;
+      st.softdeviceVariant = true;
+      st.bank = 1 + (k & 1);
+      st.slotCount = 10;
+      st.hub = "fake-hub";
+      st.hubPort = k;
+      st.pairList = true;
+      st.pairMax = 16;
+      st.syncMode = k == 1 ? 1 : 2;
+      st.syncRank = k - 1;
+      for (int i = 0; i < (k * 3) % 5; ++i) {
+        auto& sl = st.slots[i];
+        sl.used = true;
+        sl.active = i != 1;
+        sl.pairId = "A1B2C3D4E5F6070" + std::to_string(k);
+        sl.id = {"LHR-" + std::to_string(k) + "F00" + std::to_string(i), k & 1 ? "VIVE Tracker 3.0" : "Tundra Tracker", "remembered"};
+        sl.rssiDongle = -52 - 4 * i;
+        sl.lossPercent = 0.4 * i;
+        sl.kBytesPerSec = 2.1;
+        sl.imuHz = 1000;
+        sl.lightPerSec = 120;
+        st.pairedList.push_back({i, i, sl.active, sl.pairId, "", 0x6A000029u});
+        st.paired++;
+        st.joined += sl.active;
+      }
+      st.kBytesPerSec = 2.1 * st.joined;
+      dongles_.push_back(std::make_shared<Dongle>(std::move(st)));
+    }
+  }
 }
 DongleManager::~DongleManager() {
   stop_ = true;
@@ -1448,7 +1507,12 @@ void DongleManager::Scan() {
     std::vector<Found> found;
     // Zero USB I/O on Windows (SetupAPI + CfgMgr32 via ListHid); sysfs on Linux.
     for (const auto& d : lh::usb::ScanDoormanDongles()) {
-      if (!d.paths[0].empty()) found.push_back({d.paths, d.serial});
+      if (d.paths[0].empty()) continue;
+      Found f;
+      f.paths = d.paths;
+      f.serial = d.serial;
+      f.hubPort = lh::dfu::NekoVrHubPort(0x6767, 0x0727, d.serial, &f.hub);   // (on a NekoVR receiver: its radio number)
+      found.push_back(std::move(f));
     }
     {
       std::lock_guard lock(foundMutex_);
@@ -1480,8 +1544,12 @@ void DongleManager::Poll(double) {
           DropLater(std::move(x));
           x = std::make_shared<Dongle>(f.paths, f.serial);
         }
+        x->SetHub(f.hub, f.hubPort);
       }
-    if (!have) dongles_.push_back(std::make_shared<Dongle>(f.paths, f.serial));
+    if (!have) {
+      dongles_.push_back(std::make_shared<Dongle>(f.paths, f.serial));
+      dongles_.back()->SetHub(f.hub, f.hubPort);
+    }
   }
 }
 

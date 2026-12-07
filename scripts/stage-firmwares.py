@@ -10,6 +10,8 @@ openhouse-installer looks for it:
                                                    dongle updates itself with (doorman/tools/boards.py zip)
   firmwares/radio/doorman-radio-wm3.fw             every 2.0-era device (nRF52 radio)
   firmwares/radio/doorman-radio-neo.bin            VIVE Tracker 1.0 (nRF51 radio)
+  firmwares/radio/valve-vr-radio-sync.bin          a synced NekoVR receiver's stock radio firmware (doorman/valve_radio),
+                                                   what Restore puts back on its radios
 
 usage: stage-firmwares.py PACKAGE_DIR      (needs arm-none-eabi-gcc with newlib)
 With OPENHOUSE_FIRMWARES set to a firmwares/ folder already built (CI's firmware job, scripts/build-all.sh), that
@@ -69,4 +71,5 @@ make('doorman/radio-fw')
 make('doorman/radio-fw', 'TARGET=idx')
 shutil.copy2(repo / 'doorman/radio-fw/build-idx/radio_idx.fw', out / 'radio/doorman-radio-wm3.fw')
 shutil.copy2(repo / 'doorman/radio-fw/build/radio.bin', out / 'radio/doorman-radio-neo.bin')
+shutil.copy2(repo / 'doorman/valve_radio/valve_vr_radio_1619830293.bin', out / 'radio/valve-vr-radio-sync.bin')
 print(f'Staged firmware in {out}')
