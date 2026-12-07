@@ -2970,13 +2970,12 @@ class Provider : public IServerTrackedDeviceProvider {
     const bool acceleration = flag(f, "predictWithAcceleration", true);
     session_->SetOutputTuning(position, rotation, acceleration);
     const bool holdCovered = flag(f, "holdCoveredTrackers", false);
-    const double holdCoveredSeconds = number("holdCoveredSeconds", 10);
-    session_->SetHoldCovered(holdCovered, holdCoveredSeconds);
+    session_->SetHoldCovered(holdCovered, number("holdCoveredSeconds", 10));
     g_lostGrace = std::clamp(number("lostGraceMs", 0), 0.0, 500.0) / 1000.0;
     g_hideLost = flag(f, "hideLostDevices", true);
     applied_ = {{"positionSmoothingMs", position * 1000}, {"rotationSmoothingMs", rotation * 1000},
                 {"predictWithAcceleration", acceleration}, {"holdCoveredTrackers", holdCovered},
-                {"holdCoveredSeconds", holdCoveredSeconds}, {"hideLostDevices", g_hideLost.load()},
+                {"hideLostDevices", g_hideLost.load()},
                 {"lostGraceMs", g_lostGrace * 1000}, {"useSteamVRRooms", flag(f, "useSteamVRRooms", true)},
                 {"showRepeatersInSteamVR", flag(f, "showRepeatersInSteamVR", true)}};
     if (const auto names = f.find("trackerNames"); names != f.end() && names->is_object())
