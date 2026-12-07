@@ -2008,9 +2008,6 @@ void SessionImpl::LoadSettings() {
       if (!j.at("hideLostDevices").is_boolean()) throw std::runtime_error("hideLostDevices must be true or false");
       hideLost_ = j.at("hideLostDevices").get<bool>();
     }
-    // Under SteamVR the driver's settings page wins (SetHoldCovered); Monado and WiVRn use these.
-    holdCoveredTrackers_ = j.value("holdCoveredTrackers", false);
-    holdCoveredSeconds_ = j.value("holdCoveredSeconds", 10.0);
     channelPolicy_ = doorman_channels::ParsePolicy(j);
     if (j.contains("roles")) {
       // {"LHR-...": "left_hand" | "right_hand" | "generic_tracker"}, per device; the rest
@@ -2029,7 +2026,6 @@ void SessionImpl::LoadSettings() {
 
 void SessionImpl::SetHoldCovered(bool trackers, double seconds) {
   std::lock_guard lock(mutex_);
-  if (trackers == holdCoveredTrackers_ && seconds == holdCoveredSeconds_) return;
   holdCoveredTrackers_ = trackers;
   holdCoveredSeconds_ = seconds;
   for (auto& [id, d] : devices_)
