@@ -2921,11 +2921,10 @@ class Provider : public IServerTrackedDeviceProvider {
     const bool acceleration = flag(f, "predictWithAcceleration", true);
     session_->SetOutputTuning(position, rotation, acceleration);
     const bool holdCovered = flag(f, "holdCoveredTrackers", false);
-    const double holdCoveredSeconds = number("holdCoveredSeconds", 10);
-    session_->SetHoldCovered(holdCovered, holdCoveredSeconds);
+    session_->SetHoldCovered(holdCovered, number("holdCoveredSeconds", 10));
     applied_ = {{"positionSmoothingMs", position * 1000}, {"rotationSmoothingMs", rotation * 1000},
                 {"predictWithAcceleration", acceleration}, {"holdCoveredTrackers", holdCovered},
-                {"holdCoveredSeconds", holdCoveredSeconds}, {"useSteamVRRooms", flag(f, "useSteamVRRooms", true)},
+                {"useSteamVRRooms", flag(f, "useSteamVRRooms", true)},
                 {"showRepeatersInSteamVR", flag(f, "showRepeatersInSteamVR", true)}};
     if (const auto names = f.find("trackerNames"); names != f.end() && names->is_object())
       applied_["trackerNames"] = *names;

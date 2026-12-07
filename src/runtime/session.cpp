@@ -2029,7 +2029,6 @@ void SessionImpl::LoadSettings() {
 
 void SessionImpl::SetHoldCovered(bool trackers, double seconds) {
   std::lock_guard lock(mutex_);
-  if (trackers == holdCoveredTrackers_ && seconds == holdCoveredSeconds_) return;
   holdCoveredTrackers_ = trackers;
   holdCoveredSeconds_ = seconds;
   for (auto& [id, d] : devices_)
