@@ -268,7 +268,7 @@ class DeviceTracker {
   bool holdDark_ = false;     // SetHoldDark
   double holdDarkFor_ = 10;   // s
   std::optional<Eigen::Isometry3d> darkPose_;  // the covered device's held pose (SetHoldDark)
-  double darkSince_ = 0, darkImu_ = 0, darkTurn_ = 0;  // Now() at its start, last IMU sample, turn (rad)
+  double darkSince_ = 0, darkTurn_ = 0;  // Now() at its start, turn (rad)
 };
 
 }  // namespace lh::runtime

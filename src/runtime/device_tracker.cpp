@@ -126,11 +126,10 @@ void DeviceTracker::OnBaseConfig(const BaseConfig& config, const BaseDynamicStat
 
 void DeviceTracker::OnImu(const ImuSample& sample) {
   if (latestImu_ && sample.time < *latestImu_) return;
+  const double dt = sample.time - latestImu_.value_or(sample.time);
   latestImu_ = sample.time;
   if (!imuDisabled_) TrackStillness(sample);
   if (darkPose_) {
-    const double dt = sample.time - darkImu_;
-    darkImu_ = sample.time;
     if (dt > 0.25) EndHoldDark("IMU gap");  // nothing else fills a gap in: integrate up to the filter's own limit
     else if (sample.time - darkSince_ > holdDarkFor_) EndHoldDark("time limit");
     else if (sample.saturated & 0x38) EndHoldDark("gyro clipped");
@@ -938,7 +937,7 @@ void DeviceTracker::CheckHealth() {
   }
   if (holdDark_ && !darkPose_ && !imuDisabled_ && output_.valid && carry_ && reason.find("no optical samples") != std::string::npos) {
     darkPose_ = output_.worldFromImu;
-    darkSince_ = darkImu_ = Now();
+    darkSince_ = Now();
     darkTurn_ = 0;
     char text[192];
     std::snprintf(text, sizeof text, "covered: holding the pose on the gyro for up to %.0f s (gyro bias %.5f %.5f %.5f rad/s)",
@@ -1023,19 +1022,6 @@ void DeviceTracker::UpdateOutput() {
     lastSmoothAt_ = Now();  // the glide afterwards starts from this held pose, not the gap
     return;
   }
-  // Covered (SetHoldDark): the held pose, valid and coasting; deviceTime advances so the driver republishes.
-  if (!raw.valid && darkPose_) {
-    output_ = raw;  // no velocities, no coverage
-    output_.worldFromImu = *darkPose_;
-    output_.valid = true;
-    output_.state = TrackingState::Coasting;
-    output_.result = TrackingResult::RunningOutOfRange;
-    output_.deviceTime = Now();
-    haveSmooth_ = false;
-    coastAnchor_.reset();
-    heldPose_.reset();
-    return;
-  }
   if (raw.valid) switchedAt_.reset();
   if (!smoothOutput_ || !raw.valid) {
     haveSmooth_ = false;
@@ -1048,6 +1034,13 @@ void DeviceTracker::UpdateOutput() {
       heldPose_.reset();
     }
     output_ = raw;
+    if (darkPose_) {  // covered (SetHoldDark): the held pose, valid and coasting; deviceTime advances so the driver republishes
+      output_.worldFromImu = *darkPose_;
+      output_.valid = true;
+      output_.state = TrackingState::Coasting;
+      output_.result = TrackingResult::RunningOutOfRange;
+      output_.deviceTime = Now();
+    }
     return;
   }
   constexpr double kCoastTau = 0.12, kCoastAfter = 0.06, kHandoverGlide = 0.25, kHandoverGlideFor = 0.5;
