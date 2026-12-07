@@ -98,7 +98,7 @@ msgstr "리피터"
 #: apps/doorman-dongle-manager/ui.cpp:595
 #: apps/doorman-dongle-manager/ui.cpp:4088
 #: apps/openhouse-overlay/ui.cpp:323
-#: apps/openhouse-overlay/ui.cpp:1703
+#: apps/openhouse-overlay/ui.cpp:1709
 msgid "About"
 msgstr "정보"
 
@@ -324,7 +324,7 @@ msgid "Up to date"
 msgstr "최신 버전"
 
 #: apps/openhouse-installer/ui.cpp:1516
-#: apps/openhouse-overlay/ui.cpp:1722
+#: apps/openhouse-overlay/ui.cpp:1728
 msgid "Reinstall"
 msgstr "다시 설치"
 
