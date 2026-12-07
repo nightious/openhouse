@@ -941,6 +941,8 @@ TEST(DeviceRecovery, CoveredTrackerHoldsOnItsGyro) {
     A::Check(*t, 11.9);
     A::UpdateOutput(*t);
     EXPECT_TRUE(t->Output().valid);
+    // dark ~2 s, coasting before the reset: reported as tracking only with the hold on
+    EXPECT_EQ(t->Output().result, hold ? TrackingResult::RunningOk : TrackingResult::RunningOutOfRange);
     A::Check(*t, 12.1);
     EXPECT_FALSE(A::Core(*t).Bootstrapped());
     return t;
@@ -977,7 +979,7 @@ TEST(DeviceRecovery, CoveredTrackerHoldsOnItsGyro) {
     const TrackerOutput o = t->Output();
     EXPECT_TRUE(o.valid);
     EXPECT_EQ(o.state, TrackingState::Coasting);
-    EXPECT_EQ(o.result, TrackingResult::RunningOutOfRange);
+    EXPECT_EQ(o.result, TrackingResult::RunningOk);  // VRChat freezes out-of-range trackers
     EXPECT_NEAR(o.deviceTime, 20.1, 1e-6);
     EXPECT_LT((o.worldFromImu.translation() - start.translation()).norm(), 1e-9);
     EXPECT_TRUE(o.velocity.isZero() && o.angularVelocity.isZero() && o.coverage.empty());

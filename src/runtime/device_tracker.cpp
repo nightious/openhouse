@@ -1162,7 +1162,12 @@ void DeviceTracker::UpdateOutput() {
   output_ = out;
 }
 
-TrackerOutput DeviceTracker::Output() const { return output_; }
+TrackerOutput DeviceTracker::Output() const {
+  TrackerOutput out = output_;
+  // VRChat freezes any tracker reported out of range, so with the hold on, coasting shows as tracking.
+  if (holdDark_ && out.valid && out.result == TrackingResult::RunningOutOfRange) out.result = TrackingResult::RunningOk;
+  return out;
+}
 
 // Physically still (lying on a bed or a desk, standing in a charger): the gyro, less
 // the filter's bias, below ~0.9 deg/s and the accelerometer within 0.04 m/s^2 of its
