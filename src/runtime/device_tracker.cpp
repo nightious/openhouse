@@ -91,6 +91,9 @@ void DeviceTracker::EndHoldDark(const std::string& why) {
                 Now() - darkSince_, darkTurn_ * 57.29577951308232, (darkBias_ - darkBias0_).norm() * 57.29577951308232);
   Log(text);
   darkPose_.reset();
+  // Rest found while holding mustn't pin the held pose once light is back.
+  still_ = false;
+  quietSince_.reset();
 }
 
 void DeviceTracker::ResetFilter() {

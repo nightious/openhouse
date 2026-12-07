@@ -1059,6 +1059,20 @@ TEST(DeviceRecovery, CoveredTrackerHoldsOnItsGyro) {
     EXPECT_LT((o.worldFromImu.translation() - held.translation()).norm(), 1e-9);
     EXPECT_LT(angle(o.worldFromImu, held.rotation()), 1e-9);
   }
+  {  // light back 20 cm away while it lies at rest: the stillness of the hold doesn't pin the old pose
+    auto t = covered(true, true);
+    imu(*t, 12.1, 14.1, 0, 0);  // at rest past the 0.5 s settle
+    const Eigen::Isometry3d held = t->Output().worldFromImu;
+    for (int k = 0; k < 200; ++k) {  // 2 s of light (each reseed is light at that time), still
+      LighthouseDirect::Seed seed;
+      seed.base = 1; seed.calibrated = true; seed.time = 14.1 + 0.01 * k;
+      seed.baseFromImu.translation() = Eigen::Vector3d(0.2, 0, -2);
+      ASSERT_TRUE(A::Core(*t).SeedPose(seed));
+      imu(*t, seed.time, seed.time + 0.01, 0, 0);
+    }
+    EXPECT_TRUE(logged(*t, "hold ended (light back, correction 20.0 cm"));
+    EXPECT_GT((t->Output().worldFromImu.translation() - held.translation()).norm(), 0.15);
+  }
   // At rest (Phase 2): the rotation stops, the gyro's bias is learnt, the pose is levelled.
   constexpr double kDeg = M_PI / 180;
   {  // 0.1 deg/s off the carried bias: learnt in 30 s at rest; then shaken (not at rest) it barely turns
