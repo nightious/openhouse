@@ -992,11 +992,21 @@ TEST(DeviceRecovery, CoveredTrackerHoldsOnItsGyro) {
     EXPECT_FALSE(t->Output().valid);
     EXPECT_TRUE(logged(*t, "hold ended (time limit)"));
   }
-  {  // a 1 s IMU gap ends it
+  {  // a 0.2 s IMU gap is turned across
+    auto t = covered(true, true);
+    A::UpdateOutput(*t);
+    const Eigen::Isometry3d start = t->Output().worldFromImu;
+    imu(*t, 12.1, 13.0);
+    imu(*t, 13.2, 14.0);
+    ASSERT_TRUE(A::HoldingDark(*t));
+    const Eigen::Matrix3d turned = start.rotation() * Eigen::AngleAxisd(1.9 * kRate, Eigen::Vector3d::UnitZ()).toRotationMatrix();
+    EXPECT_LT(angle(t->Output().worldFromImu, turned), 1e-4);
+  }
+  {  // a 0.3 s IMU gap ends it
     auto t = covered(true, true);
     imu(*t, 12.1, 13.0);
     ASSERT_TRUE(A::HoldingDark(*t));
-    imu(*t, 13.999, 14.0);
+    imu(*t, 13.299, 13.3);
     EXPECT_FALSE(A::HoldingDark(*t));
     EXPECT_FALSE(t->Output().valid);
     EXPECT_TRUE(logged(*t, "hold ended (IMU gap)"));
