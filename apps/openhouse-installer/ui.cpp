@@ -1077,7 +1077,7 @@ void Ui::Go(Page page) {
       baseStep_ = BaseStep::Warning;
       confirmed10_ = false;
       break;
-    case Page::Dongle: dongleStep_ = DongleStep::Board; nekoJob_ = false; break;
+    case Page::Dongle: dongleStep_ = DongleStep::Board; nekoJob_ = false; indexRestore_ = false; break;
     case Page::RadioWired:
     case Page::RestoreRadio:
       radioStep_ = RadioStep::Choose;
@@ -2598,12 +2598,22 @@ void Ui::DonglePage() {
       return;
     }
     case DongleStep::Flashing:
-      JobLog(job_);
-      if (job_.Running()) { ProgressBar(job_); return; }
-      dongleStep_ = DongleStep::Done;
-      return;
     case DongleStep::Done:
+      // the devices must be on the same air protocol as the receiver: Doorman's radio firmware, or Valve's
+      ImGui::Dummy(ImVec2(0, ImGui::GetFontSize() * 0.5f));
+      Warning(TR("Warning"),
+              indexRestore_ ? TR("Restore your trackers and controllers as well (Restore Firmware > Trackers & Controllers)! "
+                                 "Devices still on the Doorman radio firmware WILL NOT PAIR with this receiver.")
+                            : TR("Flash your trackers and controllers with Doorman as well (Install or Update Firmware > "
+                                 "Doorman > Trackers & Controllers)! Devices still on their original radio firmware WILL NOT "
+                                 "PAIR with this dongle."));
+      ImGui::Dummy(ImVec2(0, ImGui::GetFontSize() * 0.8f));
       JobLog(job_);
+      if (dongleStep_ == DongleStep::Flashing) {
+        if (job_.Running()) ProgressBar(job_);
+        else dongleStep_ = DongleStep::Done;
+        return;
+      }
       ImGui::Spacing();
       if (job_.Ok()) {
         ImGui::PushFont(nullptr, lh::ui::kTitleSize);
