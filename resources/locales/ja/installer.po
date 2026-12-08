@@ -265,8 +265,8 @@ msgstr "それ以降の無線モジュールには何も書き込んでいませ
 
 #: apps/openhouse-installer/ui.cpp:1113
 #: apps/openhouse-installer/ui.cpp:1957
-#: apps/openhouse-installer/ui.cpp:2632
-#: apps/openhouse-installer/ui.cpp:2669
+#: apps/openhouse-installer/ui.cpp:2629
+#: apps/openhouse-installer/ui.cpp:2666
 msgid "< Home"
 msgstr "< ホーム"
 
@@ -487,7 +487,7 @@ msgid "Replaces openhouse's firmware with Valve's"
 msgstr "openhouse のファームウェアを Valve のものに置き換える"
 
 #: apps/openhouse-installer/ui.cpp:1406
-#: apps/openhouse-installer/ui.cpp:2850
+#: apps/openhouse-installer/ui.cpp:2847
 msgid "Update Dongles"
 msgstr "ドングルを更新"
 
@@ -558,7 +558,7 @@ msgstr "インストールに失敗しました"
 
 #: apps/openhouse-installer/ui.cpp:1456
 #: apps/openhouse-installer/ui.cpp:1624
-#: apps/openhouse-installer/ui.cpp:3119
+#: apps/openhouse-installer/ui.cpp:3116
 msgid "Update failed"
 msgstr "更新に失敗しました"
 
@@ -714,8 +714,8 @@ msgid "couldn't read its config: %s"
 msgstr "設定を読み取れませんでした：%s"
 
 #: apps/openhouse-installer/ui.cpp:1701
-#: apps/openhouse-installer/ui.cpp:2677
-#: apps/openhouse-installer/ui.cpp:2784
+#: apps/openhouse-installer/ui.cpp:2674
+#: apps/openhouse-installer/ui.cpp:2781
 msgid "Waiting for devices..."
 msgstr "デバイスの接続待ち…"
 
@@ -807,7 +807,7 @@ msgid "Recommended"
 msgstr "推奨"
 
 #: apps/openhouse-installer/ui.cpp:1790
-#: apps/openhouse-installer/ui.cpp:2640
+#: apps/openhouse-installer/ui.cpp:2637
 msgid "Restore Tracker/Controller Radio Firmware"
 msgstr "トラッカー・コントローラーの無線ファームウェアを復元"
 
@@ -840,9 +840,9 @@ msgid "Flash 1.0 Lighthouse (lhbs) Firmware"
 msgstr "Lighthouse 1.0 に lhbs を書き込む"
 
 #: apps/openhouse-installer/ui.cpp:1823
-#: apps/openhouse-installer/ui.cpp:2626
-#: apps/openhouse-installer/ui.cpp:2667
-#: apps/openhouse-installer/ui.cpp:2774
+#: apps/openhouse-installer/ui.cpp:2623
+#: apps/openhouse-installer/ui.cpp:2664
+#: apps/openhouse-installer/ui.cpp:2771
 msgid "Flash Again"
 msgstr "再度書き込む"
 
@@ -910,8 +910,8 @@ msgstr "ファームウェア：%s"
 
 #: apps/openhouse-installer/ui.cpp:1879
 #: apps/openhouse-installer/ui.cpp:2543
-#: apps/openhouse-installer/ui.cpp:2710
-#: apps/openhouse-installer/ui.cpp:2823
+#: apps/openhouse-installer/ui.cpp:2707
+#: apps/openhouse-installer/ui.cpp:2820
 msgid "Flash"
 msgstr "書き込む"
 
@@ -1292,267 +1292,267 @@ msgstr "トラッカー・コントローラーも復元してください（フ
 msgid "Flash your trackers and controllers with Doorman as well (Install or Update Firmware > Doorman > Trackers & Controllers)! Devices still on their original radio firmware WILL NOT PAIR with this dongle."
 msgstr "トラッカー・コントローラーにも Doorman を書き込んでください（ファームウェアの書き込み・更新 > Doorman > トラッカー・コントローラー）！元の無線ファームウェアのままのデバイスは、このドングルとペアリングできません。"
 
-#: apps/openhouse-installer/ui.cpp:2620
-#: apps/openhouse-installer/ui.cpp:2660
-#: apps/openhouse-installer/ui.cpp:2767
+#: apps/openhouse-installer/ui.cpp:2617
+#: apps/openhouse-installer/ui.cpp:2657
+#: apps/openhouse-installer/ui.cpp:2764
 msgid "Flashed"
 msgstr "書き込み完了"
 
-#: apps/openhouse-installer/ui.cpp:2640
+#: apps/openhouse-installer/ui.cpp:2637
 msgid "Flash Radio Firmware: Wired"
 msgstr "無線ファームウェアを書き込む（有線）"
 
-#: apps/openhouse-installer/ui.cpp:2652
-#: apps/openhouse-installer/ui.cpp:2759
+#: apps/openhouse-installer/ui.cpp:2649
+#: apps/openhouse-installer/ui.cpp:2756
 #, c-format
 msgid "Device %d of %d"
 msgstr "デバイス %d / %d"
 
-#: apps/openhouse-installer/ui.cpp:2662
+#: apps/openhouse-installer/ui.cpp:2659
 msgid "Unplug the devices and turn them on"
 msgstr "デバイスのケーブルを抜き、電源を入れてください"
 
-#: apps/openhouse-installer/ui.cpp:2672
+#: apps/openhouse-installer/ui.cpp:2669
 msgid "Plug your devices in with a USB cable and pick the ones to flash"
 msgstr "USB ケーブルで接続し、書き込むデバイスを選択してください"
 
-#: apps/openhouse-installer/ui.cpp:2700
-#: apps/openhouse-installer/ui.cpp:2800
+#: apps/openhouse-installer/ui.cpp:2697
+#: apps/openhouse-installer/ui.cpp:2797
 msgid "(not supported)"
 msgstr "（非対応）"
 
-#: apps/openhouse-installer/ui.cpp:2701
-#: apps/openhouse-installer/ui.cpp:2813
+#: apps/openhouse-installer/ui.cpp:2698
+#: apps/openhouse-installer/ui.cpp:2810
 msgid "(firmware not found)"
 msgstr "（ファームウェアが見つかりません）"
 
-#: apps/openhouse-installer/ui.cpp:2708
+#: apps/openhouse-installer/ui.cpp:2705
 msgid "Only one VIVE Tracker 1.0 or VIVE Controller can be plugged in while flashing"
 msgstr "書き込み時に接続できる VIVE Tracker 1.0、VIVE Controller は合わせて 1 台です"
 
-#: apps/openhouse-installer/ui.cpp:2737
+#: apps/openhouse-installer/ui.cpp:2734
 msgid "Restore Radio Firmware: Wireless"
 msgstr "無線ファームウェアを復元（無線接続）"
 
-#: apps/openhouse-installer/ui.cpp:2737
+#: apps/openhouse-installer/ui.cpp:2734
 msgid "Flash Radio Firmware: Wireless"
 msgstr "無線ファームウェアを書き込む（無線接続）"
 
-#: apps/openhouse-installer/ui.cpp:2769
+#: apps/openhouse-installer/ui.cpp:2766
 msgid "Turn the devices back on. Pair them to their original dongle again"
 msgstr "デバイスの電源を入れ、元のドングルとペアリングし直してください"
 
-#: apps/openhouse-installer/ui.cpp:2769
+#: apps/openhouse-installer/ui.cpp:2766
 msgid "Turn the devices back on. You can pair them to a Doorman Dongle now"
 msgstr "デバイスの電源を入れてください。Doorman ドングルとペアリングできます"
 
-#: apps/openhouse-installer/ui.cpp:2779
+#: apps/openhouse-installer/ui.cpp:2776
 msgid "Turn your devices on. They need to be paired to a dongle"
 msgstr "ドングルとペアリング済みのデバイスの電源を入れてください"
 
-#: apps/openhouse-installer/ui.cpp:2792
+#: apps/openhouse-installer/ui.cpp:2789
 #, c-format
 msgid "Doorman Dongle %s"
 msgstr "Doorman ドングル %s"
 
-#: apps/openhouse-installer/ui.cpp:2804
+#: apps/openhouse-installer/ui.cpp:2801
 msgid "Device type..."
 msgstr "デバイスの種類…"
 
-#: apps/openhouse-installer/ui.cpp:2821
+#: apps/openhouse-installer/ui.cpp:2818
 msgid "Pick the device type for each selected device"
 msgstr "選んだデバイスごとに種類を指定してください"
 
-#: apps/openhouse-installer/ui.cpp:2884
+#: apps/openhouse-installer/ui.cpp:2881
 #, c-format
 msgid "Update available (firmware %04X)"
 msgstr "更新あり（ファームウェア %04X）"
 
-#: apps/openhouse-installer/ui.cpp:2885
+#: apps/openhouse-installer/ui.cpp:2882
 #, c-format
 msgid "Up to date (firmware %04X)"
 msgstr "最新（ファームウェア %04X）"
 
-#: apps/openhouse-installer/ui.cpp:2931
-#: apps/openhouse-installer/ui.cpp:2989
+#: apps/openhouse-installer/ui.cpp:2928
+#: apps/openhouse-installer/ui.cpp:2986
 msgid "Firmware not found in the firmwares folder"
 msgstr "firmwares フォルダーにファームウェアがありません"
 
-#: apps/openhouse-installer/ui.cpp:2938
-#: apps/openhouse-installer/ui.cpp:2991
+#: apps/openhouse-installer/ui.cpp:2935
+#: apps/openhouse-installer/ui.cpp:2988
 #, c-format
 msgid "Updating, try %d of %d"
 msgstr "更新中（試行 %d / %d）"
 
-#: apps/openhouse-installer/ui.cpp:2940
+#: apps/openhouse-installer/ui.cpp:2937
 #, c-format
 msgid "Updating slot %d"
 msgstr "スロット %d を更新中"
 
-#: apps/openhouse-installer/ui.cpp:2946
+#: apps/openhouse-installer/ui.cpp:2943
 msgid "Updated, turned off"
 msgstr "更新済み（電源オフ）"
 
-#: apps/openhouse-installer/ui.cpp:2947
+#: apps/openhouse-installer/ui.cpp:2944
 msgid "Failed. Connect it with a cable and flash it from Install or Update Firmware"
 msgstr "失敗しました。ケーブルで接続し、「ファームウェアの書き込み・更新」から書き込んでください"
 
-#: apps/openhouse-installer/ui.cpp:2969
+#: apps/openhouse-installer/ui.cpp:2966
 msgid "Updating the radio"
 msgstr "無線モジュールを更新中"
 
-#: apps/openhouse-installer/ui.cpp:2976
-#: apps/openhouse-installer/ui.cpp:3005
+#: apps/openhouse-installer/ui.cpp:2973
+#: apps/openhouse-installer/ui.cpp:3002
 msgid "it didn't come back with the new firmware"
 msgstr "新しいファームウェアで再起動しませんでした"
 
-#: apps/openhouse-installer/ui.cpp:2979
+#: apps/openhouse-installer/ui.cpp:2976
 msgid "Failed. Unplug the receiver, plug it back in and try again from Install or Update Firmware > Doorman > NekoVR Receiver"
 msgstr "失敗しました。レシーバーを抜き差ししてから、ファームウェアの書き込み・更新 > Doorman > NekoVR Receiver でやり直してください"
 
-#: apps/openhouse-installer/ui.cpp:2980
+#: apps/openhouse-installer/ui.cpp:2977
 msgid "Failed. Unplug the radio (or power cycle the headset), plug it back in and try again from Install or Update Firmware > Doorman > Valve Index"
 msgstr "失敗しました。無線モジュールを一度抜いてから差し直し（またはヘッドセットの電源を入れ直し）、「ファームウェアの書き込み・更新 > Doorman > Valve Index」から再試行してください"
 
-#: apps/openhouse-installer/ui.cpp:2981
+#: apps/openhouse-installer/ui.cpp:2978
 msgid "the radio wasn't updated"
 msgstr "無線モジュールを更新できませんでした"
 
-#: apps/openhouse-installer/ui.cpp:2985
+#: apps/openhouse-installer/ui.cpp:2982
 msgid "Its firmware is too old to update here: use Install or Update Firmware > Doorman"
 msgstr "ファームウェアが古いためここでは更新できません。「ファームウェアの書き込み・更新 > Doorman」から更新してください"
 
+#: apps/openhouse-installer/ui.cpp:2983
 #: apps/openhouse-installer/ui.cpp:2986
-#: apps/openhouse-installer/ui.cpp:2989
-#: apps/openhouse-installer/ui.cpp:3011
+#: apps/openhouse-installer/ui.cpp:3008
 msgid "the dongle wasn't updated"
 msgstr "ドングルを更新できませんでした"
 
-#: apps/openhouse-installer/ui.cpp:2999
+#: apps/openhouse-installer/ui.cpp:2996
 msgid "Updating the dongle"
 msgstr "ドングルを更新中"
 
-#: apps/openhouse-installer/ui.cpp:3010
+#: apps/openhouse-installer/ui.cpp:3007
 msgid "Failed. Unplug it, plug it back in and try again"
 msgstr "失敗しました。差し直して再試行してください"
 
-#: apps/openhouse-installer/ui.cpp:3017
+#: apps/openhouse-installer/ui.cpp:3014
 #, c-format
 msgid "Update %s"
 msgstr "%s を更新"
 
-#: apps/openhouse-installer/ui.cpp:3037
+#: apps/openhouse-installer/ui.cpp:3034
 msgid "Turn on every device paired to this dongle"
 msgstr "このドングルとペアリングされているすべてのデバイスの電源を入れてください"
 
-#: apps/openhouse-installer/ui.cpp:3038
+#: apps/openhouse-installer/ui.cpp:3035
 msgid "Updated devices are turned off. The dongle is updated last."
 msgstr "更新済みのデバイスは電源が切れます。ドングルは最後に更新します。"
 
-#: apps/openhouse-installer/ui.cpp:3085
+#: apps/openhouse-installer/ui.cpp:3082
 msgid "Was off: not updated"
 msgstr "電源オフのため更新せず"
 
-#: apps/openhouse-installer/ui.cpp:3086
+#: apps/openhouse-installer/ui.cpp:3083
 #, c-format
 msgid "Off, needs an update (radio %08X): turn it on"
 msgstr "電源オフ、要更新（無線ファーム %08X）：電源を入れてください"
 
-#: apps/openhouse-installer/ui.cpp:3088
+#: apps/openhouse-installer/ui.cpp:3085
 msgid "Off: turn it on"
 msgstr "電源オフ：電源を入れてください"
 
-#: apps/openhouse-installer/ui.cpp:3091
+#: apps/openhouse-installer/ui.cpp:3088
 msgid "Its firmware isn't in this installer's firmwares folder"
 msgstr "このインストーラーの firmwares フォルダーにファームウェアがありません"
 
-#: apps/openhouse-installer/ui.cpp:3093
+#: apps/openhouse-installer/ui.cpp:3090
 #, c-format
 msgid "Needs an update (radio %08X)"
 msgstr "要更新（無線ファーム %08X）"
 
-#: apps/openhouse-installer/ui.cpp:3094
+#: apps/openhouse-installer/ui.cpp:3091
 msgid "Waiting"
 msgstr "待機中"
 
-#: apps/openhouse-installer/ui.cpp:3102
+#: apps/openhouse-installer/ui.cpp:3099
 #, c-format
 msgid "Firmware %04X, updates to %04X"
 msgstr "%04X から %04X に更新"
 
-#: apps/openhouse-installer/ui.cpp:3108
+#: apps/openhouse-installer/ui.cpp:3105
 #, c-format
 msgid "Firmware %s, no update in this installer"
 msgstr "ファームウェア %s（このインストーラーに更新なし）"
 
-#: apps/openhouse-installer/ui.cpp:3118
+#: apps/openhouse-installer/ui.cpp:3115
 msgid "Update finished"
 msgstr "更新処理が完了しました"
 
-#: apps/openhouse-installer/ui.cpp:3129
+#: apps/openhouse-installer/ui.cpp:3126
 msgid "This dongle's firmware is too old to update here: use Install or Update Firmware > Doorman"
 msgstr "このドングルのファームウェアが古いためここでは更新できません。「ファームウェアの書き込み・更新 > Doorman」から更新してください"
 
-#: apps/openhouse-installer/ui.cpp:3136
+#: apps/openhouse-installer/ui.cpp:3133
 msgid "Everything on this dongle is up to date"
 msgstr "このドングルのすべてが最新です"
 
-#: apps/openhouse-installer/ui.cpp:3140
+#: apps/openhouse-installer/ui.cpp:3137
 msgid "Looking for devices..."
 msgstr "デバイスを検索中…"
 
-#: apps/openhouse-installer/ui.cpp:3141
+#: apps/openhouse-installer/ui.cpp:3138
 #, c-format
 msgid "Nothing to update (%d of %d devices are off)"
 msgstr "更新対象なし（電源オフ %d / %d 台）"
 
-#: apps/openhouse-installer/ui.cpp:3141
+#: apps/openhouse-installer/ui.cpp:3138
 msgid "Nothing to update"
 msgstr "更新対象なし"
 
-#: apps/openhouse-installer/ui.cpp:3142
+#: apps/openhouse-installer/ui.cpp:3139
 #, c-format
 msgid "%d device to update is off"
 msgid_plural "%d devices to update are off"
 msgstr[0] "更新対象のデバイス %d 台が電源オフです"
 msgstr[1] "更新対象のデバイス %d 台が電源オフです"
 
-#: apps/openhouse-installer/ui.cpp:3143
+#: apps/openhouse-installer/ui.cpp:3140
 #, c-format
 msgid "%d of %d devices are off"
 msgstr "電源オフ %d / %d 台"
 
-#: apps/openhouse-installer/ui.cpp:3144
+#: apps/openhouse-installer/ui.cpp:3141
 msgid "The dongle"
 msgstr "ドングル"
 
-#: apps/openhouse-installer/ui.cpp:3145
+#: apps/openhouse-installer/ui.cpp:3142
 #, c-format
 msgid "%d device, then the dongle"
 msgid_plural "%d devices, then the dongle"
 msgstr[0] "デバイス %d 台、その後ドングル"
 msgstr[1] "デバイス %d 台、その後ドングル"
 
-#: apps/openhouse-installer/ui.cpp:3145
+#: apps/openhouse-installer/ui.cpp:3142
 #, c-format
 msgid "%d device"
 msgid_plural "%d devices"
 msgstr[0] "デバイス %d 台"
 msgstr[1] "デバイス %d 台"
 
-#: apps/openhouse-installer/ui.cpp:3150
+#: apps/openhouse-installer/ui.cpp:3147
 msgid "Turn all devices on first. One that doesn't reconnect can be updated by cable from the flashing menu"
 msgstr "先にすべてのデバイスの電源を入れてください。再接続しないデバイスは、書き込みメニューからケーブル接続で更新できます"
 
-#: apps/openhouse-installer/ui.cpp:3157
+#: apps/openhouse-installer/ui.cpp:3154
 msgid "Devices that need to be updated are not turned on."
 msgstr "更新が必要なデバイスの電源が入っていません。"
 
-#: apps/openhouse-installer/ui.cpp:3158
+#: apps/openhouse-installer/ui.cpp:3155
 msgid "Some devices are off and their radio versions are unknown."
 msgstr "一部のデバイスの電源がオフのため、無線バージョンが不明です。"
 
-#: apps/openhouse-installer/ui.cpp:3159
+#: apps/openhouse-installer/ui.cpp:3156
 msgid "Turn those devices on to update everything together. Continue?"
 msgstr "まとめて更新するには、それらのデバイスの電源を入れてください。続行しますか？"
 

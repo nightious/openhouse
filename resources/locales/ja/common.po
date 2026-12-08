@@ -44,7 +44,7 @@ msgstr "空き"
 
 #: apps/doorman-dongle-manager/ui.cpp:414
 #: apps/openhouse-installer/ui.cpp:718
-#: apps/openhouse-installer/ui.cpp:3110
+#: apps/openhouse-installer/ui.cpp:3107
 #: apps/openhouse-updater/ui.cpp:216
 msgid "Doorman Dongle"
 msgstr "Doorman ドングル"
@@ -59,7 +59,7 @@ msgstr "無線モジュール %d"
 
 #: apps/doorman-dongle-manager/ui.cpp:548
 #: apps/doorman-dongle-manager/ui.cpp:567
-#: apps/openhouse-installer/ui.cpp:2868
+#: apps/openhouse-installer/ui.cpp:2865
 #: apps/openhouse-updater/ui.cpp:684
 #, c-format
 msgid "%d radio"
@@ -97,7 +97,7 @@ msgstr "バージョン情報"
 #: apps/doorman-dongle-manager/ui.cpp:788
 #: apps/doorman-dongle-manager/ui.cpp:1028
 #: apps/doorman-dongle-manager/ui.cpp:1364
-#: apps/openhouse-installer/ui.cpp:3052
+#: apps/openhouse-installer/ui.cpp:3049
 msgid "Slot"
 msgstr "スロット"
 
@@ -145,8 +145,8 @@ msgstr "オフ"
 
 #: apps/doorman-dongle-manager/ui.cpp:862
 #: apps/doorman-dongle-manager/ui.cpp:3307
-#: apps/openhouse-installer/ui.cpp:3050
-#: apps/openhouse-installer/ui.cpp:3074
+#: apps/openhouse-installer/ui.cpp:3047
+#: apps/openhouse-installer/ui.cpp:3071
 #, c-format
 msgid "Slot %d"
 msgstr "スロット %d"
@@ -178,7 +178,7 @@ msgid "On"
 msgstr "オン"
 
 #: apps/doorman-dongle-manager/ui.cpp:1030
-#: apps/openhouse-installer/ui.cpp:3054
+#: apps/openhouse-installer/ui.cpp:3051
 #: apps/openhouse-overlay/ui.cpp:601
 #: apps/openhouse-overlay/ui.cpp:729
 msgid "State"
@@ -187,7 +187,7 @@ msgstr "状態"
 #: apps/doorman-dongle-manager/ui.cpp:1133
 #: apps/openhouse-installer/ui.cpp:1768
 #: apps/openhouse-installer/ui.cpp:1808
-#: apps/openhouse-installer/ui.cpp:2867
+#: apps/openhouse-installer/ui.cpp:2864
 msgid "NekoVR Receiver"
 msgstr "NekoVR Receiver"
 
@@ -218,9 +218,9 @@ msgid "Updating..."
 msgstr "更新中…"
 
 #: apps/doorman-dongle-manager/ui.cpp:1337
-#: apps/openhouse-installer/ui.cpp:2974
-#: apps/openhouse-installer/ui.cpp:2996
-#: apps/openhouse-installer/ui.cpp:3003
+#: apps/openhouse-installer/ui.cpp:2971
+#: apps/openhouse-installer/ui.cpp:2993
+#: apps/openhouse-installer/ui.cpp:3000
 msgid "Updated"
 msgstr "更新済み"
 
@@ -279,8 +279,8 @@ msgstr "%s に失敗しました：%s"
 
 #: apps/doorman-dongle-manager/ui.cpp:3913
 #: apps/openhouse-installer/ui.cpp:1765
-#: apps/openhouse-installer/ui.cpp:3050
-#: apps/openhouse-installer/ui.cpp:3110
+#: apps/openhouse-installer/ui.cpp:3047
+#: apps/openhouse-installer/ui.cpp:3107
 msgid "Dongle"
 msgstr "ドングル"
 
@@ -302,16 +302,16 @@ msgid "firmware not found in the firmwares folder"
 msgstr "firmwares フォルダーにファームウェアがありません"
 
 #: apps/openhouse-installer/ui.cpp:1393
-#: apps/openhouse-installer/ui.cpp:2870
+#: apps/openhouse-installer/ui.cpp:2867
 #: apps/openhouse-overlay/ui.cpp:488
 #: apps/openhouse-overlay/ui.cpp:495
 msgid "Update available"
 msgstr "更新あり"
 
 #: apps/openhouse-installer/ui.cpp:1394
-#: apps/openhouse-installer/ui.cpp:2870
-#: apps/openhouse-installer/ui.cpp:2951
-#: apps/openhouse-installer/ui.cpp:3096
+#: apps/openhouse-installer/ui.cpp:2867
+#: apps/openhouse-installer/ui.cpp:2948
+#: apps/openhouse-installer/ui.cpp:3093
 msgid "Up to date"
 msgstr "最新"
 
@@ -352,40 +352,40 @@ msgstr "無線"
 msgid "Kuroshin"
 msgstr "Kuroshin"
 
-#: apps/openhouse-installer/ui.cpp:2856
+#: apps/openhouse-installer/ui.cpp:2853
 #: apps/openhouse-updater/ui.cpp:661
 msgid "Select the dongle"
 msgstr "ドングルを選択してください"
 
-#: apps/openhouse-installer/ui.cpp:2894
+#: apps/openhouse-installer/ui.cpp:2891
 #: apps/openhouse-updater/ui.cpp:628
 msgid "No Doorman Dongles plugged in"
 msgstr "Doorman ドングルが接続されていません"
 
-#: apps/openhouse-installer/ui.cpp:2894
+#: apps/openhouse-installer/ui.cpp:2891
 #: apps/openhouse-updater/ui.cpp:628
 msgid "Looking for dongles..."
 msgstr "ドングルを検索中…"
 
-#: apps/openhouse-installer/ui.cpp:2938
-#: apps/openhouse-installer/ui.cpp:2953
-#: apps/openhouse-installer/ui.cpp:2991
+#: apps/openhouse-installer/ui.cpp:2935
+#: apps/openhouse-installer/ui.cpp:2950
+#: apps/openhouse-installer/ui.cpp:2988
 #: apps/openhouse-updater/ui.cpp:883
 msgid "Updating"
 msgstr "更新中"
 
-#: apps/openhouse-installer/ui.cpp:3077
+#: apps/openhouse-installer/ui.cpp:3074
 #: apps/openhouse-updater/ui.cpp:261
 msgid "Paired device"
 msgstr "ペアリング済みデバイス"
 
-#: apps/openhouse-installer/ui.cpp:3087
+#: apps/openhouse-installer/ui.cpp:3084
 #: apps/openhouse-updater/ui.cpp:891
 msgid "Off, up to date"
 msgstr "オフ、最新"
 
+#: apps/openhouse-installer/ui.cpp:3149
 #: apps/openhouse-installer/ui.cpp:3152
-#: apps/openhouse-installer/ui.cpp:3155
 #: apps/openhouse-updater/ui.cpp:637
 #: apps/openhouse-updater/ui.cpp:640
 msgid "Devices off"

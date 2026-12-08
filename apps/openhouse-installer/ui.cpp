@@ -2609,11 +2609,8 @@ void Ui::DonglePage() {
                                  "PAIR with this dongle."));
       ImGui::Dummy(ImVec2(0, ImGui::GetFontSize() * 0.8f));
       JobLog(job_);
-      if (dongleStep_ == DongleStep::Flashing) {
-        if (job_.Running()) ProgressBar(job_);
-        else dongleStep_ = DongleStep::Done;
-        return;
-      }
+      if (job_.Running()) { ProgressBar(job_); return; }
+      dongleStep_ = DongleStep::Done;
       ImGui::Spacing();
       if (job_.Ok()) {
         ImGui::PushFont(nullptr, lh::ui::kTitleSize);
