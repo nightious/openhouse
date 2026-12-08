@@ -264,8 +264,8 @@ msgstr "Ondan sonraki radyolara dokunulmadı."
 
 #: apps/openhouse-installer/ui.cpp:1113
 #: apps/openhouse-installer/ui.cpp:1957
-#: apps/openhouse-installer/ui.cpp:2629
-#: apps/openhouse-installer/ui.cpp:2666
+#: apps/openhouse-installer/ui.cpp:2627
+#: apps/openhouse-installer/ui.cpp:2664
 msgid "< Home"
 msgstr "< Ana sayfa"
 
@@ -486,7 +486,7 @@ msgid "Replaces openhouse's firmware with Valve's"
 msgstr "openhouse'un firmware'ini Valve'ınkiyle değiştirir"
 
 #: apps/openhouse-installer/ui.cpp:1406
-#: apps/openhouse-installer/ui.cpp:2847
+#: apps/openhouse-installer/ui.cpp:2845
 msgid "Update Dongles"
 msgstr "Dongle'ları güncelle"
 
@@ -557,7 +557,7 @@ msgstr "Kurulum olmadı"
 
 #: apps/openhouse-installer/ui.cpp:1456
 #: apps/openhouse-installer/ui.cpp:1624
-#: apps/openhouse-installer/ui.cpp:3116
+#: apps/openhouse-installer/ui.cpp:3114
 msgid "Update failed"
 msgstr "Güncelleme olmadı"
 
@@ -713,8 +713,8 @@ msgid "couldn't read its config: %s"
 msgstr "config'i okunamadı: %s"
 
 #: apps/openhouse-installer/ui.cpp:1701
-#: apps/openhouse-installer/ui.cpp:2674
-#: apps/openhouse-installer/ui.cpp:2781
+#: apps/openhouse-installer/ui.cpp:2672
+#: apps/openhouse-installer/ui.cpp:2779
 msgid "Waiting for devices..."
 msgstr "Cihazlar bekleniyor..."
 
@@ -749,7 +749,7 @@ msgid "Doorman Firmware"
 msgstr "Doorman Firmware"
 
 #: apps/openhouse-installer/ui.cpp:1761
-#: apps/openhouse-installer/ui.cpp:2604
+#: apps/openhouse-installer/ui.cpp:2603
 msgid "Warning"
 msgstr "Uyarı"
 
@@ -806,7 +806,7 @@ msgid "Recommended"
 msgstr "Önerilen"
 
 #: apps/openhouse-installer/ui.cpp:1790
-#: apps/openhouse-installer/ui.cpp:2637
+#: apps/openhouse-installer/ui.cpp:2635
 msgid "Restore Tracker/Controller Radio Firmware"
 msgstr "Tracker/Kontrolcü radyo firmware'ini geri yükle"
 
@@ -839,9 +839,9 @@ msgid "Flash 1.0 Lighthouse (lhbs) Firmware"
 msgstr "1.0 Lighthouse (lhbs) firmware'i yükle"
 
 #: apps/openhouse-installer/ui.cpp:1823
-#: apps/openhouse-installer/ui.cpp:2623
-#: apps/openhouse-installer/ui.cpp:2664
-#: apps/openhouse-installer/ui.cpp:2771
+#: apps/openhouse-installer/ui.cpp:2621
+#: apps/openhouse-installer/ui.cpp:2662
+#: apps/openhouse-installer/ui.cpp:2769
 msgid "Flash Again"
 msgstr "Tekrar yükle"
 
@@ -911,8 +911,8 @@ msgstr "Firmware: %s"
 
 #: apps/openhouse-installer/ui.cpp:1879
 #: apps/openhouse-installer/ui.cpp:2543
-#: apps/openhouse-installer/ui.cpp:2707
-#: apps/openhouse-installer/ui.cpp:2820
+#: apps/openhouse-installer/ui.cpp:2705
+#: apps/openhouse-installer/ui.cpp:2818
 msgid "Flash"
 msgstr "Yükle"
 
@@ -1285,275 +1285,275 @@ msgid_plural "Doorman goes on %d radios, one at a time."
 msgstr[0] "Doorman %d radyoya tek tek yüklenir."
 msgstr[1] "Doorman %d radyoya tek tek yüklenir."
 
-#: apps/openhouse-installer/ui.cpp:2605
+#: apps/openhouse-installer/ui.cpp:2604
 msgid "Restore your trackers and controllers as well (Restore Firmware > Trackers & Controllers)! Devices still on the Doorman radio firmware WILL NOT PAIR with this receiver."
 msgstr "Tracker'larını ve kontrolcülerini de geri yükle (Firmware'i geri yükle > Tracker'lar ve Kontrolcüler)! Hâlâ Doorman radyo firmware'inde olan cihazlar bu alıcıyla EŞLEŞMEZ."
 
-#: apps/openhouse-installer/ui.cpp:2607
+#: apps/openhouse-installer/ui.cpp:2606
 msgid "Flash your trackers and controllers with Doorman as well (Install or Update Firmware > Doorman > Trackers & Controllers)! Devices still on their original radio firmware WILL NOT PAIR with this dongle."
 msgstr "Tracker'larını ve kontrolcülerini de Doorman ile flashla (Firmware kur ya da güncelle > Doorman > Tracker'lar ve Kontrolcüler)! Hâlâ orijinal radyo firmware'inde olan cihazlar bu dongle ile EŞLEŞMEZ."
 
-#: apps/openhouse-installer/ui.cpp:2617
-#: apps/openhouse-installer/ui.cpp:2657
-#: apps/openhouse-installer/ui.cpp:2764
+#: apps/openhouse-installer/ui.cpp:2615
+#: apps/openhouse-installer/ui.cpp:2655
+#: apps/openhouse-installer/ui.cpp:2762
 msgid "Flashed"
 msgstr "Yüklendi"
 
-#: apps/openhouse-installer/ui.cpp:2637
+#: apps/openhouse-installer/ui.cpp:2635
 msgid "Flash Radio Firmware: Wired"
 msgstr "Radyo firmware'i yükle: Kablolu"
 
-#: apps/openhouse-installer/ui.cpp:2649
-#: apps/openhouse-installer/ui.cpp:2756
+#: apps/openhouse-installer/ui.cpp:2647
+#: apps/openhouse-installer/ui.cpp:2754
 #, c-format
 msgid "Device %d of %d"
 msgstr "Cihaz %d / %d"
 
-#: apps/openhouse-installer/ui.cpp:2659
+#: apps/openhouse-installer/ui.cpp:2657
 msgid "Unplug the devices and turn them on"
 msgstr "Cihazları çıkar ve aç"
 
-#: apps/openhouse-installer/ui.cpp:2669
+#: apps/openhouse-installer/ui.cpp:2667
 msgid "Plug your devices in with a USB cable and pick the ones to flash"
 msgstr "Cihazlarını USB kabloyla tak ve yüklenecekleri seç"
 
-#: apps/openhouse-installer/ui.cpp:2697
-#: apps/openhouse-installer/ui.cpp:2797
+#: apps/openhouse-installer/ui.cpp:2695
+#: apps/openhouse-installer/ui.cpp:2795
 msgid "(not supported)"
 msgstr "(desteklenmiyor)"
 
-#: apps/openhouse-installer/ui.cpp:2698
-#: apps/openhouse-installer/ui.cpp:2810
+#: apps/openhouse-installer/ui.cpp:2696
+#: apps/openhouse-installer/ui.cpp:2808
 msgid "(firmware not found)"
 msgstr "(firmware bulunamadı)"
 
-#: apps/openhouse-installer/ui.cpp:2705
+#: apps/openhouse-installer/ui.cpp:2703
 msgid "Only one VIVE Tracker 1.0 or VIVE Controller can be plugged in while flashing"
 msgstr "Yükleme sırasında sadece bir VIVE Tracker 1.0 ya da VIVE Controller takılı olabilir"
 
-#: apps/openhouse-installer/ui.cpp:2734
+#: apps/openhouse-installer/ui.cpp:2732
 msgid "Restore Radio Firmware: Wireless"
 msgstr "Radyo firmware'ini geri yükle: Kablosuz"
 
-#: apps/openhouse-installer/ui.cpp:2734
+#: apps/openhouse-installer/ui.cpp:2732
 msgid "Flash Radio Firmware: Wireless"
 msgstr "Radyo firmware'i yükle: Kablosuz"
 
-#: apps/openhouse-installer/ui.cpp:2766
+#: apps/openhouse-installer/ui.cpp:2764
 msgid "Turn the devices back on. Pair them to their original dongle again"
 msgstr "Cihazları tekrar aç. Kendi orijinal dongle'larına yeniden eşleştir"
 
-#: apps/openhouse-installer/ui.cpp:2766
+#: apps/openhouse-installer/ui.cpp:2764
 msgid "Turn the devices back on. You can pair them to a Doorman Dongle now"
 msgstr "Cihazları tekrar aç. Artık bir Doorman Dongle'a eşleştirebilirsin"
 
-#: apps/openhouse-installer/ui.cpp:2776
+#: apps/openhouse-installer/ui.cpp:2774
 msgid "Turn your devices on. They need to be paired to a dongle"
 msgstr "Cihazlarını aç. Bir dongle'a eşleşmiş olmaları lazım"
 
-#: apps/openhouse-installer/ui.cpp:2789
+#: apps/openhouse-installer/ui.cpp:2787
 #, c-format
 msgid "Doorman Dongle %s"
 msgstr "Doorman Dongle %s"
 
-#: apps/openhouse-installer/ui.cpp:2801
+#: apps/openhouse-installer/ui.cpp:2799
 msgid "Device type..."
 msgstr "Cihaz türü..."
 
-#: apps/openhouse-installer/ui.cpp:2818
+#: apps/openhouse-installer/ui.cpp:2816
 msgid "Pick the device type for each selected device"
 msgstr "Seçtiğin her cihaz için türünü seç"
 
-#: apps/openhouse-installer/ui.cpp:2881
+#: apps/openhouse-installer/ui.cpp:2879
 #, c-format
 msgid "Update available (firmware %04X)"
 msgstr "Güncelleme var (firmware %04X)"
 
-#: apps/openhouse-installer/ui.cpp:2882
+#: apps/openhouse-installer/ui.cpp:2880
 #, c-format
 msgid "Up to date (firmware %04X)"
 msgstr "Güncel (firmware %04X)"
 
-#: apps/openhouse-installer/ui.cpp:2928
-#: apps/openhouse-installer/ui.cpp:2986
+#: apps/openhouse-installer/ui.cpp:2926
+#: apps/openhouse-installer/ui.cpp:2984
 msgid "Firmware not found in the firmwares folder"
 msgstr "firmwares klasöründe firmware yok"
 
-#: apps/openhouse-installer/ui.cpp:2935
-#: apps/openhouse-installer/ui.cpp:2988
+#: apps/openhouse-installer/ui.cpp:2933
+#: apps/openhouse-installer/ui.cpp:2986
 #, c-format
 msgid "Updating, try %d of %d"
 msgstr "Güncelleniyor, deneme %d / %d"
 
-#: apps/openhouse-installer/ui.cpp:2937
+#: apps/openhouse-installer/ui.cpp:2935
 #, c-format
 msgid "Updating slot %d"
 msgstr "Slot %d güncelleniyor"
 
-#: apps/openhouse-installer/ui.cpp:2943
+#: apps/openhouse-installer/ui.cpp:2941
 msgid "Updated, turned off"
 msgstr "Güncellendi, kapatıldı"
 
-#: apps/openhouse-installer/ui.cpp:2944
+#: apps/openhouse-installer/ui.cpp:2942
 msgid "Failed. Connect it with a cable and flash it from Install or Update Firmware"
 msgstr "Olmadı. Kabloyla bağla ve Firmware kur ya da güncelle kısmından yükle"
 
-#: apps/openhouse-installer/ui.cpp:2966
+#: apps/openhouse-installer/ui.cpp:2964
 msgid "Updating the radio"
 msgstr "Radyo güncelleniyor"
 
-#: apps/openhouse-installer/ui.cpp:2973
-#: apps/openhouse-installer/ui.cpp:3002
+#: apps/openhouse-installer/ui.cpp:2971
+#: apps/openhouse-installer/ui.cpp:3000
 msgid "it didn't come back with the new firmware"
 msgstr "yeni firmware ile geri gelmedi"
 
-#: apps/openhouse-installer/ui.cpp:2976
+#: apps/openhouse-installer/ui.cpp:2974
 msgid "Failed. Unplug the receiver, plug it back in and try again from Install or Update Firmware > Doorman > NekoVR Receiver"
 msgstr "Başarısız. Receiver'ı çıkarıp tekrar tak ve Firmware kur ya da güncelle > Doorman > NekoVR Receiver'dan tekrar dene"
 
-#: apps/openhouse-installer/ui.cpp:2977
+#: apps/openhouse-installer/ui.cpp:2975
 msgid "Failed. Unplug the radio (or power cycle the headset), plug it back in and try again from Install or Update Firmware > Doorman > Valve Index"
 msgstr "Olmadı. Radyoyu çıkarıp tekrar tak (ya da başlığın gücünü kapatıp aç), Firmware kur ya da güncelle > Doorman > Valve Index kısmından tekrar dene"
 
-#: apps/openhouse-installer/ui.cpp:2978
+#: apps/openhouse-installer/ui.cpp:2976
 msgid "the radio wasn't updated"
 msgstr "radyo güncellenmedi"
 
-#: apps/openhouse-installer/ui.cpp:2982
+#: apps/openhouse-installer/ui.cpp:2980
 msgid "Its firmware is too old to update here: use Install or Update Firmware > Doorman"
 msgstr "Firmware'i burada güncellemek için çok eski, Firmware kur ya da güncelle > Doorman kısmını kullan"
 
-#: apps/openhouse-installer/ui.cpp:2983
-#: apps/openhouse-installer/ui.cpp:2986
-#: apps/openhouse-installer/ui.cpp:3008
+#: apps/openhouse-installer/ui.cpp:2981
+#: apps/openhouse-installer/ui.cpp:2984
+#: apps/openhouse-installer/ui.cpp:3006
 msgid "the dongle wasn't updated"
 msgstr "dongle güncellenmedi"
 
-#: apps/openhouse-installer/ui.cpp:2996
+#: apps/openhouse-installer/ui.cpp:2994
 msgid "Updating the dongle"
 msgstr "Dongle güncelleniyor"
 
-#: apps/openhouse-installer/ui.cpp:3007
+#: apps/openhouse-installer/ui.cpp:3005
 msgid "Failed. Unplug it, plug it back in and try again"
 msgstr "Olmadı. Çıkarıp takıp bir daha dene"
 
-#: apps/openhouse-installer/ui.cpp:3014
+#: apps/openhouse-installer/ui.cpp:3012
 #, c-format
 msgid "Update %s"
 msgstr "%s güncelle"
 
-#: apps/openhouse-installer/ui.cpp:3034
+#: apps/openhouse-installer/ui.cpp:3032
 msgid "Turn on every device paired to this dongle"
 msgstr "Bu dongle'a eşleşmiş bütün cihazları aç"
 
-#: apps/openhouse-installer/ui.cpp:3035
+#: apps/openhouse-installer/ui.cpp:3033
 msgid "Updated devices are turned off. The dongle is updated last."
 msgstr "Güncellenen cihazlar kapanır. Dongle en son güncellenir."
 
-#: apps/openhouse-installer/ui.cpp:3082
+#: apps/openhouse-installer/ui.cpp:3080
 msgid "Was off: not updated"
 msgstr "Kapalıydı, güncellenmedi"
 
-#: apps/openhouse-installer/ui.cpp:3083
+#: apps/openhouse-installer/ui.cpp:3081
 #, c-format
 msgid "Off, needs an update (radio %08X): turn it on"
 msgstr "Kapalı, güncellenmesi lazım (radyo %08X), aç"
 
-#: apps/openhouse-installer/ui.cpp:3085
+#: apps/openhouse-installer/ui.cpp:3083
 msgid "Off: turn it on"
 msgstr "Kapalı, aç"
 
-#: apps/openhouse-installer/ui.cpp:3088
+#: apps/openhouse-installer/ui.cpp:3086
 msgid "Its firmware isn't in this installer's firmwares folder"
 msgstr "Firmware'i bu yükleyicinin firmwares klasöründe yok"
 
-#: apps/openhouse-installer/ui.cpp:3090
+#: apps/openhouse-installer/ui.cpp:3088
 #, c-format
 msgid "Needs an update (radio %08X)"
 msgstr "Güncellenmesi lazım (radyo %08X)"
 
-#: apps/openhouse-installer/ui.cpp:3091
+#: apps/openhouse-installer/ui.cpp:3089
 msgid "Waiting"
 msgstr "Bekliyor"
 
-#: apps/openhouse-installer/ui.cpp:3099
+#: apps/openhouse-installer/ui.cpp:3097
 #, c-format
 msgid "Firmware %04X, updates to %04X"
 msgstr "Firmware %04X, %04X sürümüne güncellenecek"
 
-#: apps/openhouse-installer/ui.cpp:3105
+#: apps/openhouse-installer/ui.cpp:3103
 #, c-format
 msgid "Firmware %s, no update in this installer"
 msgstr "Firmware %s, bu yükleyicide güncelleme yok"
 
-#: apps/openhouse-installer/ui.cpp:3115
+#: apps/openhouse-installer/ui.cpp:3113
 msgid "Update finished"
 msgstr "Güncelleme bitti"
 
-#: apps/openhouse-installer/ui.cpp:3126
+#: apps/openhouse-installer/ui.cpp:3124
 msgid "This dongle's firmware is too old to update here: use Install or Update Firmware > Doorman"
 msgstr "Bu dongle'ın firmware'i burada güncellemek için çok eski, Firmware kur ya da güncelle > Doorman kısmını kullan"
 
-#: apps/openhouse-installer/ui.cpp:3133
+#: apps/openhouse-installer/ui.cpp:3131
 msgid "Everything on this dongle is up to date"
 msgstr "Bu dongle'daki her şey güncel"
 
-#: apps/openhouse-installer/ui.cpp:3137
+#: apps/openhouse-installer/ui.cpp:3135
 msgid "Looking for devices..."
 msgstr "Cihazlar aranıyor..."
 
-#: apps/openhouse-installer/ui.cpp:3138
+#: apps/openhouse-installer/ui.cpp:3136
 #, c-format
 msgid "Nothing to update (%d of %d devices are off)"
 msgstr "Güncellenecek bir şey yok (%d / %d cihaz kapalı)"
 
-#: apps/openhouse-installer/ui.cpp:3138
+#: apps/openhouse-installer/ui.cpp:3136
 msgid "Nothing to update"
 msgstr "Güncellenecek bir şey yok"
 
-#: apps/openhouse-installer/ui.cpp:3139
+#: apps/openhouse-installer/ui.cpp:3137
 #, c-format
 msgid "%d device to update is off"
 msgid_plural "%d devices to update are off"
 msgstr[0] "Güncellenecek %d cihaz kapalı"
 msgstr[1] "Güncellenecek %d cihaz kapalı"
 
-#: apps/openhouse-installer/ui.cpp:3140
+#: apps/openhouse-installer/ui.cpp:3138
 #, c-format
 msgid "%d of %d devices are off"
 msgstr "%d / %d cihaz kapalı"
 
-#: apps/openhouse-installer/ui.cpp:3141
+#: apps/openhouse-installer/ui.cpp:3139
 msgid "The dongle"
 msgstr "Dongle"
 
-#: apps/openhouse-installer/ui.cpp:3142
+#: apps/openhouse-installer/ui.cpp:3140
 #, c-format
 msgid "%d device, then the dongle"
 msgid_plural "%d devices, then the dongle"
 msgstr[0] "%d cihaz, sonra dongle"
 msgstr[1] "%d cihaz, sonra dongle"
 
-#: apps/openhouse-installer/ui.cpp:3142
+#: apps/openhouse-installer/ui.cpp:3140
 #, c-format
 msgid "%d device"
 msgid_plural "%d devices"
 msgstr[0] "%d cihaz"
 msgstr[1] "%d cihaz"
 
-#: apps/openhouse-installer/ui.cpp:3147
+#: apps/openhouse-installer/ui.cpp:3145
 msgid "Turn all devices on first. One that doesn't reconnect can be updated by cable from the flashing menu"
 msgstr "Önce bütün cihazları aç. Tekrar bağlanmayan olursa yükleme menüsünden kabloyla güncellenebilir"
 
-#: apps/openhouse-installer/ui.cpp:3154
+#: apps/openhouse-installer/ui.cpp:3152
 msgid "Devices that need to be updated are not turned on."
 msgstr "Güncellenmesi gereken cihazlar açık değil."
 
-#: apps/openhouse-installer/ui.cpp:3155
+#: apps/openhouse-installer/ui.cpp:3153
 msgid "Some devices are off and their radio versions are unknown."
 msgstr "Bazı cihazlar kapalı, radyo sürümleri belli değil."
 
-#: apps/openhouse-installer/ui.cpp:3156
+#: apps/openhouse-installer/ui.cpp:3154
 msgid "Turn those devices on to update everything together. Continue?"
 msgstr "Her şeyi birlikte güncellemek için o cihazları aç. Devam edilsin mi?"
 

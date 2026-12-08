@@ -273,8 +273,8 @@ msgstr "그 뒤의 무선 모듈은 건드리지 않았습니다."
 
 #: apps/openhouse-installer/ui.cpp:1113
 #: apps/openhouse-installer/ui.cpp:1957
-#: apps/openhouse-installer/ui.cpp:2629
-#: apps/openhouse-installer/ui.cpp:2666
+#: apps/openhouse-installer/ui.cpp:2627
+#: apps/openhouse-installer/ui.cpp:2664
 msgid "< Home"
 msgstr "< 홈"
 
@@ -495,7 +495,7 @@ msgid "Replaces openhouse's firmware with Valve's"
 msgstr "openhouse 펌웨어를 Valve 펌웨어로 바꿉니다"
 
 #: apps/openhouse-installer/ui.cpp:1406
-#: apps/openhouse-installer/ui.cpp:2847
+#: apps/openhouse-installer/ui.cpp:2845
 msgid "Update Dongles"
 msgstr "동글 업데이트"
 
@@ -566,7 +566,7 @@ msgstr "설치 실패"
 
 #: apps/openhouse-installer/ui.cpp:1456
 #: apps/openhouse-installer/ui.cpp:1624
-#: apps/openhouse-installer/ui.cpp:3116
+#: apps/openhouse-installer/ui.cpp:3114
 msgid "Update failed"
 msgstr "업데이트 실패"
 
@@ -722,8 +722,8 @@ msgid "couldn't read its config: %s"
 msgstr "설정을 읽을 수 없습니다: %s"
 
 #: apps/openhouse-installer/ui.cpp:1701
-#: apps/openhouse-installer/ui.cpp:2674
-#: apps/openhouse-installer/ui.cpp:2781
+#: apps/openhouse-installer/ui.cpp:2672
+#: apps/openhouse-installer/ui.cpp:2779
 msgid "Waiting for devices..."
 msgstr "기기를 기다리는 중..."
 
@@ -758,7 +758,7 @@ msgid "Doorman Firmware"
 msgstr "Doorman 펌웨어"
 
 #: apps/openhouse-installer/ui.cpp:1761
-#: apps/openhouse-installer/ui.cpp:2604
+#: apps/openhouse-installer/ui.cpp:2603
 msgid "Warning"
 msgstr "경고"
 
@@ -815,7 +815,7 @@ msgid "Recommended"
 msgstr "권장"
 
 #: apps/openhouse-installer/ui.cpp:1790
-#: apps/openhouse-installer/ui.cpp:2637
+#: apps/openhouse-installer/ui.cpp:2635
 msgid "Restore Tracker/Controller Radio Firmware"
 msgstr "트래커/컨트롤러 무선 펌웨어 복원"
 
@@ -848,9 +848,9 @@ msgid "Flash 1.0 Lighthouse (lhbs) Firmware"
 msgstr "1.0 Lighthouse (lhbs) 펌웨어 플래시"
 
 #: apps/openhouse-installer/ui.cpp:1823
-#: apps/openhouse-installer/ui.cpp:2623
-#: apps/openhouse-installer/ui.cpp:2664
-#: apps/openhouse-installer/ui.cpp:2771
+#: apps/openhouse-installer/ui.cpp:2621
+#: apps/openhouse-installer/ui.cpp:2662
+#: apps/openhouse-installer/ui.cpp:2769
 msgid "Flash Again"
 msgstr "다시 플래시"
 
@@ -920,8 +920,8 @@ msgstr "펌웨어: %s"
 
 #: apps/openhouse-installer/ui.cpp:1879
 #: apps/openhouse-installer/ui.cpp:2543
-#: apps/openhouse-installer/ui.cpp:2707
-#: apps/openhouse-installer/ui.cpp:2820
+#: apps/openhouse-installer/ui.cpp:2705
+#: apps/openhouse-installer/ui.cpp:2818
 msgid "Flash"
 msgstr "플래시"
 
@@ -1294,275 +1294,275 @@ msgid_plural "Doorman goes on %d radios, one at a time."
 msgstr[0] "Doorman을 무선 모듈 %d개에 하나씩 설치합니다."
 msgstr[1] "Doorman을 무선 모듈 %d개에 하나씩 설치합니다."
 
-#: apps/openhouse-installer/ui.cpp:2605
+#: apps/openhouse-installer/ui.cpp:2604
 msgid "Restore your trackers and controllers as well (Restore Firmware > Trackers & Controllers)! Devices still on the Doorman radio firmware WILL NOT PAIR with this receiver."
 msgstr "트래커 및 컨트롤러도 복원하세요 (펌웨어 복원 > 트래커 및 컨트롤러)! Doorman 무선 펌웨어가 남아 있는 기기는 이 수신기와 페어링되지 않습니다."
 
-#: apps/openhouse-installer/ui.cpp:2607
+#: apps/openhouse-installer/ui.cpp:2606
 msgid "Flash your trackers and controllers with Doorman as well (Install or Update Firmware > Doorman > Trackers & Controllers)! Devices still on their original radio firmware WILL NOT PAIR with this dongle."
 msgstr "트래커 및 컨트롤러에도 Doorman을 플래시하세요 (펌웨어 설치 또는 업데이트 > Doorman > 트래커 및 컨트롤러)! 원래 무선 펌웨어가 남아 있는 기기는 이 동글과 페어링되지 않습니다."
 
-#: apps/openhouse-installer/ui.cpp:2617
-#: apps/openhouse-installer/ui.cpp:2657
-#: apps/openhouse-installer/ui.cpp:2764
+#: apps/openhouse-installer/ui.cpp:2615
+#: apps/openhouse-installer/ui.cpp:2655
+#: apps/openhouse-installer/ui.cpp:2762
 msgid "Flashed"
 msgstr "플래시 완료"
 
-#: apps/openhouse-installer/ui.cpp:2637
+#: apps/openhouse-installer/ui.cpp:2635
 msgid "Flash Radio Firmware: Wired"
 msgstr "무선 모듈 펌웨어 플래시: 유선"
 
-#: apps/openhouse-installer/ui.cpp:2649
-#: apps/openhouse-installer/ui.cpp:2756
+#: apps/openhouse-installer/ui.cpp:2647
+#: apps/openhouse-installer/ui.cpp:2754
 #, c-format
 msgid "Device %d of %d"
 msgstr "기기 %d / %d"
 
-#: apps/openhouse-installer/ui.cpp:2659
+#: apps/openhouse-installer/ui.cpp:2657
 msgid "Unplug the devices and turn them on"
 msgstr "기기를 분리하고 전원을 켜세요"
 
-#: apps/openhouse-installer/ui.cpp:2669
+#: apps/openhouse-installer/ui.cpp:2667
 msgid "Plug your devices in with a USB cable and pick the ones to flash"
 msgstr "USB 케이블로 기기를 연결하고 플래시할 기기를 선택하세요"
 
-#: apps/openhouse-installer/ui.cpp:2697
-#: apps/openhouse-installer/ui.cpp:2797
+#: apps/openhouse-installer/ui.cpp:2695
+#: apps/openhouse-installer/ui.cpp:2795
 msgid "(not supported)"
 msgstr "(지원되지 않음)"
 
-#: apps/openhouse-installer/ui.cpp:2698
-#: apps/openhouse-installer/ui.cpp:2810
+#: apps/openhouse-installer/ui.cpp:2696
+#: apps/openhouse-installer/ui.cpp:2808
 msgid "(firmware not found)"
 msgstr "(펌웨어를 찾을 수 없음)"
 
-#: apps/openhouse-installer/ui.cpp:2705
+#: apps/openhouse-installer/ui.cpp:2703
 msgid "Only one VIVE Tracker 1.0 or VIVE Controller can be plugged in while flashing"
 msgstr "플래시하는 동안에는 VIVE Tracker 1.0 또는 VIVE 컨트롤러를 하나만 연결할 수 있습니다"
 
-#: apps/openhouse-installer/ui.cpp:2734
+#: apps/openhouse-installer/ui.cpp:2732
 msgid "Restore Radio Firmware: Wireless"
 msgstr "무선 펌웨어 복원: 무선"
 
-#: apps/openhouse-installer/ui.cpp:2734
+#: apps/openhouse-installer/ui.cpp:2732
 msgid "Flash Radio Firmware: Wireless"
 msgstr "무선 모듈 펌웨어 플래시: 무선"
 
-#: apps/openhouse-installer/ui.cpp:2766
+#: apps/openhouse-installer/ui.cpp:2764
 msgid "Turn the devices back on. Pair them to their original dongle again"
 msgstr "기기를 다시 켜세요. 원래 동글에 다시 페어링하세요"
 
-#: apps/openhouse-installer/ui.cpp:2766
+#: apps/openhouse-installer/ui.cpp:2764
 msgid "Turn the devices back on. You can pair them to a Doorman Dongle now"
 msgstr "기기를 다시 켜세요. 이제 Doorman 동글에 페어링할 수 있습니다"
 
-#: apps/openhouse-installer/ui.cpp:2776
+#: apps/openhouse-installer/ui.cpp:2774
 msgid "Turn your devices on. They need to be paired to a dongle"
 msgstr "기기를 켜세요. 동글에 페어링되어 있어야 합니다"
 
-#: apps/openhouse-installer/ui.cpp:2789
+#: apps/openhouse-installer/ui.cpp:2787
 #, c-format
 msgid "Doorman Dongle %s"
 msgstr "Doorman 동글 %s"
 
-#: apps/openhouse-installer/ui.cpp:2801
+#: apps/openhouse-installer/ui.cpp:2799
 msgid "Device type..."
 msgstr "기기 유형..."
 
-#: apps/openhouse-installer/ui.cpp:2818
+#: apps/openhouse-installer/ui.cpp:2816
 msgid "Pick the device type for each selected device"
 msgstr "선택한 각 기기의 유형을 고르세요"
 
-#: apps/openhouse-installer/ui.cpp:2881
+#: apps/openhouse-installer/ui.cpp:2879
 #, c-format
 msgid "Update available (firmware %04X)"
 msgstr "업데이트 있음 (펌웨어 %04X)"
 
-#: apps/openhouse-installer/ui.cpp:2882
+#: apps/openhouse-installer/ui.cpp:2880
 #, c-format
 msgid "Up to date (firmware %04X)"
 msgstr "최신 버전 (펌웨어 %04X)"
 
-#: apps/openhouse-installer/ui.cpp:2928
-#: apps/openhouse-installer/ui.cpp:2986
+#: apps/openhouse-installer/ui.cpp:2926
+#: apps/openhouse-installer/ui.cpp:2984
 msgid "Firmware not found in the firmwares folder"
 msgstr "firmwares 폴더에서 펌웨어를 찾을 수 없습니다"
 
-#: apps/openhouse-installer/ui.cpp:2935
-#: apps/openhouse-installer/ui.cpp:2988
+#: apps/openhouse-installer/ui.cpp:2933
+#: apps/openhouse-installer/ui.cpp:2986
 #, c-format
 msgid "Updating, try %d of %d"
 msgstr "업데이트 중, %d / %d번째 시도"
 
-#: apps/openhouse-installer/ui.cpp:2937
+#: apps/openhouse-installer/ui.cpp:2935
 #, c-format
 msgid "Updating slot %d"
 msgstr "슬롯 %d 업데이트 중"
 
-#: apps/openhouse-installer/ui.cpp:2943
+#: apps/openhouse-installer/ui.cpp:2941
 msgid "Updated, turned off"
 msgstr "업데이트됨, 꺼짐"
 
-#: apps/openhouse-installer/ui.cpp:2944
+#: apps/openhouse-installer/ui.cpp:2942
 msgid "Failed. Connect it with a cable and flash it from Install or Update Firmware"
 msgstr "실패. 케이블로 연결하고 펌웨어 설치 또는 업데이트에서 플래시하세요"
 
-#: apps/openhouse-installer/ui.cpp:2966
+#: apps/openhouse-installer/ui.cpp:2964
 msgid "Updating the radio"
 msgstr "무선 모듈 업데이트 중"
 
-#: apps/openhouse-installer/ui.cpp:2973
-#: apps/openhouse-installer/ui.cpp:3002
+#: apps/openhouse-installer/ui.cpp:2971
+#: apps/openhouse-installer/ui.cpp:3000
 msgid "it didn't come back with the new firmware"
 msgstr "새 펌웨어로 다시 연결되지 않았습니다"
 
-#: apps/openhouse-installer/ui.cpp:2976
+#: apps/openhouse-installer/ui.cpp:2974
 msgid "Failed. Unplug the receiver, plug it back in and try again from Install or Update Firmware > Doorman > NekoVR Receiver"
 msgstr "실패했습니다. 리시버를 뽑았다가 다시 꽂고 펌웨어 설치 또는 업데이트 > Doorman > NekoVR Receiver에서 다시 시도하세요"
 
-#: apps/openhouse-installer/ui.cpp:2977
+#: apps/openhouse-installer/ui.cpp:2975
 msgid "Failed. Unplug the radio (or power cycle the headset), plug it back in and try again from Install or Update Firmware > Doorman > Valve Index"
 msgstr "실패. 무선 모듈을 분리했다가 다시 꽂은(또는 헤드셋 전원을 껐다 켠) 뒤 펌웨어 설치 또는 업데이트 > Doorman > Valve Index에서 다시 시도하세요"
 
-#: apps/openhouse-installer/ui.cpp:2978
+#: apps/openhouse-installer/ui.cpp:2976
 msgid "the radio wasn't updated"
 msgstr "무선 모듈이 업데이트되지 않았습니다"
 
-#: apps/openhouse-installer/ui.cpp:2982
+#: apps/openhouse-installer/ui.cpp:2980
 msgid "Its firmware is too old to update here: use Install or Update Firmware > Doorman"
 msgstr "펌웨어가 너무 오래되어 여기서 업데이트할 수 없습니다. 펌웨어 설치 또는 업데이트 > Doorman을 사용하세요"
 
-#: apps/openhouse-installer/ui.cpp:2983
-#: apps/openhouse-installer/ui.cpp:2986
-#: apps/openhouse-installer/ui.cpp:3008
+#: apps/openhouse-installer/ui.cpp:2981
+#: apps/openhouse-installer/ui.cpp:2984
+#: apps/openhouse-installer/ui.cpp:3006
 msgid "the dongle wasn't updated"
 msgstr "동글이 업데이트되지 않았습니다"
 
-#: apps/openhouse-installer/ui.cpp:2996
+#: apps/openhouse-installer/ui.cpp:2994
 msgid "Updating the dongle"
 msgstr "동글 업데이트 중"
 
-#: apps/openhouse-installer/ui.cpp:3007
+#: apps/openhouse-installer/ui.cpp:3005
 msgid "Failed. Unplug it, plug it back in and try again"
 msgstr "실패. 분리했다가 다시 꽂고 다시 시도하세요"
 
-#: apps/openhouse-installer/ui.cpp:3014
+#: apps/openhouse-installer/ui.cpp:3012
 #, c-format
 msgid "Update %s"
 msgstr "%s 업데이트"
 
-#: apps/openhouse-installer/ui.cpp:3034
+#: apps/openhouse-installer/ui.cpp:3032
 msgid "Turn on every device paired to this dongle"
 msgstr "이 동글에 페어링된 기기를 모두 켜세요"
 
-#: apps/openhouse-installer/ui.cpp:3035
+#: apps/openhouse-installer/ui.cpp:3033
 msgid "Updated devices are turned off. The dongle is updated last."
 msgstr "업데이트된 기기는 꺼집니다. 동글은 마지막에 업데이트됩니다."
 
-#: apps/openhouse-installer/ui.cpp:3082
+#: apps/openhouse-installer/ui.cpp:3080
 msgid "Was off: not updated"
 msgstr "꺼져 있었음: 업데이트되지 않음"
 
-#: apps/openhouse-installer/ui.cpp:3083
+#: apps/openhouse-installer/ui.cpp:3081
 #, c-format
 msgid "Off, needs an update (radio %08X): turn it on"
 msgstr "꺼짐, 업데이트 필요 (무선 모듈 %08X): 전원을 켜 주세요"
 
-#: apps/openhouse-installer/ui.cpp:3085
+#: apps/openhouse-installer/ui.cpp:3083
 msgid "Off: turn it on"
 msgstr "꺼짐: 전원을 켜 주세요"
 
-#: apps/openhouse-installer/ui.cpp:3088
+#: apps/openhouse-installer/ui.cpp:3086
 msgid "Its firmware isn't in this installer's firmwares folder"
 msgstr "설치 프로그램의 firmwares 폴더에 해당 펌웨어가 없습니다"
 
-#: apps/openhouse-installer/ui.cpp:3090
+#: apps/openhouse-installer/ui.cpp:3088
 #, c-format
 msgid "Needs an update (radio %08X)"
 msgstr "업데이트 필요 (무선 모듈 %08X)"
 
-#: apps/openhouse-installer/ui.cpp:3091
+#: apps/openhouse-installer/ui.cpp:3089
 msgid "Waiting"
 msgstr "대기 중"
 
-#: apps/openhouse-installer/ui.cpp:3099
+#: apps/openhouse-installer/ui.cpp:3097
 #, c-format
 msgid "Firmware %04X, updates to %04X"
 msgstr "펌웨어 %04X, %04X로 업데이트"
 
-#: apps/openhouse-installer/ui.cpp:3105
+#: apps/openhouse-installer/ui.cpp:3103
 #, c-format
 msgid "Firmware %s, no update in this installer"
 msgstr "펌웨어 %s, 이 설치 프로그램에 업데이트 없음"
 
-#: apps/openhouse-installer/ui.cpp:3115
+#: apps/openhouse-installer/ui.cpp:3113
 msgid "Update finished"
 msgstr "업데이트 완료"
 
-#: apps/openhouse-installer/ui.cpp:3126
+#: apps/openhouse-installer/ui.cpp:3124
 msgid "This dongle's firmware is too old to update here: use Install or Update Firmware > Doorman"
 msgstr "이 동글의 펌웨어가 너무 오래되어 여기서 업데이트할 수 없습니다. 펌웨어 설치 또는 업데이트 > Doorman을 사용하세요"
 
-#: apps/openhouse-installer/ui.cpp:3133
+#: apps/openhouse-installer/ui.cpp:3131
 msgid "Everything on this dongle is up to date"
 msgstr "이 동글의 모든 항목이 최신 버전입니다"
 
-#: apps/openhouse-installer/ui.cpp:3137
+#: apps/openhouse-installer/ui.cpp:3135
 msgid "Looking for devices..."
 msgstr "기기를 찾는 중..."
 
-#: apps/openhouse-installer/ui.cpp:3138
+#: apps/openhouse-installer/ui.cpp:3136
 #, c-format
 msgid "Nothing to update (%d of %d devices are off)"
 msgstr "업데이트할 항목 없음 (기기 %d/%d대 꺼짐)"
 
-#: apps/openhouse-installer/ui.cpp:3138
+#: apps/openhouse-installer/ui.cpp:3136
 msgid "Nothing to update"
 msgstr "업데이트할 항목 없음"
 
-#: apps/openhouse-installer/ui.cpp:3139
+#: apps/openhouse-installer/ui.cpp:3137
 #, c-format
 msgid "%d device to update is off"
 msgid_plural "%d devices to update are off"
 msgstr[0] "업데이트할 기기 %d 개가 꺼져 있습니다"
 msgstr[1] "업데이트할 기기 %d 개가 꺼져 있습니다"
 
-#: apps/openhouse-installer/ui.cpp:3140
+#: apps/openhouse-installer/ui.cpp:3138
 #, c-format
 msgid "%d of %d devices are off"
 msgstr "기기 %d/%d대가 꺼져 있습니다"
 
-#: apps/openhouse-installer/ui.cpp:3141
+#: apps/openhouse-installer/ui.cpp:3139
 msgid "The dongle"
 msgstr "동글"
 
-#: apps/openhouse-installer/ui.cpp:3142
+#: apps/openhouse-installer/ui.cpp:3140
 #, c-format
 msgid "%d device, then the dongle"
 msgid_plural "%d devices, then the dongle"
 msgstr[0] "기기 %d 개, 그다음 동글"
 msgstr[1] "기기 %d 개, 그다음 동글"
 
-#: apps/openhouse-installer/ui.cpp:3142
+#: apps/openhouse-installer/ui.cpp:3140
 #, c-format
 msgid "%d device"
 msgid_plural "%d devices"
 msgstr[0] "기기 %d 개"
 msgstr[1] "기기 %d 개"
 
-#: apps/openhouse-installer/ui.cpp:3147
+#: apps/openhouse-installer/ui.cpp:3145
 msgid "Turn all devices on first. One that doesn't reconnect can be updated by cable from the flashing menu"
 msgstr "먼저 모든 기기를 켜세요. 다시 연결되지 않는 기기는 플래시 메뉴에서 케이블로 업데이트할 수 있습니다"
 
-#: apps/openhouse-installer/ui.cpp:3154
+#: apps/openhouse-installer/ui.cpp:3152
 msgid "Devices that need to be updated are not turned on."
 msgstr "업데이트가 필요한 기기가 켜져 있지 않습니다."
 
-#: apps/openhouse-installer/ui.cpp:3155
+#: apps/openhouse-installer/ui.cpp:3153
 msgid "Some devices are off and their radio versions are unknown."
 msgstr "일부 기기가 꺼져 있어 무선 모듈 버전을 알 수 없습니다."
 
-#: apps/openhouse-installer/ui.cpp:3156
+#: apps/openhouse-installer/ui.cpp:3154
 msgid "Turn those devices on to update everything together. Continue?"
 msgstr "이 기기들을 켜면 모두 함께 업데이트할 수 있습니다. 계속할까요?"
 

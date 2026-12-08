@@ -2598,7 +2598,6 @@ void Ui::DonglePage() {
       return;
     }
     case DongleStep::Flashing:
-    case DongleStep::Done:
       // the devices must be on the same air protocol as the receiver: Doorman's radio firmware, or Valve's
       ImGui::Dummy(ImVec2(0, ImGui::GetFontSize() * 0.5f));
       Warning(TR("Warning"),
@@ -2610,7 +2609,6 @@ void Ui::DonglePage() {
       ImGui::Dummy(ImVec2(0, ImGui::GetFontSize() * 0.8f));
       JobLog(job_);
       if (job_.Running()) { ProgressBar(job_); return; }
-      dongleStep_ = DongleStep::Done;
       ImGui::Spacing();
       if (job_.Ok()) {
         ImGui::PushFont(nullptr, lh::ui::kTitleSize);
