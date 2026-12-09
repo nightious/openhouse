@@ -1163,11 +1163,11 @@ TEST(CoveredLegs, SwingsAroundThePivot) {
   const Eigen::Vector3d shift(0.2, 0, -0.1);
   EXPECT_LT((CoveredLegPosition(foot, knee, knee + shift, r0, r0) - (foot + shift)).norm(), 1e-12);
   // a 180 deg swing of a 1 m leg (2 m away) stops 65 cm from where it was covered
-  const Eigen::Vector3d far(0, -1, 0);
-  const Eigen::Vector3d clamped = CoveredLegPosition(far, Eigen::Vector3d::Zero(), Eigen::Vector3d::Zero(), r0,
+  const Eigen::Vector3d low(0, -1, 0);
+  const Eigen::Vector3d clamped = CoveredLegPosition(low, Eigen::Vector3d::Zero(), Eigen::Vector3d::Zero(), r0,
                                                      Eigen::AngleAxisd(M_PI, Eigen::Vector3d::UnitX()).toRotationMatrix() * r0);
-  EXPECT_NEAR((clamped - far).norm(), 0.65, 1e-12);
-  EXPECT_GT(clamped.y(), far.y());  // towards where the swing went
+  EXPECT_NEAR((clamped - low).norm(), 0.65, 1e-12);
+  EXPECT_GT(clamped.y(), low.y());  // towards where the swing went
 }
 
 TEST(CoveredLegs, Roles) {
