@@ -1340,7 +1340,7 @@ void SessionImpl::MoveCoveredLeg(Device& d) {
   const auto find = [&](BodyRole want) -> Device* {
     for (auto& [other, o] : devices_) {
       const auto it = bodyRoles_.find(o.info.serial);
-      if (&o != &d && it != bodyRoles_.end() && it->second == want && live(other, o)) return &o;
+      if (it != bodyRoles_.end() && it->second == want && live(other, o)) return &o;
     }
     return nullptr;
   };
@@ -1357,7 +1357,7 @@ void SessionImpl::MoveCoveredLeg(Device& d) {
     d.legPivot0 = estimated ? Eigen::Vector3d(start.translation() + 0.54 * (d.legRef0 - start.translation())) : d.legRef0;
     Emit(SessionEventType::Log, d.info.serial, "covered: moving with the leg around " + (estimated ? "an estimated knee" : d.legRef));
   }
-  const auto ref = std::find_if(devices_.begin(), devices_.end(), [&](const auto& o) { return o.second.info.serial == d.legRef; });
+  const auto ref = devices_.find(d.legRef);
   if (ref == devices_.end() || !live(ref->first, ref->second)) return;
   const Eigen::Vector3d pivotNow = ref->second.tracker->Output().worldFromImu.translation() + (*d.legPivot0 - d.legRef0);
   d.tracker->MoveHeld(CoveredLegPosition(start.translation(), *d.legPivot0, pivotNow, start.linear(), now.linear()));
