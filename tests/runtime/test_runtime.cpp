@@ -1156,10 +1156,9 @@ TEST(CoveredLegs, SwingsAroundThePivot) {
   const Eigen::Vector3d knee(0, 0.4, 0), foot(0, 0, 0.1);  // a 41 cm shin: a 90 deg swing moves it 58 cm
   const Eigen::Matrix3d r0 = Eigen::AngleAxisd(0.3, Eigen::Vector3d::UnitY()).toRotationMatrix();
   const Eigen::Matrix3d bent = Eigen::AngleAxisd(M_PI / 2, Eigen::Vector3d::UnitX()).toRotationMatrix() * r0;
-  // the shin turned 90 deg about the knee's x axis: the foot on that arc, as far from the knee
+  // the shin turned 90 deg about the knee's x axis: the foot on that arc
   const Eigen::Vector3d p = CoveredLegPosition(foot, knee, knee, r0, bent);
   EXPECT_LT((p - (knee + Eigen::AngleAxisd(M_PI / 2, Eigen::Vector3d::UnitX()) * (foot - knee))).norm(), 1e-12);
-  EXPECT_NEAR((p - knee).norm(), (foot - knee).norm(), 1e-12);
   // the knee carried 20 cm, no turn: the foot comes along
   const Eigen::Vector3d shift(0.2, 0, -0.1);
   EXPECT_LT((CoveredLegPosition(foot, knee, knee + shift, r0, r0) - (foot + shift)).norm(), 1e-12);
