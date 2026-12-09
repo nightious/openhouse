@@ -38,7 +38,7 @@ inline std::map<std::string, BodyRole> StandableRoles(const std::string& text) {
   const auto j = nlohmann::json::parse(text, nullptr, false);
   if (!j.is_object()) return {};
   for (const auto& [serial, device] : j.items()) {
-    if (!device.is_object() || !device.contains("role") || !device["role"].is_number_integer()) continue;
+    if (!device.contains("role") || !device["role"].is_number_integer()) continue;
     const auto it = kRoles.find(device["role"].get<int>());
     if (it != kRoles.end()) roles[serial] = it->second;
   }
