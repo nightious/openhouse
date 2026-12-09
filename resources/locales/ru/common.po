@@ -90,7 +90,7 @@ msgstr "Ретранслятор"
 #: apps/doorman-dongle-manager/ui.cpp:620
 #: apps/doorman-dongle-manager/ui.cpp:4136
 #: apps/openhouse-overlay/ui.cpp:323
-#: apps/openhouse-overlay/ui.cpp:1764
+#: apps/openhouse-overlay/ui.cpp:1768
 msgid "About"
 msgstr "О программе"
 
@@ -310,7 +310,7 @@ msgid "Up to date"
 msgstr "Последняя версия"
 
 #: apps/openhouse-installer/ui.cpp:1532
-#: apps/openhouse-overlay/ui.cpp:1783
+#: apps/openhouse-overlay/ui.cpp:1787
 msgid "Reinstall"
 msgstr "Переустановить"
 

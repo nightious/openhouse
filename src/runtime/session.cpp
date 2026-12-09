@@ -24,6 +24,7 @@
 #include "common/doorman_channel_settings.hpp"
 #include "device_role.hpp"
 #include "device_tracker.hpp"
+#include "covered_legs.hpp"
 #include "index_input.hpp"
 #include "lh/input_sink.hpp"
 #include "runtime/air_experiment.hpp"
@@ -366,6 +367,10 @@ class SessionImpl final : public Session, public InputSinkBase {
     };
     std::map<int, Scouted> scouted;
     bool scoutCovered = false;  // ScoutCovers, as last logged
+    // MoveCoveredLeg: the pivot at the hold's start, and the device it follows (its position then).
+    std::optional<Eigen::Vector3d> legPivot0;
+    Eigen::Vector3d legRef0 = Eigen::Vector3d::Zero();
+    std::string legRef;
     // UpdateLh1Keyframes: as last set on the tracker, and when to look again.
     bool lh1Keyframes = true;
     bool multiLayout = false;   // what this device's source last said of the multi-station round
@@ -423,7 +428,12 @@ class SessionImpl final : public Session, public InputSinkBase {
   std::set<std::string> scaleRoots_;
   void SaveSettings();
   void SetOutputTuning(double positionSmoothing, double rotationSmoothing, bool reportAcceleration) override;
-  void SetHoldCovered(bool trackers, bool controllers, double seconds) override;
+  void SetHoldCovered(bool trackers, bool controllers, double seconds, bool legs) override;
+  void SetBodyRoles(const std::map<std::string, BodyRole>& roles) override {
+    std::lock_guard lock(mutex_);
+    bodyRoles_ = roles;
+  }
+  void MoveCoveredLeg(Device& d);
   void SetMixedLight(const MixedLightOptions& options) override;
   MixedLightOptions MixedLight() const override {
     std::lock_guard lock(mutex_);
@@ -477,6 +487,8 @@ class SessionImpl final : public Session, public InputSinkBase {
     return (role == DeviceRole::Tracker && holdCoveredTrackers_) || (role == DeviceRole::Controller && holdCoveredControllers_);
   }
   double holdCoveredSeconds_ = 10;
+  bool moveCoveredLegs_ = false;              // SetHoldCovered
+  std::map<std::string, BodyRole> bodyRoles_;  // SetBodyRoles
   std::map<std::string, std::string> roles_;  // settings.json "roles": serial -> tracked_controller_role
   bool persist_ = false;
   MixedLightOptions mixed_;  // SetMixedLight
@@ -1315,6 +1327,7 @@ void SessionImpl::Process(const DeviceId& id, Device& d) {
   for (const auto& [config, dynamic] : decoded) ObserveBaseConfig(id, config, dynamic);
   room_.SetClock(now_);
   d.tracker->Process();
+  MoveCoveredLeg(d);
   ShareMultiLayout(id, d);
   TakeKeyframes(d);
   TakeContradictions(id, d);
@@ -1326,6 +1339,42 @@ void SessionImpl::Process(const DeviceId& id, Device& d) {
     d.lastState = out.state;
   }
   MaybeSave();
+}
+
+// A covered knee swings around the waist tracker, a covered foot around the same-side knee tracker, or
+// without one an estimated knee 54% of the way up to the waist that moves with the waist. No waist (or
+// a covered one): the plain hold.
+void SessionImpl::MoveCoveredLeg(Device& d) {
+  const auto hold = moveCoveredLegs_ ? d.tracker->CoveredHold() : std::nullopt;
+  const auto role = bodyRoles_.find(d.info.serial);
+  if (!hold || role == bodyRoles_.end() || role->second == BodyRole::None || role->second == BodyRole::Waist) {
+    d.legPivot0.reset();
+    return;
+  }
+  const auto find = [&](BodyRole want) -> Device* {
+    for (auto& [other, o] : devices_) {
+      const auto it = bodyRoles_.find(o.info.serial);
+      if (&o != &d && o.tracker && it != bodyRoles_.end() && it->second == want && o.tracker->Output().valid) return &o;
+    }
+    return nullptr;
+  };
+  Device* waist = find(BodyRole::Waist);
+  if (!waist || waist->tracker->CoveredHold()) return;
+  const auto& [start, now] = *hold;
+  if (!d.legPivot0) {
+    const bool foot = role->second == BodyRole::LeftFoot || role->second == BodyRole::RightFoot;
+    Device* ref = !foot ? waist : find(role->second == BodyRole::LeftFoot ? BodyRole::LeftKnee : BodyRole::RightKnee);
+    const bool estimated = !ref;
+    if (estimated) ref = waist;
+    d.legRef = ref->info.serial;
+    d.legRef0 = ref->tracker->Output().worldFromImu.translation();
+    d.legPivot0 = estimated ? Eigen::Vector3d(start.translation() + 0.54 * (d.legRef0 - start.translation())) : d.legRef0;
+    Emit(SessionEventType::Log, d.info.serial, "covered: moving with the leg around " + (estimated ? "an estimated knee" : d.legRef));
+  }
+  const auto ref = std::find_if(devices_.begin(), devices_.end(), [&](const auto& o) { return o.second.info.serial == d.legRef; });
+  if (ref == devices_.end() || !ref->second.tracker || !ref->second.tracker->Output().valid) return;
+  const Eigen::Vector3d pivotNow = ref->second.tracker->Output().worldFromImu.translation() + (*d.legPivot0 - d.legRef0);
+  d.tracker->MoveHeld(CoveredLegPosition(start.translation(), *d.legPivot0, pivotNow, start.linear(), now.linear()));
 }
 
 void SessionImpl::ObserveBaseConfig(const DeviceId& id, const BaseConfig& config, const BaseDynamicState& dynamic) {
@@ -2041,8 +2090,9 @@ void SessionImpl::LoadSettings() {
   }
 }
 
-void SessionImpl::SetHoldCovered(bool trackers, bool controllers, double seconds) {
+void SessionImpl::SetHoldCovered(bool trackers, bool controllers, double seconds, bool legs) {
   std::lock_guard lock(mutex_);
+  moveCoveredLegs_ = legs;
   holdCoveredTrackers_ = trackers;
   holdCoveredControllers_ = controllers;
   holdCoveredSeconds_ = seconds;
