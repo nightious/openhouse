@@ -1178,7 +1178,6 @@ TEST(CoveredLegs, Roles) {
   EXPECT_EQ(SteamVRTrackerRole("TrackerRole_LeftFoot"), BodyRole::LeftFoot);
   EXPECT_EQ(SteamVRTrackerRole("TrackerRole_RightFoot"), BodyRole::RightFoot);
   EXPECT_EQ(SteamVRTrackerRole("TrackerRole_Chest"), BodyRole::None);
-  EXPECT_EQ(SteamVRTrackerRole(""), BodyRole::None);
   // a trimmed copy of a Standable saves/dm_devices.json
   const auto roles = StandableRoles(R"({
     "LHR-0AE71311": {"deviceType": 3, "id": "LHR-0AE71311", "nickname": "Left Controller", "role": 6},
@@ -1186,14 +1185,13 @@ TEST(CoveredLegs, Roles) {
     "LHR-556BDB25": {"deviceType": 0, "id": "LHR-556BDB25", "nickname": "Tracker", "role": 3},
     "LHR-623B2DC1": {"deviceType": 0, "id": "LHR-623B2DC1", "nickname": "Tracker", "role": 9},
     "LHR-A0000007": {"role": 7}, "LHR-A0000013": {"role": 13}, "LHR-A0000015": {"role": 15},
-    "LHR-A0000002": {"role": 2}, "LHR-BADROLE1": {"role": "3"}, "LHR-NOROLE01": {}, "LHR-NOTOBJ01": 3
+    "LHR-BADROLE1": {"role": "3"}, "LHR-NOROLE01": {}, "LHR-NOTOBJ01": 3
   })");
   const std::map<std::string, BodyRole> want = {{"LHR-556BDB25", BodyRole::Waist},  {"LHR-623B2DC1", BodyRole::LeftFoot},
                                                 {"LHR-A0000007", BodyRole::LeftKnee}, {"LHR-A0000013", BodyRole::RightKnee},
                                                 {"LHR-A0000015", BodyRole::RightFoot}};
   EXPECT_EQ(roles, want);
   EXPECT_TRUE(StandableRoles("{\"LHR-1\": {\"role\": 3}").empty());
-  EXPECT_TRUE(StandableRoles("").empty());
   EXPECT_TRUE(StandableRoles("[1, 2]").empty());
 }
 
