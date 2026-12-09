@@ -1333,10 +1333,14 @@ void SessionImpl::MoveCoveredLeg(Device& d) {
     d.legPivot0.reset();
     return;
   }
+  // A detached, silent or disabled device never runs Process again, so its last output stays valid.
+  const auto live = [&](const DeviceId& id, const Device& o) {
+    return o.tracker && o.tracker->Output().valid && o.attached && now_ - o.lastData < 1.0 && Enabled(id);
+  };
   const auto find = [&](BodyRole want) -> Device* {
     for (auto& [other, o] : devices_) {
       const auto it = bodyRoles_.find(o.info.serial);
-      if (&o != &d && o.tracker && it != bodyRoles_.end() && it->second == want && o.tracker->Output().valid) return &o;
+      if (&o != &d && it != bodyRoles_.end() && it->second == want && live(other, o)) return &o;
     }
     return nullptr;
   };
@@ -1354,7 +1358,7 @@ void SessionImpl::MoveCoveredLeg(Device& d) {
     Emit(SessionEventType::Log, d.info.serial, "covered: moving with the leg around " + (estimated ? "an estimated knee" : d.legRef));
   }
   const auto ref = std::find_if(devices_.begin(), devices_.end(), [&](const auto& o) { return o.second.info.serial == d.legRef; });
-  if (ref == devices_.end() || !ref->second.tracker || !ref->second.tracker->Output().valid) return;
+  if (ref == devices_.end() || !live(ref->first, ref->second)) return;
   const Eigen::Vector3d pivotNow = ref->second.tracker->Output().worldFromImu.translation() + (*d.legPivot0 - d.legRef0);
   d.tracker->MoveHeld(CoveredLegPosition(start.translation(), *d.legPivot0, pivotNow, start.linear(), now.linear()));
 }
