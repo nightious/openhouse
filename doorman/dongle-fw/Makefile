@@ -9,8 +9,12 @@ NRFX = ../third_party/nrfx
 CFLAGS = -mcpu=cortex-m4 -mthumb -mfloat-abi=hard -mfpu=fpv4-sp-d16 -Os -flto -g -ffunction-sections -fdata-sections \
   -Wall -Wextra -Wno-unused-parameter -std=gnu11 -DCFG_TUSB_MCU=OPT_MCU_NRF5X \
   -Isrc -I../common -I$(TUSB)/src -I$(NRFX) -I$(NRFX)/mdk -I$(NRFX)/hal -I$(NRFX)/drivers/include -I$(NRFX)/drivers/src -I$(NRFX)/templates \
-  -I../third_party/CMSIS_5/CMSIS/Core/Include -D__STACK_SIZE=4096 -D__HEAP_SIZE=0
-sources = src/main.c src/link.c src/usb_descriptors.c $(NRFX)/mdk/system_$(1).c \
+  -I../third_party/CMSIS_5/CMSIS/Core/Include -I../third_party/monocypher -Ibuild -D__STACK_SIZE=4096 -D__HEAP_SIZE=0
+# AU_NO_KX=1: a rescue build that never starts a link-key exchange (devices without a key update as before keys)
+CFLAGS += $(if $(AU_NO_KX),-DAU_NO_KX)
+# The signature check (../common/ohsign.c) only links in when build/ohsign_key.h has a key; a test build drops it.
+sources = src/main.c src/link.c src/usb_descriptors.c $(NRFX)/mdk/system_$(1).c ../common/ohsign.c \
+  ../third_party/monocypher/monocypher.c ../third_party/monocypher/monocypher-ed25519.c \
   $(TUSB)/src/tusb.c $(TUSB)/src/common/tusb_fifo.c $(TUSB)/src/device/usbd.c $(TUSB)/src/device/usbd_control.c \
   $(TUSB)/src/class/hid/hid_device.c $(TUSB)/src/portable/nordic/nrf5x/dcd_nrf5x.c
 LDFLAGS = -mcpu=cortex-m4 -mthumb -mfloat-abi=hard -mfpu=fpv4-sp-d16 -flto -Wl,--gc-sections -L$(NRFX)/mdk -specs=nano.specs -specs=nosys.specs
@@ -28,6 +32,17 @@ build/boards.mk: $(BOARD_FILES) ../tools/boards.py
 	@mkdir -p build
 	python3 ../tools/boards.py mk $@
 -include build/boards.mk
+# DONGLES="holyiot idx": only those boards (quicker test builds; scripts/stage-firmwares.py passes OPENHOUSE_DONGLES).
+ifneq ($(strip $(DONGLES)),)
+VARIANTS := $(filter $(DONGLES),$(VARIANTS))
+VALVE_RADIOS := $(filter $(DONGLES),$(VALVE_RADIOS))
+endif
+# The signing key (scripts/ohsign.py): checked on every make, rewritten only when it changed. Without one it's a
+# test build and says so.
+build/ohsign_key.h: FORCE
+	@python3 ../../scripts/ohsign.py header $@
+FORCE:
+.PHONY: FORCE
 build/board_%.h: ../boards/%.json ../tools/boards.py
 	@mkdir -p build
 	python3 ../tools/boards.py header $* $@
@@ -49,16 +64,16 @@ all: $(foreach v,$(VARIANTS),build/doorman_dongle_$(v).hex build/doorman_dongle_
 
 define variant
 build/doorman_dongle_$(1).uf2: UF2_FAMILY = $(family_$(1))
-build/doorman_dongle_$(1)_%.elf: Makefile build/board_$(1).h $(call sources,$(call soc,$(1))) $(call startup,$(1)) src/*.h ../common/*.h $(NRFX)/mdk/nrf_common.ld ld/bank_$(call layout,$(1))_%.ld
+build/doorman_dongle_$(1)_%.elf: Makefile build/board_$(1).h build/ohsign_key.h $(call sources,$(call soc,$(1))) $(call startup,$(1)) src/*.h ../common/*.h $(NRFX)/mdk/nrf_common.ld ld/bank_$(call layout,$(1))_%.ld
 	@mkdir -p build
 	$(CC) $(CFLAGS) $(call chip_flags,$(1)) $(call board_flags,$(1)) $(call sources,$(call soc,$(1))) $(call startup,$(1)) \
 	  $(LDFLAGS) -Tld/bank_$(call layout,$(1))_$$*.ld -Wl,-Map=build/doorman_dongle_$(1)_$$*.map -o $$@
 	arm-none-eabi-size $$@
 
 # the boot stub, with bank A's image packed as payload (src/lz_unpack.h)
-build/doorman_dongle_$(1).elf: Makefile build/board_$(1).h src/stub.c src/banks.h src/dongle.h src/lz_unpack.h ld/stub_$(call layout,$(1)).ld build/doorman_dongle_$(1)_a.lz
-	$(CC) $(CFLAGS) $(call chip_flags,$(1)) $(call board_flags,$(1)) -DPAYLOAD_BIN='"build/doorman_dongle_$(1)_a.lz"' src/stub.c -nostartfiles -nostdlib \
-	  $(LDFLAGS) -Tld/stub_$(call layout,$(1)).ld -Wl,-Map=build/doorman_dongle_$(1).map -o $$@
+build/doorman_dongle_$(1).elf: Makefile build/board_$(1).h src/stub.c src/banks.h src/dongle.h src/lz_unpack.h src/inflate.h ld/stub_$(stub_$(1)).ld build/doorman_dongle_$(1)_a.$(pack_$(1))
+	$(CC) $(CFLAGS) $(call chip_flags,$(1)) $(call board_flags,$(1)) -DPAYLOAD_BIN='"build/doorman_dongle_$(1)_a.$(pack_$(1))"' $(if $(filter df,$(pack_$(1))),-DPAYLOAD_DEFLATE) -fno-tree-loop-distribute-patterns src/stub.c -nostartfiles -nostdlib \
+	  $(LDFLAGS) -Tld/stub_$(stub_$(1)).ld -Wl,-Map=build/doorman_dongle_$(1).map -o $$@
 	arm-none-eabi-size $$@
 endef
 $(foreach v,$(BANKED),$(eval $(call variant,$(v))))
@@ -96,11 +111,14 @@ build/%_b.bin: build/%_b.elf
 	truncate -s %4 $@
 # bank A's image packed for the install image, checked by unpacking it with the stub's own code on this host
 HOSTCC ?= cc
-build/lzcheck: tools/lzcheck.c src/lz_unpack.h
+build/lzcheck: tools/lzcheck.c src/lz_unpack.h src/inflate.h
 	@mkdir -p build
 	$(HOSTCC) -O2 -Wall -Isrc -o $@ $<
 build/%_a.lz: build/%_a.bin tools/lzpack.py build/lzcheck
 	python3 tools/lzpack.py $< $@
+	build/lzcheck $@ $<
+build/%_a.df: build/%_a.bin tools/lzpack.py build/lzcheck
+	python3 tools/lzpack.py --deflate $< $@
 	build/lzcheck $@ $<
 build/%.hex: build/%.elf
 	$(OBJCOPY) -O ihex $< $@

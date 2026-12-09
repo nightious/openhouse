@@ -29,6 +29,9 @@ typedef struct {
 } NRF_PPI_Type;
 typedef struct { volatile uint32_t DEVICEID[2]; } NRF_FICR_Type;
 typedef struct { volatile uint32_t READY, CONFIG, ERASEPAGE; } NRF_NVMC_Type;
+typedef struct { volatile uint32_t TASKS_START, TASKS_STOP, EVENTS_VALRDY, CONFIG, VALUE; } NRF_RNG_Type;
+/* every access: a value ready (the host's rand()) */
+NRF_RNG_Type *stub_rng(void);
 
 extern NRF_RADIO_Type stub_radio;
 extern NRF_TIMER_Type stub_timer1, stub_timer2, stub_timer3;
@@ -44,6 +47,7 @@ extern NRF_NVMC_Type stub_nvmc;
 #define NRF_CLOCK  (&stub_clock)
 #define NRF_FICR   (&stub_ficr)
 #define NRF_NVMC   (&stub_nvmc)
+#define NRF_RNG    (stub_rng())
 
 #define RADIO_SHORTS_READY_START_Msk       (1u << 0)
 #define RADIO_SHORTS_END_DISABLE_Msk       (1u << 1)
@@ -65,6 +69,7 @@ extern NRF_NVMC_Type stub_nvmc;
 #define RADIO_PCNF0_LFLEN_Pos              0
 #define RADIO_PCNF0_PLEN_Pos               24
 #define RADIO_PCNF0_PLEN_8bit              0
+#define RADIO_PCNF0_PLEN_16bit             1
 #define RADIO_PCNF1_MAXLEN_Pos             0
 #define RADIO_PCNF1_BALEN_Pos              16
 #define RADIO_PCNF1_ENDIAN_Pos             24

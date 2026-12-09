@@ -132,6 +132,36 @@ fight the sync lines, and they ignore them.
 1, 3, 5, 7 on the 7-radio board. Restore reaches every Doorman radio; bootloader radios only through their own
 button (Restore all skips them).
 
+## Synced is per receiver, not per radio (12-07)
+
+- **Seen:** a flash left one receiver 2/2: 2 radios on board 24 (synced), 2 on board 23 (Index HMD). Restore picked per
+radio too, so those 2 would have got SteamVR's Index firmware.
+- **Root cause:** a complete install keeps the held version (signed at it, since e9df848). The one path that
+changes it is an interrupted transfer: Valve's update is single-bank, so the radio is left without a valid app,
+`ValveBootloaderInfo` then reads version 0, and `ValveInitPacket` signs at the reference's (`if (!version)
+version = refVersion`, SteamVR's 1558748372). With no valid app the bootloader skips its version check (see
+Safety), so that radio holds 1558748372 for good and reads as Index HMD. 12-04 on `03A54FC33C` shows it (14:22
+type 255, 14:24 Restore "accepted the lower version"); which event hit the 2/2 receiver isn't recorded.
+- **Rule** (`NekoVrReceiverSynced`, `lh::valve_radio::NekoSignVersion`): a receiver is synced when any radio on its
+hub runs board 24 (only installed on a radio that held 1619830293) or its bootloader holds 1619830293. The
+installer reads each reachable radio's bootloader once before Flash/Restore (an image of `"-"`: nothing written),
+one already in its bootloader too (an interrupted install leaves exactly that), and stops at the first synced one. A
+busy radio (SteamVR, the dongle manager) counts as board 24 by its product string "Doorman NekoVR Sync Radio". With
+no synced answer, a busy radio, a failed read or a picked radio missing from the scan (restarting) fails the job
+before anything is written: deciding on part of the receiver could mix builds again. The answer is decided once; the
+flash loop never changes it, and looks each radio up again (the read took it out of its bootloader, into its app). A synced receiver's radios are signed at `max(held, 1619830293)`, so a radio
+that lost its label gets it back. Index HMD radios keep their held version.
+- **No radio saying synced:** Flash and Restore write nothing and ask which the receiver came with, Valve VR Radio
+(synced) or Index HMD, as NekoVR's order lists it. Names, hub PID, radio count and serials don't tell the two
+apart, and the 12-05 Restore all (1.0.5-fafb6c4) signed all 4 of the 4-radio board's radios at 1558748372, so its
+label is gone. Valve VR Radio signs them at 1619830293 again, so the next flash reads it.
+- The NekoVR page offers Flash again to a board-23 radio on a hub with a board-24 one. With none, a Flash the job decides
+synced (bootloader or the user's answer) also takes the hub's board-23 Doorman radios the page left out. The updater (which can't read
+the driver's radios' bootloaders) and the installer's dongle update take board 24 on the hub as synced too.
+The dongle manager's receiver title uses board 24's name if any radio runs it.
+- **Not checked on hardware:** that the bootloader takes 1619830293 over a stored 1558748372 while the app is
+valid (the version rule says it does).
+
 ## Test log
 
 Raw logs: 12-04/05 in `~/nekoprobe/logs` (Linux, some UTF-16), 12-06 in `%TEMP%\nekoprobe\logs` (`xpc`).

@@ -9,12 +9,12 @@ import shutil
 import sys
 import urllib.request
 
-TAG = '2.1.0'
+TAG = '2.2.0'
 FILES = {
     'linux': ('liblighthouse-x86_64-unknown-linux-gnu.so', 'liblighthouse.so',
-              '2856023bc93f72a48731865b281cb35fa530088e78d8a9fb6319e15864dc1577'),
+              '784e0efc8f4b9504e113fa43539b574e5e614e59a37e67bda8f91cc6a6f694f3'),
     'windows': ('lighthouse-x86_64-pc-windows-msvc.dll', 'lighthouse.dll',
-                '07c7e57e563458da84b3a2bd1599584eabc088f5c299b6bf135176bca2f6d8d3'),
+                '9038812eccd9649a26e40aab78aecac9c8e8cfd380f4f6294fa5efe628114b31'),
 }
 asset, name, sha = FILES[sys.argv[1]]
 out = Path(sys.argv[2])

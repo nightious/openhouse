@@ -167,7 +167,8 @@ bool FlashIndexRadio(const std::string& radio, const EnterDfu& enterDfu, bool re
   if (!dfu::ValveBootloaderInfo(port, &version, &appBase, error)) { wedged(); dfu::ValveBootloaderExit(port); return false; }
   if (imageFor) {   // nothing written yet: a missing file leaves the radio's application as it was
     const std::string path = imageFor(version);
-    if (!load(path.empty(), path)) { dfu::ValveBootloaderExit(port); return false; }
+    if (path == "-") *error = TR("firmware not found in the firmwares folder");   // nothing to write: never opened as a file
+    if (path == "-" || !load(path.empty(), path)) { dfu::ValveBootloaderExit(port); return false; }
   }
   std::vector<uint8_t> packet;
   if (!dfu::ValveInitPacket(dat, version, image.data, &packet, &hw, error)) { dfu::ValveBootloaderExit(port); return false; }

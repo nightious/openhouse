@@ -132,20 +132,46 @@ bool BaseStationService::Spawn() {
   if (!CreatePipe(&outRead, &outWrite, &sa, 0)) { CloseHandle(inRead); CloseHandle(inWrite); return false; }
   SetHandleInformation(inWrite, HANDLE_FLAG_INHERIT, 0);
   SetHandleInformation(outRead, HANDLE_FLAG_INHERIT, 0);
-  STARTUPINFOW si{sizeof si};
-  si.dwFlags = STARTF_USESTDHANDLES;
-  si.hStdInput = inRead;
-  si.hStdOutput = outWrite;
-  si.hStdError = GetStdHandle(STD_ERROR_HANDLE);
+  // Only its own pipes and stderr are inherited (PROC_THREAD_ATTRIBUTE_HANDLE_LIST), not every inheritable
+  // handle of the host: the helper outlives vrserver, and a socket of vrserver's it held would keep its port.
+  // stderr only when it's a handle that can be inherited, else NUL (the list takes nothing else).
+  HANDLE err = GetStdHandle(STD_ERROR_HANDLE), nul = nullptr;
+  DWORD errInfo = 0;
+  if (!err || err == INVALID_HANDLE_VALUE || !GetHandleInformation(err, &errInfo) || !(errInfo & HANDLE_FLAG_INHERIT)) {
+    nul = CreateFileW(L"NUL", GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE, &sa, OPEN_EXISTING, 0, nullptr);
+    if (nul == INVALID_HANDLE_VALUE) nul = nullptr;
+    err = nul;
+  }
+  HANDLE inherited[3] = {inRead, outWrite, err};
+  SIZE_T attrSize = 0;
+  InitializeProcThreadAttributeList(nullptr, 1, 0, &attrSize);
+  std::vector<char> attrBuffer(attrSize);
+  const auto attrs = reinterpret_cast<LPPROC_THREAD_ATTRIBUTE_LIST>(attrBuffer.data());
+  const bool attrsMade = attrSize && InitializeProcThreadAttributeList(attrs, 1, 0, &attrSize);
+  const bool listed = attrsMade && UpdateProcThreadAttribute(attrs, 0, PROC_THREAD_ATTRIBUTE_HANDLE_LIST, inherited,
+                                                              (err ? 3 : 2) * sizeof(HANDLE), nullptr, nullptr);
+  STARTUPINFOEXW si{};
+  si.StartupInfo.cb = sizeof si;
+  si.StartupInfo.dwFlags = STARTF_USESTDHANDLES;
+  si.StartupInfo.hStdInput = inRead;
+  si.StartupInfo.hStdOutput = outWrite;
+  si.StartupInfo.hStdError = err;
+  si.lpAttributeList = attrs;
   PROCESS_INFORMATION pi{};
   const std::filesystem::path path = lh::platform::FsPath(exe);
   std::wstring cmd = L"\"" + path.wstring() + L"\"";
   bool ok = false;
   // Out of SteamVR's job when it allows it: it turns the stations off after vrserver has gone.
-  for (DWORD flags : {DWORD(CREATE_BREAKAWAY_FROM_JOB | CREATE_NO_WINDOW), DWORD(CREATE_NO_WINDOW)})
-    if (CreateProcessW(nullptr, cmd.data(), nullptr, nullptr, TRUE, flags, nullptr, path.parent_path().c_str(), &si, &pi)) { ok = true; break; }
+  // (Without the list it isn't started: everything would be inherited again.)
+  if (listed)
+    for (DWORD flags : {DWORD(CREATE_BREAKAWAY_FROM_JOB | CREATE_NO_WINDOW), DWORD(CREATE_NO_WINDOW)})
+      if (CreateProcessW(nullptr, cmd.data(), nullptr, nullptr, TRUE, flags | EXTENDED_STARTUPINFO_PRESENT, nullptr,
+                         path.parent_path().c_str(), &si.StartupInfo, &pi)) { ok = true; break; }
+  if (attrsMade) DeleteProcThreadAttributeList(attrs);
+  if (nul) CloseHandle(nul);
   CloseHandle(inRead);
   CloseHandle(outWrite);
+  if (!listed) log_(1, "base station helper not started: its inherited handles couldn't be limited");
   if (!ok) { CloseHandle(inWrite); CloseHandle(outRead); return false; }
   CloseHandle(pi.hThread);
   if (process_) CloseHandle(process_);

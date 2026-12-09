@@ -9,7 +9,7 @@ resolution. The toggle resets when the overlay restarts. OpenHouse drops sweeps
 from every station on a shared channel. A device that sees only those stations
 temporarily loses optical tracking.
 
-Install the optional [ShayBox Lighthouse 2.1 C library](https://github.com/ShayBox/Lighthouse/releases/tag/2.1.0)
+Install the optional [ShayBox Lighthouse 2.2 C library](https://github.com/ShayBox/Lighthouse/releases/tag/2.2.0)
 for your platform. For 64-bit Windows, use the `lighthouse-x86_64-pc-windows-msvc.dll`
 release asset. Name it `lighthouse.dll` in `%LOCALAPPDATA%/openhouse` on Windows or
 `liblighthouse.so` in `~/.local/share/openhouse` on Linux, or set
@@ -43,7 +43,7 @@ that completes the OOTX frame. An incompatible clock outside the freshness windo
 write or causes confirmation to fail if the clock becomes incompatible during
 the operation.
 
-CI downloads the pinned 2.1.0 release header and checks the signatures of all
+CI downloads the pinned 2.2.0 release header and checks the signatures of all
 dynamically loaded functions at build time. To enable the same check locally,
 set the CMake cache path `LIGHTHOUSE_INCLUDE_DIR` to the directory containing
 that header.

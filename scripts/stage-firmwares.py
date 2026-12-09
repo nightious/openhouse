@@ -59,17 +59,38 @@ if not commit:
         commit = 'local'   # no checkout and no commit given (as the CMake version stamp says)
 shutil.copy2(image, out / 'basestation' / f'lhbs-{datetime.date.today():%Y%m%d}-{commit}.bin')
 
-make('doorman/dongle-fw')
+# Test builds of only some firmware (quicker; never for a release):
+#   OPENHOUSE_DONGLES="holyiot idx"   only these dongle boards (doorman/boards/<name>.json); "none" for no dongles
+#   OPENHOUSE_RADIOS="htc idx"        only these device radios ("htc": doorman-radio-neo, "idx": doorman-radio-wm3)
+dongles = os.environ.get('OPENHOUSE_DONGLES', '').replace(',', ' ').split()
+radios = os.environ.get('OPENHOUSE_RADIOS', '').replace(',', ' ').split()
+if (dongles or radios) and (os.environ.get('OPENHOUSE_RELEASE') or os.environ.get('OPENHOUSE_REQUIRE_SIGNING')):
+    sys.exit('stage-firmwares: a release ships every firmware (unset OPENHOUSE_DONGLES / OPENHOUSE_RADIOS)')
+if dongles or radios:
+    print(f'stage-firmwares: TEST BUILD, only dongles {dongles or "all"}, radios {radios or "all"}', file=sys.stderr)
+
+if dongles != ['none']:
+    make('doorman/dongle-fw', *([f'DONGLES={" ".join(dongles)}'] if dongles else []))
 # Every board's zip (a board file removed since can leave its old zip in build/zips: only current ones)
 import json
 for board in sorted((repo / 'doorman/boards').glob('*.json')):
     if json.loads(board.read_text()).get('kind') == 'check':
         continue
+    if dongles and board.stem not in dongles:
+        continue
     shutil.copy2(repo / f'doorman/dongle-fw/build/zips/{board.stem}.zip', out / 'dongle' / f'{board.stem}.zip')
 
-make('doorman/radio-fw')
-make('doorman/radio-fw', 'TARGET=idx')
-shutil.copy2(repo / 'doorman/radio-fw/build-idx/radio_idx.fw', out / 'radio/doorman-radio-wm3.fw')
-shutil.copy2(repo / 'doorman/radio-fw/build/radio.bin', out / 'radio/doorman-radio-neo.bin')
+if not radios or 'htc' in radios:
+    make('doorman/radio-fw')
+    shutil.copy2(repo / 'doorman/radio-fw/build/radio.bin', out / 'radio/doorman-radio-neo.bin')
+if not radios or 'idx' in radios:
+    make('doorman/radio-fw', 'TARGET=idx')
+    shutil.copy2(repo / 'doorman/radio-fw/build-idx/radio_idx.fw', out / 'radio/doorman-radio-wm3.fw')
 shutil.copy2(repo / 'doorman/valve_radio/valve_vr_radio_1619830293.bin', out / 'radio/valve-vr-radio-sync.bin')
+# Signed when there's a key (the firmware above was built with its public key: scripts/ohsign.py header); a
+# release build (OPENHOUSE_REQUIRE_SIGNING) never goes out unsigned.
+if os.environ.get('OPENHOUSE_SIGNING_KEY', '').strip():
+    subprocess.run([sys.executable, str(repo / 'scripts/ohsign.py'), 'sign-firmwares', str(out)], check=True)
+elif os.environ.get('OPENHOUSE_REQUIRE_SIGNING'):
+    sys.exit('stage-firmwares: a release build needs OPENHOUSE_SIGNING_KEY')
 print(f'Staged firmware in {out}')

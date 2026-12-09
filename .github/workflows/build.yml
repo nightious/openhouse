@@ -1,26 +1,34 @@
 # Builds the Linux driver, the Windows driver (MinGW cross-build) and the lhbs base
 # station firmware on every push and pull request, with the same scripts as a release
-# (scripts/build-*.sh), and uploads each package as a workflow artifact.
+# (scripts/build-*.sh), and uploads each package as a workflow artifact. Always unsigned: release builds (signed
+# firmware, signed Windows binaries) are build-and-sign.yml, which runs this with release: true.
 name: build
 
 on:
   push:
   pull_request:
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      release:
+        type: boolean
+        default: false
+    outputs:
+      windows-artifact-id:   # the unsigned Windows package, for SignPath
+        value: ${{ jobs.windows-package.outputs.unsigned-artifact-id }}
 
-# A newer push to the same branch or pull request cancels the run still going. Manual runs
-# (release builds, signed) are never cancelled: they wait up to 2 h for approval in SignPath.
+# A newer push to the same branch or pull request cancels the run still going; manual and release runs aren't.
 concurrency:
-  group: build-${{ github.ref }}-${{ github.event_name }}
-  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
+  group: build-${{ github.ref }}-${{ github.event_name }}-${{ inputs.release && 'release' || 'test' }}
+  cancel-in-progress: ${{ github.event_name == 'push' || github.event_name == 'pull_request' }}
 
 env:
-  # Release builds (the plain version, signed): only a manual run ("Run workflow") by the
-  # repository owner. Every other run builds with the commit in the version (scripts/build-*.sh).
-  RELEASE_FLAG: ${{ (github.event_name == 'workflow_dispatch' && github.actor == github.repository_owner) && '--release' || '' }}
+  # Release builds (the plain version): only through build-and-sign.yml. Every other run builds with the commit in
+  # the version (scripts/build-*.sh).
+  RELEASE_FLAG: ${{ inputs.release && '--release' || '' }}
   # OpenVR's public headers (MIT), fetched at build time, never stored in the repo.
   OPENVR_TAG: v2.15.6
-  LIGHTHOUSE_TAG: 2.1.0
+  LIGHTHOUSE_TAG: 2.2.0
   LIGHTHOUSE_HEADER_SHA256: 4ba763d111f90af32fa0203aa2a0ffbcc9f530155d0b9d8709ab60a0b011c023
   VCPKG_MAX_CONCURRENCY: 4
   # vcpkg's built packages (Ceres takes most of a cold build), reused between runs: see
@@ -216,45 +224,6 @@ jobs:
           path: dist/openhouse-windows-x64.zip
           if-no-files-found: error
 
-  # Code signing through SignPath (signpath.io), for release builds only: a manual run ("Run
-  # workflow") by the repository owner, which builds with --release. Pushes, tags, pull
-  # requests (forks have no secrets) and anyone else's runs stay unsigned, with the commit in
-  # their version. Every signing waits for manual approval. Needs the repository secret SIGNPATH_API_TOKEN and the repository variables
-  # SIGNPATH_ORGANIZATION_ID, SIGNPATH_PROJECT_SLUG, SIGNPATH_SIGNING_POLICY_SLUG (the
-  # test-signing policy until the production certificate is in, then the release one) and
-  # SIGNPATH_ARTIFACT_CONFIGURATION_SLUG.
-  windows-signed:
-    needs: windows-package
-    if: >-
-      github.repository == 'YusufOzmen01/openhouse' &&
-      github.event_name == 'workflow_dispatch' && github.actor == github.repository_owner
-    runs-on: ubuntu-24.04
-    permissions:
-      actions: read
-      contents: read
-    steps:
-      - name: Sign with SignPath
-        uses: signpath/github-action-submit-signing-request@v3
-        with:
-          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
-          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
-          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
-          # Which certificate signs (the signing policy) and which files (the artifact
-          # configuration, .signpath/artifact-configuration.xml): two different SignPath slugs.
-          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
-          artifact-configuration-slug: ${{ vars.SIGNPATH_ARTIFACT_CONFIGURATION_SLUG }}
-          github-artifact-id: ${{ needs.windows-package.outputs.unsigned-artifact-id }}
-          wait-for-completion: true
-          # Each signing waits for manual approval in SignPath (a release policy rule): up
-          # to 2 h, then the job fails and the request can still be approved and re-run.
-          wait-for-completion-timeout-in-seconds: 7200
-          # Unpacked: the package zip itself, its binaries signed inside.
-          output-artifact-directory: signed
-      - uses: actions/upload-artifact@v4
-        with:
-          name: openhouse-windows-x64-signed
-          path: signed/openhouse-windows-x64.zip
-          if-no-files-found: error
 
   firmware:
     runs-on: ubuntu-24.04
@@ -273,8 +242,16 @@ jobs:
       # Every character the translations use has to be in the UI font its language is drawn with.
       - name: UI fonts
         run: python3 scripts/check-ui-fonts.py
-      # Every image the packages carry: one zip per dongle board, the radios, lhbs.
+      # Every image the packages carry: one zip per dongle board, the radios, lhbs. A release build signs them
+      # (scripts/ohsign.py, the OPENHOUSE_SIGNING_KEY secret) and fails without the key; any other build is an
+      # unsigned test build, which says so.
+      - name: Signing tools
+        if: inputs.release
+        run: pip install cryptography
       - name: Build the firmwares
+        env:
+          OPENHOUSE_SIGNING_KEY: ${{ inputs.release && secrets.OPENHOUSE_SIGNING_KEY || '' }}
+          OPENHOUSE_REQUIRE_SIGNING: ${{ inputs.release && '1' || '' }}
         run: python3 scripts/stage-firmwares.py "$RUNNER_TEMP/stage"
       - uses: actions/upload-artifact@v4
         with:
@@ -288,3 +265,47 @@ jobs:
       # The dongle's link.c built on the host: adaptive hopping on all 16 against master's rule, and homes (cmd 0x36).
       - name: Doorman hopping host test
         run: make -C doorman/test check
+      # The emulator tests below take ~9 minutes: only when the firmware may have changed (always for a release, and
+      # when the commit to compare with isn't known, like a new branch's first push).
+      - name: Firmware changed?
+        id: fw
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          RELEASE: ${{ inputs.release }}
+        run: |
+          changed=true
+          if [ "$RELEASE" != "true" ] && [ -n "$BASE" ] && [ "$BASE" != "0000000000000000000000000000000000000000" ] \
+             && git fetch -q --depth=1 origin "$BASE" 2> /dev/null; then
+            git diff --name-only "$BASE" HEAD | grep -qE '^(doorman/|scripts/[^/]*firmware|\.github/workflows/build\.yml)' \
+              || changed=false
+          fi
+          echo "changed=$changed" >> "$GITHUB_OUTPUT"
+          echo "firmware changed: $changed"
+      # Over-the-air security, attacked on the firmware itself in Unicorn and natively: signed dongle updates (built
+      # with a throwaway key) and the device radios' link keys. Every board's install image in Unicorn (first
+      # install, updates, reinstall, damaged payloads), and the stub's inflate against zlib. All at once, each to
+      # its own log, printed in order afterwards.
+      - name: Firmware emulator tests
+        if: steps.fw.outputs.changed == 'true'
+        run: |
+          pip install unicorn cryptography
+          logs=$RUNNER_TEMP/emu; mkdir -p "$logs"
+          tests=(
+            "doorman/test/ohsign_host_test.py"
+            "doorman/test/ohsign_pentest.py"
+            "doorman/test/auth_host_test.py"
+            "doorman/test/auth_pentest.py"
+            "doorman/test/inflate_test.py"
+            "doorman/test/stub_emu.py"
+            "doorman/test/valve_stub_emu.py doorman/dongle-fw/build/zips/idx.zip"
+          )
+          pids=()
+          for i in "${!tests[@]}"; do
+            python3 ${tests[$i]} > "$logs/$i.log" 2>&1 & pids+=($!)
+          done
+          failed=0
+          for i in "${!tests[@]}"; do
+            if wait "${pids[$i]}"; then st=ok; else st=FAILED; failed=1; fi
+            echo "::group::${tests[$i]}: $st"; cat "$logs/$i.log"; echo "::endgroup::"
+          done
+          exit $failed

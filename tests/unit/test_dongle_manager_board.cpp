@@ -1,6 +1,7 @@
 #include <gtest/gtest.h>
 
 #include "../../apps/doorman-dongle-manager/dongle.hpp"
+#include "../../src/common/valve_radio.hpp"
 
 namespace {
 using openhouse::dongle::BoardName;
@@ -100,4 +101,16 @@ TEST(DongleManagerBoardTest, NekoVrReceiversHaveASyncedAndAnIndexHmdBuild) {
   state.ReadBoardInfo(info);
   EXPECT_TRUE(state.ValveSingleImage());
 }
+// A synced receiver's radios all get the sync build's version back (one that lost it mid-install holds the reference's,
+// or 0 with no valid application).
+TEST(DongleManagerBoardTest, NekoVrSyncedRadiosAreSignedAtTheSyncVersion) {
+  using lh::valve_radio::kNekoSyncVersion;
+  using lh::valve_radio::NekoSignVersion;
+  const std::vector<uint32_t> synced{1558748372, kNekoSyncVersion, 0, 1558748372};
+  for (const uint32_t held : synced) {
+    EXPECT_EQ(NekoSignVersion(true, held), kNekoSyncVersion);
+    EXPECT_EQ(NekoSignVersion(false, held), held);   // an Index HMD receiver's radio: signed at what it holds, as before
+  }
+}
+
 }  // namespace

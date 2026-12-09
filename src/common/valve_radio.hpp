@@ -2,6 +2,7 @@
 // ai/doorman/index-radio.md): flashing Doorman on, or SteamVR's stock radio firmware back. The installer and the
 // updater share it.
 #pragma once
+#include <algorithm>
 #include <cstdint>
 #include <functional>
 #include <set>
@@ -26,8 +27,10 @@ using EnterDfu = std::function<bool(std::string& serial, std::string* why)>;
 // radio is touched. serial: its USB serial, "" to take the bootloader that appears; receiverHubs: the NekoVR
 // receivers' hubs, whose bootloaders such a one never takes (a headset image there would erase NekoVR's firmware).
 // imageFor: the image picked by the application version the bootloader holds (read before anything is written):
-// a file, or "" for SteamVR's stock firmware out of the package. It replaces image and restore.
-using ImageFor = std::function<std::string(uint32_t heldVersion)>;
+// a file, "" for SteamVR's stock firmware out of the package, or "-" for none (fails as a missing file, nothing written,
+// the bootloader exited). It replaces image and restore. It may raise version
+// (the held one going in) to sign at a newer one (NekoSignVersion).
+using ImageFor = std::function<std::string(uint32_t& version)>;
 bool FlashIndexRadio(const std::string& serial, const EnterDfu& enterDfu, bool restore, const std::string& image,
                      const std::string& package, const Progress& progress, std::string* error,
                      const std::function<std::set<std::string>()>& receiverHubs = {}, const ImageFor& imageFor = {});
@@ -36,5 +39,8 @@ bool FlashIndexRadio(const std::string& serial, const EnterDfu& enterDfu, bool r
 // firmwares/radio/valve-vr-radio-sync.bin). Valve's bootloader keeps it through Doorman installs (they're signed at
 // the version it holds), so it tells a synced receiver's radio from an Index HMD one whatever it runs now.
 inline constexpr uint32_t kNekoSyncVersion = 1619830293;
+// The version to sign a NekoVR radio's install at: a synced receiver's radio gets kNekoSyncVersion back (the bootloader
+// takes the same or newer, and anything when it has no valid application); an Index HMD one's keeps what it holds.
+inline uint32_t NekoSignVersion(bool sync, uint32_t held) { return sync ? std::max(held, kNekoSyncVersion) : held; }
 
 }  // namespace lh::valve_radio

@@ -8,6 +8,7 @@
 #include <map>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <set>
 #include <string>
 #include <thread>
@@ -212,7 +213,7 @@ class Ui {
   bool sawUnplug_ = false;
 
   // Dongle flow
-  enum class DongleStep { Board, Other, SlimeVr, IndexWarning, Detect, Neko, Flashing, Done } dongleStep_ = DongleStep::Board;
+  enum class DongleStep { Board, Other, SlimeVr, IndexWarning, Detect, Neko, Flashing } dongleStep_ = DongleStep::Board;
   bool confirmedIndex_ = false;        // the Index warning accepted
   bool confirmedIndexFlash_ = false;   // and again when flashing it
   int dongleBoard_ = 0;  // board picked: 0 UF2, 1 Holyiot 21017, 2 PCA10059 (DoormanDongleInfo::board)
@@ -230,6 +231,8 @@ class Ui {
   int nekoCount_ = 0;                      // radios the NekoVR popup is about
   uint16_t nekoVersion_ = 0;               // the packaged Doorman for Index radios, read as the NekoVR list opens
   bool nekoJob_ = false;                   // the job running or done is the NekoVR list's: Flash Again goes back there
+  std::optional<bool> nekoChosen_;         // the user's answer to nekoAsk_: synced or not (none: read the radios)
+  std::atomic<bool> nekoAsk_{false};       // it wrote nothing: no radio said which firmware the receiver came with
   void WatchNekoVr();
   void WatchDongles(int board);
   Watcher<DongleSeen> dongleSeen_;

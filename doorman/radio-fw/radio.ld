@@ -2,7 +2,7 @@
    what HTC's app used (SP 0x20001578), since we don't know this chip's RAM size for sure. */
 MEMORY
 {
-  FLASH (rx)  : ORIGIN = 0x00000400, LENGTH = 0xFC00
+  FLASH (rx)  : ORIGIN = 0x00000400, LENGTH = 0xF400   /* the link key's page follows (main.c KEY_PAGE_A) */
   RAM   (rwx) : ORIGIN = 0x20000000, LENGTH = 0x1570
 }
 ENTRY(Reset_Handler)

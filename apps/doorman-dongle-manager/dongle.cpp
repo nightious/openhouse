@@ -292,6 +292,7 @@ void Dongle::Poll(double now) {
         s.used = e[0] & 1;
         const bool wasActive = s.active;
         s.active = (e[0] & 2) != 0;
+        s.key = (e[0] >> 2) & 7;
         // Turned on again: it's asked who it is again. Its tries may have run out while it was on before
         // (the driver running, a weak link), and the slot stayed unnamed until the dongle was replugged.
         if (s.active && !wasActive && s.id.serial.empty()) { identTried_[i] = 0; configTried_[i] = 0; configNext_[i] = 0; }
@@ -1451,25 +1452,27 @@ static void DropLater(std::shared_ptr<Dongle> d) {
 DongleManager::DongleManager() {
   hid_init();
   scanner_ = std::thread([this] { Scan(); });
-  // OPENHOUSE_DONGLE_FAKE_RECEIVER=N (testing, with the snapshot): a NekoVR receiver's N radios, a few devices on each.
+  // OPENHOUSE_DONGLE_FAKE_RECEIVER=N (testing, with the snapshot): a NekoVR receiver's N radios, a few devices on each;
+  // 0: one plain dongle instead.
   if (const char* fake = std::getenv("OPENHOUSE_DONGLE_FAKE_RECEIVER")) {
-    const int n = std::clamp(std::atoi(fake), 1, 7);
+    const bool plain = std::atoi(fake) == 0;
+    const int n = plain ? 1 : std::clamp(std::atoi(fake), 1, 7);
     for (int k = 1; k <= n; ++k) {
       DongleState st;
       st.serial = "OHDG-FAKE00" + std::to_string(k);
       st.open = true;
       st.firmware = 0x0040;
-      st.board = 24;
+      st.board = plain ? 0 : 24;
       st.softdeviceVariant = true;
       st.bank = 1 + (k & 1);
       st.slotCount = 10;
-      st.hub = "fake-hub";
+      st.hub = plain ? "" : "fake-hub";
       st.hubPort = k;
       st.pairList = true;
       st.pairMax = 16;
-      st.syncMode = k == 1 ? 1 : 2;
+      st.syncMode = plain ? 0 : k == 1 ? 1 : 2;
       st.syncRank = k - 1;
-      for (int i = 0; i < (k * 3) % 5; ++i) {
+      for (int i = 0; i < (plain ? 6 : (k * 3) % 5); ++i) {
         auto& sl = st.slots[i];
         sl.used = true;
         sl.active = i != 1;
@@ -1480,6 +1483,7 @@ DongleManager::DongleManager() {
         sl.kBytesPerSec = 2.1;
         sl.imuHz = 1000;
         sl.lightPerSec = 120;
+        sl.key = 1 + (i + k) % 5;   // every link-key state somewhere
         st.pairedList.push_back({i, i, sl.active, sl.pairId, "", 0x6A000029u});
         st.paired++;
         st.joined += sl.active;

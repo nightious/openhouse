@@ -91,6 +91,9 @@ struct SlotState {
   int rssiDongle = 0, rssiDevice = 0;  // dBm, last
   int rssiMin = 0, rssiMax = 0;        // dBm, over the last poll
   uint32_t msSinceResponse = 0;
+  // Its link key with this dongle (firmware with link keys): 0 not said (older radio), 1 none, 2 exchanging,
+  // 3 ok, 4 another dongle's (pair it again), 5 checking
+  int key = 0;
   // Rates over the last second (-1 unknown)
   double pollsPerSec = 0, lossPercent = -1, crcPerSec = 0, timeoutsPerSec = 0, dupPerSec = 0;
   double framesPerSec = 0, kBytesPerSec = 0, airKBytesPerSec = 0, dropsPerSec = 0, resendsPerSec = 0;

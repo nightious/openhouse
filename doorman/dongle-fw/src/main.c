@@ -7,6 +7,8 @@
 #include "link.h"
 #include "banks.h"
 #include "target.h"
+#include "ohsign.h"
+#include "ohsign_key.h"   /* build/, from scripts/ohsign.py: the signing key (none: a test build) */
 
 #ifndef VARIANT_SD
 #error "build with -DVARIANT_SD=0 or 1"
@@ -248,6 +250,23 @@ static void put32(uint8_t *p, uint32_t v) { memcpy(p, &v, 4); }
 /* Self-update (banks.h): this image runs in one bank, updates go into the other. */
 static uint32_t upd_size, upd_crc;
 static uint8_t upd_open;
+/* Over the air (a repeater's main relaying, remote_run) an update only goes in signed (ohsign.h); over USB anything
+   does. cmd_remote: the command being handled came over the air; upd_remote: some part of this update did. */
+static uint8_t cmd_remote, upd_remote;
+#if OHSIGN_ENFORCE
+static ohsign_budget_t ota_budget __attribute__((section(".noinit")));
+static uint32_t ota_seen_ms;                        /* (0 at every boot: time before a reset doesn't count) */
+#endif
+static int bank_signed(uint32_t b)
+{
+#if OHSIGN_ENFORCE
+    return ohsign_check((const uint8_t *)(b + BANK_IMAGE_OFS), upd_size, OHSIGN_KIND_DONGLE,
+                        OHSIGN_DONGLE_TARGET(BOARD_ID, VARIANT_SD, b == BANK_B), DONGLE_FW_VERSION + 1u, ohsign_pub) == OHSIGN_OK;
+#else
+    (void)b;
+    return 1;                                       /* a test build: nothing checked */
+#endif
+}
 static uint32_t running_bank(void) { return (uint32_t)__isr_vector - BANK_IMAGE_OFS; }
 static uint32_t other_bank(void) { return running_bank() == BANK_A ? BANK_B : BANK_A; }
 static void nvmc_ready(void) { while (!NRF_NVMC->READY) {} }
@@ -270,6 +289,7 @@ static void nvmc_write(uint32_t addr, const uint8_t *src, uint32_t n)
     NRF_NVMC->CONFIG = NVMC_CONFIG_WEN_Ren; nvmc_ready();
 }
 
+__attribute__((noipa))   /* ohsign_pentest.py calls it */
 static int handle(const uint8_t *in, uint16_t len, uint8_t *out, uint8_t *action) {
     usb_rx++;
     if (len < 2) return 0;
@@ -304,17 +324,27 @@ static int handle(const uint8_t *in, uint16_t len, uint8_t *out, uint8_t *action
     case CMD_BANK_BEGIN: {
         uint32_t size, crc; memcpy(&size, in + 2, 4); memcpy(&crc, in + 6, 4);
         if (!size || size > BANK_IMAGE_MAX || (size & 3)) { st = ST_BAD_ARG; break; }
+#if OHSIGN_ENFORCE
+        if (cmd_remote) {                           /* it erases: rationed over the air */
+            const uint32_t now = ms_ticks;
+            const int ok = ohsign_take(&ota_budget, now - ota_seen_ms);
+            ota_seen_ms = now;
+            if (!ok) { st = ST_LIMIT; break; }
+        }
+#endif
         const uint32_t b = other_bank();
         nvmc_erase(b, BANK_IMAGE_OFS + ((size + 0xFFFu) & ~0xFFFu));   /* header page first: invalid until commit */
-        upd_size = size; upd_crc = crc; upd_open = 1;
+        upd_size = size; upd_crc = crc; upd_open = 1; upd_remote = cmd_remote;
         put32(d, b);
         break;
     }
     case CMD_BANK_WRITE: {
         uint32_t off; memcpy(&off, in + 2, 4);
         const uint8_t n = in[6];
-        if (!upd_open || n > 56 || (n & 3) || (off & 3) || off + n > upd_size || len < 7u + n) { st = ST_BAD_ARG; break; }
+        /* (off > upd_size - n, not off + n > upd_size: a huge offset wrapped around and wrote below the image) */
+        if (!upd_open || n > 56 || (n & 3) || (off & 3) || n > upd_size || off > upd_size - n || len < 7u + n) { st = ST_BAD_ARG; break; }
         const uint32_t a = other_bank() + BANK_IMAGE_OFS + off;
+        upd_remote |= cmd_remote;
         nvmc_write(a, in + 7, n);
         if (memcmp((const void *)a, in + 7, n)) st = ST_TIMEOUT;   /* didn't stick */
         break;
@@ -322,6 +352,7 @@ static int handle(const uint8_t *in, uint16_t len, uint8_t *out, uint8_t *action
     case CMD_BANK_COMMIT: {
         const uint32_t b = other_bank();
         if (!upd_open || bank_crc32((const uint8_t *)(b + BANK_IMAGE_OFS), upd_size) != upd_crc) { st = ST_BAD_ARG; break; }
+        if ((upd_remote || cmd_remote) && !bank_signed(b)) { upd_open = 0; st = ST_UNSIGNED; break; }   /* never bootable */
         const bank_header_t *cur = (const bank_header_t *)running_bank();
         const bank_header_t h = { BANK_MAGIC, cur->seq + 1, upd_size, upd_crc, cur->origin };   /* same stub payload chain */
         nvmc_write(b, (const uint8_t *)&h, sizeof h);
@@ -378,7 +409,9 @@ static void remote_run(void) {
         return;
     }
     uint8_t out[REPLY_SIZE], action = 0;
+    cmd_remote = 1;
     handle(in, (uint16_t)n, out, &action);
+    cmd_remote = 0;
     link_remote_reply(out, c == CMD_INFO ? REPLY_SIZE : 3 + 8);
     if (action == CMD_RESET) { remote_reset_ms = ms_ticks + 600; if (!remote_reset_ms) remote_reset_ms = 1; }
 }

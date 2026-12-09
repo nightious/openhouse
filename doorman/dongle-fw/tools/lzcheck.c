@@ -5,6 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "lz_unpack.h"
+#include "inflate.h"
 
 static uint8_t *slurp(const char *path, long *n)
 {
@@ -35,13 +36,14 @@ int main(int argc, char **argv)
   if (argc != 3) { fprintf(stderr, "usage: lzcheck PAYLOAD.lz IMAGE.bin\n"); return 2; }
   long pn, in;
   uint8_t *p = slurp(argv[1], &pn), *img = slurp(argv[2], &in);
-  if (pn < 16 || rd32(p) != LZ_MAGIC) { fprintf(stderr, "lzcheck: %s: not a packed payload\n", argv[1]); return 1; }
+  if (pn < 16 || (rd32(p) != LZ_MAGIC && rd32(p) != DF_MAGIC)) { fprintf(stderr, "lzcheck: %s: not a packed payload\n", argv[1]); return 1; }
   const uint32_t raw = rd32(p + 4), crc = rd32(p + 8), len = rd32(p + 12);
   if (len > (uint32_t)pn - 16) { fprintf(stderr, "lzcheck: %s: stream longer than the file\n", argv[1]); return 1; }
   if (raw != (uint32_t)in || crc != crc32(img, (uint32_t)in)) { fprintf(stderr, "lzcheck: %s: header doesn't match %s\n", argv[1], argv[2]); return 1; }
   out_t o = { malloc(raw + 1), 0, raw };
   const lz_sink_t k = { put, get, &o };
-  const int ok = lz_unpack(p + 16, len, raw, &k) && o.n == raw && memcmp(o.buf, img, raw) == 0;
+  const int ok = (rd32(p) == DF_MAGIC ? inflate_raw(p + 16, len, raw, &k) : lz_unpack(p + 16, len, raw, &k)) &&
+                 o.n == raw && memcmp(o.buf, img, raw) == 0;
   if (!ok) { fprintf(stderr, "lzcheck: %s doesn't unpack to %s\n", argv[1], argv[2]); return 1; }
   printf("lzcheck: %s: %u -> %ld bytes (%.0f %%), unpacks to the image\n", argv[1], raw, pn, 100.0 * pn / raw);
   return 0;

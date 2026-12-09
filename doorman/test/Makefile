@@ -21,9 +21,9 @@ check: $(B)/hop_test
 $(B)/board_nosd.h: ../boards/nosd.json ../tools/boards.py
 	@mkdir -p $(B)
 	python3 ../tools/boards.py header nosd $@
-$(B)/hop_test: hop_test.c stub/nrf.h ../dongle-fw/src/link.c ../dongle-fw/src/dongle.h ../dongle-fw/src/banks.h $(HDRS) $(B)/board_nosd.h
+$(B)/hop_test: hop_test.c stub/nrf.h $(COMMON)/ohauth.h ../dongle-fw/src/link.c ../dongle-fw/src/dongle.h ../dongle-fw/src/banks.h $(HDRS) $(B)/board_nosd.h
 	@mkdir -p $(B)
-	$(CC) $(HOSTFLAGS) -Wno-int-to-pointer-cast -Wno-pointer-to-int-cast -Istub -include $(B)/board_nosd.h $< -o $@
+	$(CC) $(HOSTFLAGS) -Wno-int-to-pointer-cast -Wno-pointer-to-int-cast -Istub -I../third_party/monocypher -include $(B)/board_nosd.h $< ../third_party/monocypher/monocypher.c -o $@
 
 $(B)/%: %.c $(HDRS)
 	@mkdir -p $(B)

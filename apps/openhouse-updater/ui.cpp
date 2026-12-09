@@ -428,12 +428,17 @@ std::mutex g_valveFlash;   // one radio in Valve's bootloader at a time: each is
 void Ui::MigrateRadio(DongleView& v) {
   const std::string serial = v.state.serial;
   const bool nekoBuild = v.state.NekoRadio();
+  // A radio on its receiver's hub running the synced build makes it a synced receiver (the driver holds the others'
+  // bootloaders, so they aren't read).
+  const bool hubSync = v.state.ReceiverRadio() && std::any_of(views_.begin(), views_.end(), [&](const DongleView& o) {
+    return o.state.ReceiverRadio() && o.state.hub == v.state.hub && o.state.NekoSync();
+  });
   {
     std::lock_guard lock(*jobMutex_);
     auto& j = dongleJobs_[serial];
     j = {"writing", 0, "", now_, j.held, true};
   }
-  std::thread([this, mutex = jobMutex_, serial, nekoBuild, dongle = v.dongle, dir = PackageFolder("dongle"), package = valvePackage_] {
+  std::thread([this, mutex = jobMutex_, serial, nekoBuild, hubSync, dongle = v.dongle, dir = PackageFolder("dongle"), package = valvePackage_] {
     const auto set = [&](const std::string& state, float progress, const std::string& error) {
       std::lock_guard lock(*mutex);
       auto& j = dongleJobs_[serial];
@@ -442,7 +447,7 @@ void Ui::MigrateRadio(DongleView& v) {
     };
     std::lock_guard one(g_valveFlash);
     // Behind a NekoVR receiver's hub its bootloader is the one on its port, and its image the NekoVR build for its
-    // receiver, synced or Index HMD: read from the version its bootloader holds (an Index build there moves over too).
+    // receiver, synced or Index HMD: from the version its bootloader holds or hubSync (an Index build there moves over too).
     std::string hub;
     const int port = lh::dfu::NekoVrHubPort(0x6767, 0x0727, serial, &hub);
     const bool neko = nekoBuild || port;
@@ -458,8 +463,9 @@ void Ui::MigrateRadio(DongleView& v) {
       }
       images[b.name] = path;
     }
-    const lh::valve_radio::ImageFor imageFor = [&](uint32_t held) {
-      const bool sync = held == lh::valve_radio::kNekoSyncVersion;
+    const lh::valve_radio::ImageFor imageFor = [&](uint32_t& version) {
+      const bool sync = hubSync || version == lh::valve_radio::kNekoSyncVersion;
+      if (neko) version = lh::valve_radio::NekoSignVersion(sync, version);
       for (const auto& b : lh::doorman_boards::kBoards)
         if (images.count(b.name) && (!neko || b.nekoSync == sync)) return lh::platform::PathUtf8(images[b.name]);
       return std::string("-");   // (none: fails before anything is written)

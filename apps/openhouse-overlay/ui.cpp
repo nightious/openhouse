@@ -927,12 +927,60 @@ static std::string ActionText(const std::string& a) {
   if (a.rfind("channel ", 0) == 0) return lh::i18n::Fmt(TR("channel %s"), a.c_str() + 8);
   return a;
 }
-// Its light reaches a device now.
+// Its light reaches a device now. Only connected ones: a device's coverage is only updated by its own data, so
+// one turned off keeps showing the light it last saw.
 static bool BaseLit(const State& s, const std::string& serial) {
   for (const auto& d : s.devices)
-    for (const auto& c : d.coverage)
-      if (c.base == serial && c.frames > 0) return true;
+    if (d.connected)
+      for (const auto& c : d.coverage)
+        if (c.base == serial && c.frames > 0) return true;
   return false;
+}
+// The room's stations the driver manages (lit or not: the room map has them), with "Turn on automatically".
+struct ManagedBase {
+  std::string serial;
+  bool lh2 = false, autoOn = true;
+};
+static std::vector<ManagedBase> ManagedBases(const json& bm) {
+  std::vector<ManagedBase> out;
+  if (bm.is_object())
+    if (const auto b = bm.find("bases"); b != bm.end() && b->is_array())
+      for (const auto& x : *b)
+        if (x.is_object()) out.push_back({x.value("serial", std::string()), x.value("lh2", false), x.value("autoOn", true)});
+  return out;
+}
+// Still looked for by the turn-on at start (the helper's chase: by room serial, or by its Bluetooth id).
+static bool BaseChased(const json& bm, const std::string& serial, const json& station) {
+  const auto c = bm.find("chase");
+  if (c == bm.end() || !c->is_object() || !c->value("active", false)) return false;
+  const auto p = c->find("pending");
+  if (p == c->end() || !p->is_array()) return false;
+  const std::string id = station.value("id", std::string());
+  for (const auto& x : *p)
+    if (x.is_string() && (x == serial || (!id.empty() && x == id))) return true;
+  return false;
+}
+// A station's power as far as it can be told: 2.0 stations can't be asked, so without light seen it's what was
+// last sent, never "off" for sure.
+static std::string BasePowerText(const State& s, const json& bm, const std::string& serial, ImVec4* color) {
+  const json x = BleStation(bm, serial);
+  const std::string a = x.value("action", std::string());
+  *color = kOff;
+  if (x.value("busy", false)) {
+    *color = kInfo;
+    return a == "turned on" ? TR("turning on...") : a == "turned off" ? TR("turning off...") : a == "put in standby" ? TR("going to standby...") : ActionText(a) + "...";
+  }
+  // Turning it off / to standby failed: shown even with its light seen (it stayed on). A failed turn-on with
+  // light seen is on all the same.
+  if (!x.value("ok", true) && (a == "turned off" || a == "put in standby")) { *color = kBad; return TR("failed"); }
+  if (BaseLit(s, serial)) { *color = kGood; return TR("on"); }
+  if (BaseChased(bm, serial, x)) { *color = kInfo; return TR("looking for it..."); }
+  if (x.empty()) return bm.value(NOTR("scanned"), false) ? TR("not found") : TR("looking for it...");
+  if (!x.value("ok", true)) { *color = kBad; return TR("failed"); }
+  if (a == "turned on") return TR("sent, not confirmed");
+  if (a == "turned off") return TR("off sent");
+  if (a == "put in standby") return TR("standby sent");
+  return TR("no light seen");
 }
 
 void Ui::BaseManagementBar() {
@@ -975,9 +1023,9 @@ void Ui::BaseManagementBar() {
       ImGui::EndCombo();
     }
   }
+  // Every managed station, "Turn on automatically" or not; the ones not heard yet are looked for (one scan).
   const auto all = [&](const char* state, const char* what) {
-    for (const auto& b : s.bases)
-      if (!BleStation(bm, b.serial).empty()) Send(json{{"cmd", "basePower"}, {"serial", b.serial}, {"state", state}}.dump(), what);
+    for (const auto& b : ManagedBases(bm)) Send(json{{"cmd", "basePower"}, {"serial", b.serial}, {"state", state}}.dump(), what);
   };
   if (ImGui::Button(TR("All on"))) all("on", TR("Base stations on"));
   ImGui::SameLine();
@@ -994,20 +1042,9 @@ void Ui::BasePowerSummary(const std::function<std::string(const std::string&)>& 
   if (!bm.is_object() || !bm.value("manage", false)) return;
   if (!bm.value("adapter", false)) { ImGui::TextColored(kWarn, "%s", next(TR("Base stations: no Bluetooth adapter")).c_str()); return; }
   bool first = true;
-  for (const auto& b : s.bases) {
-    const json x = BleStation(bm, b.serial);
-    const bool lit = BaseLit(s, b.serial);
-    std::string state;
-    ImVec4 c = kOff;
-    bool on = false;
-    if (x.empty()) state = lit ? TR("on") : TR("not found"), on = lit;
-    else if (x.value("busy", false)) {
-      const std::string a = x.value("action", std::string());
-      state = a == "turned on" ? TR("turning on...") : a == "turned off" ? TR("turning off...") : a == "put in standby" ? TR("going to standby...") : ActionText(a) + "...";
-      c = kInfo;
-    } else if (!x.value("ok", true)) state = TR("failed"), c = kBad;
-    else state = lit ? TR("on") : TR("dark"), on = lit;
-    if (on) c = kGood;
+  for (const auto& b : ManagedBases(bm)) {
+    ImVec4 c;
+    const std::string state = BasePowerText(s, bm, b.serial, &c);
     const std::string text = first ? lh::i18n::Fmt(TR("Base stations: %s %s"), Short(b.serial).c_str(), state.c_str()) : Short(b.serial) + " " + state;
     ImGui::TextColored(c, "%s", next(text).c_str());
     first = false;
@@ -1020,20 +1057,24 @@ void Ui::BasePowerControls(const Base& base) {
   if (!bm.is_object() || !bm.value("manage", false)) return;
   ImGui::SeparatorText(TR("Power"));
   const json st = BleStation(bm, base.serial);
-  const bool lit = BaseLit(s, base.serial);
-  if (st.empty()) {
-    ImGui::TextColored(lit ? kGood : kOff, "%s", lit ? TR("On") : TR("Off or out of reach"));
-    ImGui::TextDisabled("%s", bm.value(NOTR("scanned"), false) ? TR("Not found over Bluetooth") : TR("Looking for it over Bluetooth..."));
-    return;
-  }
+  ImVec4 color;
+  const std::string powerText = BasePowerText(s, bm, base.serial, &color);
+  ImGui::TextColored(color, "%s", powerText.c_str());
+  ImGui::SameLine();
+  // Not heard over Bluetooth yet: still turned on / off from here (the helper looks for it first).
+  if (st.empty()) ImGui::TextDisabled("%s", bm.value(NOTR("scanned"), false) ? TR("Not found over Bluetooth") : TR("Looking for it over Bluetooth..."));
+  else ImGui::TextDisabled(TR("Bluetooth: %s"), st.value(NOTR("name"), std::string()).c_str());
   const bool busy = st.value("busy", false), ok = st.value("ok", true);
   const std::string action = ActionText(st.value("action", std::string())), err = st.value("error", std::string());
-  ImGui::TextColored(lit ? kGood : kOff, "%s", lit ? TR("On") : TR("Dark"));
-  ImGui::SameLine();
-  ImGui::TextDisabled(TR("Bluetooth: %s"), st.value(NOTR("name"), std::string()).c_str());
   if (busy) ImGui::TextColored(kInfo, TR("Sending: %s..."), action.c_str());
   else if (!ok) ImGui::TextColored(kBad, TR("%s failed: %s"), action.c_str(), err.c_str());
   else if (!action.empty()) ImGui::TextDisabled(TR("Last: %s"), action.c_str());
+  for (const auto& m : ManagedBases(bm)) {
+    if (m.serial != base.serial) continue;
+    bool autoOn = m.autoOn;
+    if (ImGui::Checkbox(TR("Turn on automatically"), &autoOn))
+      Send(json{{"cmd", "baseStations"}, {"serial", base.serial}, {"autoOn", autoOn}}.dump(), std::string(TR("Turn on automatically")) + " " + base.serial);
+  }
   const auto power = [&](const char* label, const char* state) {
     if (ImGui::Button(label)) Send(json{{"cmd", "basePower"}, {"serial", base.serial}, {"state", state}}.dump(), std::string(label) + " " + base.serial);
   };
@@ -1059,10 +1100,20 @@ void Ui::Bases() {
   Title(TR("Base stations"), lh::ui::Icon::BaseStation);
   BaseManagementBar();
   const State& s = client_.Current();
-  if (s.bases.empty()) { ImGui::TextDisabled(TR("No base stations")); return; }
+  // Managed: the room's stations no device has seen this session too (turned on from here).
+  std::vector<Base> bases = s.bases;
+  if (const json bm = BaseManagement(s); bm.is_object() && bm.value("manage", false))
+    for (const auto& m : ManagedBases(bm))
+      if (std::none_of(bases.begin(), bases.end(), [&](const Base& b) { return b.serial == m.serial; })) {
+        Base b;
+        b.serial = m.serial;
+        b.lh2 = m.lh2;
+        bases.push_back(b);
+      }
+  if (bases.empty()) { ImGui::TextDisabled(TR("No base stations")); return; }
   const float listWidth = ImGui::GetFontSize() * 20;
   ImGui::BeginChild("base-list", ImVec2(listWidth, 0), ImGuiChildFlags_Borders);
-  for (const auto& b : s.bases) {
+  for (const auto& b : bases) {
     if (selectedBase_.empty()) selectedBase_ = b.serial;
     ImGui::PushID(b.serial.c_str());
     Dot(BaseColor(b));
@@ -1077,7 +1128,7 @@ void Ui::Bases() {
   ImGui::SameLine();
   ImGui::BeginChild("base", ImVec2(0, 0), ImGuiChildFlags_Borders);
   const Base* b = nullptr;
-  for (const auto& x : s.bases) if (x.serial == selectedBase_) b = &x;
+  for (const auto& x : bases) if (x.serial == selectedBase_) b = &x;
   if (!b) { ImGui::TextDisabled(TR("No base station selected")); ImGui::EndChild(); return; }
   ImGui::PushFont(nullptr, lh::ui::kTitleSize);
   ImGui::TextUnformatted(BaseName(s, b->serial).c_str());

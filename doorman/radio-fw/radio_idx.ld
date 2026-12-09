@@ -2,7 +2,7 @@
    record page 0x1F800 (never linked into). RAM kept within what the stock app used (SP 0x20003240). */
 MEMORY
 {
-  FLASH (rx)  : ORIGIN = 0x00001000, LENGTH = 0xF000
+  FLASH (rx)  : ORIGIN = 0x00001000, LENGTH = 0xE000   /* the link key's page follows (main.c KEY_PAGE_A) */
   RAM   (rwx) : ORIGIN = 0x20000000, LENGTH = 0x3240
 }
 ENTRY(Reset_Handler)

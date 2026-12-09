@@ -2,6 +2,7 @@
 """Packs a bank image for the install image's payload (src/lz_unpack.h has the format).
 
 usage: lzpack.py IN.bin OUT.lz
+       lzpack.py --deflate IN.bin OUT.df   raw deflate instead (src/inflate.h), for the stubs that unpack it
 Optimal parse (the fewest bytes over the whole image, not the longest match each time) over hash-chain
 matches, or greedy when that is smaller; checks its own output with a Python unpacker before writing it.
 """
@@ -192,17 +193,30 @@ def unpack(s, raw):
     return bytes(out)
 
 
+DF_MAGIC = 0x4644484F
+
+
 def main():
-    data = open(sys.argv[1], 'rb').read()
+    args = sys.argv[1:]
+    deflate = args[:1] == ['--deflate']
+    if deflate:
+        args = args[1:]
+    data = open(args[0], 'rb').read()
     if len(data) % 4:
         sys.exit('lzpack: image size not a multiple of 4')
-    stream = min(pack(data), pack_optimal(data), key=len)
-    if unpack(stream, len(data)) != data:
-        sys.exit('lzpack: round trip failed')
+    if deflate:
+        c = zlib.compressobj(9, zlib.DEFLATED, -15, 9)
+        stream = c.compress(data) + c.flush()
+        if zlib.decompress(stream, -15) != data:
+            sys.exit('lzpack: round trip failed')
+    else:
+        stream = min(pack(data), pack_optimal(data), key=len)
+        if unpack(stream, len(data)) != data:
+            sys.exit('lzpack: round trip failed')
     crc = zlib.crc32(data) & 0xFFFFFFFF
-    payload = struct.pack('<IIII', MAGIC, len(data), crc, len(stream)) + stream
+    payload = struct.pack('<IIII', DF_MAGIC if deflate else MAGIC, len(data), crc, len(stream)) + stream
     payload += b'\xff' * (-len(payload) % 4)
-    open(sys.argv[2], 'wb').write(payload)
+    open(args[1], 'wb').write(payload)
 
 
 if __name__ == '__main__':

@@ -35,6 +35,12 @@ def needed(text):
 
 
 def main():
+    # A Windows console defaults to a legacy code page (cp1252), where printing the missing CJK
+    # characters raises UnicodeEncodeError before any of the message is shown. The catalogs are
+    # UTF-8, so print as UTF-8; a console that still cannot draw a character gets its escape.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="backslashreplace")
     cmaps = {face: set(TTFont(FONTS / f"OpenHousePixel-{face}.ttf").getBestCmap())
              for face in (*CJK, "latin")}
     missing = []

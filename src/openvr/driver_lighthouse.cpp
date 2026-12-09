@@ -2363,6 +2363,7 @@ class Provider : public IServerTrackedDeviceProvider {
       bs["manage"] = b.manage;
       bs["autoPower"] = b.autoPower;
       bs["sleep"] = b.sleep;
+      bs["bases"] = baseList_;   // the room's stations, lit or not, with "Turn on automatically"
       j["baseStations"] = bs;
     }
     g_telemetry.SetSettings(j.dump(-1, ' ', false, nlohmann::json::error_handler_t::replace));
@@ -2372,6 +2373,7 @@ class Provider : public IServerTrackedDeviceProvider {
   struct BaseSettings {
     bool manage = false, autoPower = false;
     std::string sleep = "standby";   // what 2.0 stations do when openhouse stops: "standby" or "off"
+    std::set<std::string> noAutoOn;  // stations with "Turn on automatically" unchecked (kept across room resets)
   };
   BaseSettings ReadBaseSettings() {
     BaseSettings b;
@@ -2380,6 +2382,9 @@ class Provider : public IServerTrackedDeviceProvider {
       b.manage = it->value("manage", false);
       b.autoPower = it->value("autoPower", false);
       b.sleep = it->value("sleep", std::string("standby")) == "off" ? "off" : "standby";
+      if (const auto n = it->find("noAutoOn"); n != it->end() && n->is_array())
+        for (const auto& x : *n)
+          if (x.is_string()) b.noAutoOn.insert(x.get<std::string>());
     }
     return b;
   }
@@ -2402,11 +2407,13 @@ class Provider : public IServerTrackedDeviceProvider {
     for (const auto& b : knownBases_) {
       bool lh2 = b.lh2;
       for (const auto& s : snapshot_.bases) if (s.serial == b.serial) lh2 = lh2 || s.lh2;
-      bases.push_back({{"serial", b.serial}, {"lh2", lh2}, {"bluetooth", b.bluetoothName}});
+      bases.push_back({{"serial", b.serial}, {"lh2", lh2}, {"bluetooth", b.bluetoothName}, {"autoOn", !baseSettings_.noAutoOn.count(b.serial)}});
       listed.insert(b.serial);
     }
     for (const auto& b : snapshot_.bases)
-      if (b.serial.rfind("LHB-", 0) == 0 && !listed.count(b.serial)) bases.push_back({{"serial", b.serial}, {"lh2", b.lh2}, {"bluetooth", ""}});
+      if (b.serial.rfind("LHB-", 0) == 0 && !listed.count(b.serial))
+        bases.push_back({{"serial", b.serial}, {"lh2", b.lh2}, {"bluetooth", ""}, {"autoOn", !baseSettings_.noAutoOn.count(b.serial)}});
+    baseList_ = bases;
     const nlohmann::json st = baseStations_->Status();
     // Under Monado, a desktop notification while stations are turned on (under SteamVR the overlay shows a
     // SteamVR one: drivers can't).
@@ -2431,7 +2438,9 @@ class Provider : public IServerTrackedDeviceProvider {
         lastKnownBases_ = -1e9;   // read again: saved now
         for (auto& b : knownBases_) if (b.serial == serial) b.bluetoothName = name;
       }
-    nlohmann::json config = {{"manage", baseSettings_.manage}, {"bases", bases}};
+    // noAutoOn as well: with no room saved there are no bases, and the stations heard are matched against it.
+    nlohmann::json config = {{"manage", baseSettings_.manage}, {"bases", bases}, {"autoPower", baseSettings_.autoPower},
+                             {"noAutoOn", baseSettings_.noAutoOn}};
     // On at start: the first time management is on in this session, with power-up set.
     const bool autoOn = baseSettings_.manage && baseSettings_.autoPower && !baseAutoOnSent_;
     if (autoOn) config["autoOn"] = true;
@@ -2600,12 +2609,22 @@ class Provider : public IServerTrackedDeviceProvider {
     }
     if (cmd == "baseStations") {
       // {"cmd":"baseStations","manage":B,"autoPower":B,"sleep":"standby"|"off"}: any of them
+      // {"cmd":"baseStations","serial":"LHB-...","autoOn":B}: a station's "Turn on automatically"
       const bool ok = UpdateSettings([&](nlohmann::json& settings) {
         nlohmann::json& b = settings["baseStations"];
         if (!b.is_object()) b = nlohmann::json::object();
         for (const char* key : {"manage", "autoPower"})
           if (j.contains(key) && j[key].is_boolean()) b[key] = j[key];
         if (j.contains("sleep") && j["sleep"].is_string()) b["sleep"] = j["sleep"] == "off" ? "off" : "standby";
+        if (serial.rfind("LHB-", 0) == 0 && j.contains("autoOn") && j["autoOn"].is_boolean()) {
+          std::set<std::string> off;
+          if (const auto n = b.find("noAutoOn"); n != b.end() && n->is_array())
+            for (const auto& x : *n)
+              if (x.is_string()) off.insert(x.get<std::string>());
+          if (j["autoOn"].get<bool>()) off.erase(serial);
+          else off.insert(serial);
+          b["noAutoOn"] = off;
+        }
         return true;
       });
       if (!ok) { *error = "couldn't save " + SettingsPath(); return false; }
@@ -2711,6 +2730,7 @@ class Provider : public IServerTrackedDeviceProvider {
   bool baseAutoOnSent_ = false;
   double lastBaseSettingsRead_ = -1, lastKnownBases_ = -1e9;
   std::vector<lh::Session::KnownBase> knownBases_;
+  nlohmann::json baseList_ = nlohmann::json::array();   // the stations sent to the helper, for the overlay
   std::map<std::string, std::string> savedLinks_;
   bool wakingShown_ = false;   // links saved to the room map this session   // openhouse-updater started for an automatic radio update
   std::set<std::string> updaterFor_;   // the receivers it was started for (once each)

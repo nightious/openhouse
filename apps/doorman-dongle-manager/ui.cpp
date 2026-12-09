@@ -42,6 +42,31 @@ namespace fs = std::filesystem;
 const ImVec4 kGood{0.36f, 0.80f, 0.45f, 1}, kWarn{1.00f, 0.78f, 0.30f, 1}, kBad{1.00f, 0.42f, 0.40f, 1},
     kInfo{0.45f, 0.70f, 1.00f, 1}, kOff{0.55f, 0.58f, 0.62f, 1}, kAccent{1.00f, 0.86f, 0.55f, 1};
 
+// The device's link key with this dongle (ai/doorman/link-keys.md): a word and its color.
+static const char* KeyWord(int key, ImVec4* color) {
+  switch (key) {
+    case 1: *color = kWarn; return TR("none");
+    case 2: *color = kWarn; return TR("exchanging");
+    case 3: *color = kGood; return TR("ok");
+    case 4: *color = kBad; return TR("other dongle");
+    case 5: *color = kOff; return TR("checking");
+    default: *color = kOff; return TR("not supported");
+  }
+}
+static void KeyLine(int key) {   // a slot card's line
+  ImVec4 c;
+  const char* w = KeyWord(key, &c);
+  if (key == 4) ImGui::TextColored(c, "%s", TR("Key: other dongle, pair again"));
+  else ImGui::TextColored(c, "%s", lh::i18n::Fmt(TR("Key: %s"), w).c_str());
+}
+static void KeyCell(const SlotState& s) {   // a table's cell
+  if (!s.active) { ImGui::TextDisabled("-"); return; }
+  ImVec4 c;
+  const char* w = KeyWord(s.key, &c);
+  ImGui::TextColored(c, "%s", w);
+}
+
+
 fs::path SettingsPath() { return lh::platform::FsPath(lh::platform::ConfigDirectory()) / "dongle.json"; }
 
 // Timing modes (0x2D): one word each; any mode the app doesn't offer is "Custom".
@@ -784,13 +809,14 @@ void Ui::Overview(const DongleState& d) {
 
   ImGui::Spacing();
   ImGui::SeparatorText(TR("Slots"));
-  if (ImGui::BeginTable("slots", 6, ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_SizingStretchProp)) {
+  if (ImGui::BeginTable("slots", 7, ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_SizingStretchProp)) {
     ImGui::TableSetupColumn(TR("Slot"), ImGuiTableColumnFlags_WidthFixed, ImGui::GetFontSize() * 4);
     ImGui::TableSetupColumn(TR("Device"));
     ImGui::TableSetupColumn(TR("Status"), ImGuiTableColumnFlags_WidthFixed, ImGui::GetFontSize() * 7);
     ImGui::TableSetupColumn(TR("Signal"), ImGuiTableColumnFlags_WidthFixed, ImGui::GetFontSize() * 8);
     ImGui::TableSetupColumn(TR("Loss"), ImGuiTableColumnFlags_WidthFixed, ImGui::GetFontSize() * 5);
     ImGui::TableSetupColumn(TR("Data"), ImGuiTableColumnFlags_WidthFixed, ImGui::GetFontSize() * 6);
+    ImGui::TableSetupColumn(TR("Key"), ImGuiTableColumnFlags_WidthFixed, ImGui::GetFontSize() * 7);
     ImGui::TableHeadersRow();
     for (int i = 0; i < d.slotCount; ++i) {
       const auto& s = d.slots[i];
@@ -815,6 +841,9 @@ void Ui::Overview(const DongleState& d) {
       ImGui::TableNextColumn();
       ImGui::AlignTextToFramePadding();
       if (s.active) ImGui::Text(TR("%.1f kB/s"), s.kBytesPerSec); else ImGui::TextDisabled("-");
+      ImGui::TableNextColumn();
+      ImGui::AlignTextToFramePadding();
+      KeyCell(s);
     }
     ImGui::EndTable();
   }
@@ -853,7 +882,7 @@ void Ui::SlotCard(const std::shared_ptr<Dongle>& dongle, const DongleState& d, i
   const float wrapWidth = std::max(1.f, width - st.WindowPadding.x * 2 - st.ChildBorderSize * 2);
   const float radioHeight = ImGui::CalcTextSize(radioId.c_str(), nullptr, false, wrapWidth).y;
   const float extraHeight = std::max(0.f, radioHeight - lineHeight);
-  const float cardH = st.WindowPadding.y * 2 + titleH + st.ItemSpacing.y * 8 + ImGui::GetTextLineHeight() * 5 +
+  const float cardH = st.WindowPadding.y * 2 + titleH + st.ItemSpacing.y * 9 + ImGui::GetTextLineHeight() * 6 +
                       extraHeight + ImGui::GetFrameHeight() * 1.25f + 2;
   ImGui::BeginChild("card", ImVec2(width, cardH), ImGuiChildFlags_Borders, ImGuiWindowFlags_NoScrollbar);
   ImGui::PopStyleColor();
@@ -905,8 +934,10 @@ void Ui::SlotCard(const std::shared_ptr<Dongle>& dongle, const DongleState& d, i
     ImGui::SameLine();
     ImGui::TextColored(LossColor(s.lossPercent), TR("%.1f %% loss"), std::max(0.0, s.lossPercent));
     ImGui::Text(TR("%.1f kB/s   IMU %.0f Hz   light %.0f/s"), s.kBytesPerSec, s.imuHz, s.lightPerSec);
+    KeyLine(s.key);
   } else {
     ImGui::TextDisabled(TR("Turned off or out of range"));
+    ImGui::TextDisabled(" ");
     ImGui::TextDisabled(" ");
   }
   // actions
@@ -1129,7 +1160,9 @@ void Ui::ReceiverPairBar(const std::vector<RadioView>& radios) {
 
 // The receiver's own page: how it's doing, its radios (each opens on its own), every device on it.
 void Ui::ReceiverOverview(const std::vector<RadioView>& radios) {
-  const auto* board = radios.empty() ? nullptr : radios.front().state.FirmwareBoard();
+  // The synced build's name if any radio runs it (a radio that lost its label may still be on the Index HMD one).
+  const auto synced = std::find_if(radios.begin(), radios.end(), [](const RadioView& rv) { return rv.state.NekoSync(); });
+  const auto* board = radios.empty() ? nullptr : (synced != radios.end() ? *synced : radios.front()).state.FirmwareBoard();
   Title(board ? board->display : TR("NekoVR Receiver"), lh::ui::Icon::Overview);
   ReceiverPairBar(radios);
   int joined = 0, paired = 0, n = 0, inStep = 0;
@@ -1203,7 +1236,7 @@ void Ui::ReceiverOverview(const std::vector<RadioView>& radios) {
   ImGui::Spacing();
   ImGui::SeparatorText(TR("Devices"));
   if (!paired) ImGui::TextDisabled(TR("Nothing paired"));
-  else if (ImGui::BeginTable("devices", 7, ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_SizingStretchProp)) {
+  else if (ImGui::BeginTable("devices", 8, ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_SizingStretchProp)) {
     const auto fit = [&](const char* head, float least) { return std::max(ImGui::CalcTextSize(head).x, fs * least); };
     ImGui::TableSetupColumn(TR("Device"));
     ImGui::TableSetupColumn(TR("Radio"), ImGuiTableColumnFlags_WidthFixed, fit(TR("Radio"), 4));
@@ -1211,6 +1244,7 @@ void Ui::ReceiverOverview(const std::vector<RadioView>& radios) {
     ImGui::TableSetupColumn(TR("Signal"), ImGuiTableColumnFlags_WidthFixed, fs * 8);
     ImGui::TableSetupColumn(TR("Loss"), ImGuiTableColumnFlags_WidthFixed, fs * 5);
     ImGui::TableSetupColumn(TR("Data"), ImGuiTableColumnFlags_WidthFixed, fs * 6);
+    ImGui::TableSetupColumn(TR("Key"), ImGuiTableColumnFlags_WidthFixed, fs * 7);
     ImGui::TableSetupColumn("##unpair", ImGuiTableColumnFlags_WidthFixed, ImGui::CalcTextSize(TR("Unpair")).x + ImGui::GetStyle().FramePadding.x * 2);
     ImGui::TableHeadersRow();
     for (size_t k = 0; k < radios.size(); ++k) {
@@ -1235,6 +1269,8 @@ void Ui::ReceiverOverview(const std::vector<RadioView>& radios) {
         if (sl.active && sl.lossPercent >= 0) ImGui::TextColored(LossColor(sl.lossPercent), "%.1f %%", sl.lossPercent); else ImGui::TextDisabled("-");
         ImGui::TableNextColumn(); ImGui::AlignTextToFramePadding();
         if (sl.active) ImGui::Text(TR("%.1f kB/s"), sl.kBytesPerSec); else ImGui::TextDisabled("-");
+        ImGui::TableNextColumn(); ImGui::AlignTextToFramePadding();
+        KeyCell(sl);
         ImGui::TableNextColumn();
         if (ImGui::SmallButton(TR("Unpair"))) ImGui::OpenPopup(TR("Unpair?"));
         const auto text = lh::i18n::Fmt(TR("Unpair %s? It can't connect until it's paired again."), DeviceLabel(sl).c_str());

@@ -146,6 +146,12 @@ def mk(boards):
            'BANKED = ' + ' '.join(banked),
            'VALVE_RADIOS = ' + ' '.join(b['name'] for b in boards if b['flash'] == 'valve')]
     for b in boards:
+        # The install image's stub: UF2 boards keep its payload in free flash past bank B (stub_*_far.ld); a Nordic DFU
+        # bootloader writes one image from the app start, so there it stays beside the stub. Both deflated
+        # (src/inflate.h): the payload is most of the room either way.
+        far = b['flash'] in ('std', '833_uf2') and b['bootloader'] == 'uf2'
+        df = b['flash'] in ('std', '833_uf2')
+        out += [f'stub_{b["name"]} = {b["flash"]}{"_far" if far else ""}', f'pack_{b["name"]} = {"df" if df else "lz"}']
         out += [f'soc_{b["name"]} = {b["soc"]}', f'layout_{b["name"]} = {b["flash"]}',
                 f'bootloader_{b["name"]} = {b["bootloader"]}', f'family_{b["name"]} = {UF2_FAMILY[b["soc"]]}']
     return '\n'.join(out) + '\n'

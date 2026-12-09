@@ -21,6 +21,12 @@ You can manage your basestations over bluetooth using the openhouse overlay to t
 
 For 2.0 base stations you can pick whether they go to **Standby** (they wake up faster) or **Off**, and change their channel from the **Channel** box. Two 2.0 base stations on the same channel don't work, so give each of them its own channel.
 
+The room's base stations are listed even before any device sees them, so you can turn them on from the overlay. **All on** / **All off** go to every one of them.
+
+Each base station has a **Turn on automatically** box (on by default). Untick it for one you want to leave alone when openhouse starts; you can still turn it on by hand, and it's still put to standby / off when SteamVR or Monado closes. The setting is kept in `settings.json` (`"baseStations": {"noAutoOn": [...]}`), so resetting the room doesn't clear it.
+
+When openhouse starts, the base stations that weren't found or didn't take the command are looked for again: a 5 second scan, then 5 seconds of rest, for up to a minute. Turning one off or to standby by hand, or unticking it, stops looking for that one. 2.0 base stations can't tell their power state over Bluetooth, so until a device sees its light, a base station shows what was last sent (for example **sent, not confirmed**).
+
 ## lhbs: up to 4 Lighthouse 1.0 base stations
 
 > [!CAUTION]

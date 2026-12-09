@@ -45,8 +45,8 @@ let
   # ShayBox's Lighthouse library (the overlay's Bluetooth channel changes), pinned as
   # scripts/fetch-lighthouse-ble.py pins it.
   lighthouseBle = fetchurl {
-    url = "https://github.com/ShayBox/Lighthouse/releases/download/2.1.0/liblighthouse-x86_64-unknown-linux-gnu.so";
-    sha256 = "2856023bc93f72a48731865b281cb35fa530088e78d8a9fb6319e15864dc1577";
+    url = "https://github.com/ShayBox/Lighthouse/releases/download/2.2.0/liblighthouse-x86_64-unknown-linux-gnu.so";
+    sha256 = "784e0efc8f4b9504e113fa43539b574e5e614e59a37e67bda8f91cc6a6f694f3";
   };
   # Without BLAS, METIS and SuiteSparse, as the release packages' Ceres (vcpkg, "schur"): no GPL
   # code in the MIT driver.

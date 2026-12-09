@@ -15,6 +15,14 @@ MAGIC = 0x4B42484F
 
 z = zipfile.ZipFile(sys.argv[1])
 image, bank_a, bank_b = z.read('image.bin'), z.read('bank-a.bin'), z.read('bank-b.bin')
+# A signed package's bank images end in a signature (doorman/common/ohsign.h) that the install image's packed bank A
+# doesn't carry: compare without it.
+unsigned = lambda b: b[:-80] if len(b) >= 80 and b[-80:-76] == b'OHSG' else b
+bank_a, bank_b = unsigned(bank_a), unsigned(bank_b)
+# A signed package's bank images end in a signature (doorman/common/ohsign.h) that the install image's packed bank A
+# doesn't carry: compare without it.
+unsigned = lambda b: b[:-80] if len(b) >= 80 and b[-80:-76] == b'OHSG' else b
+bank_a, bank_b = unsigned(bank_a), unsigned(bank_b)
 fails = 0
 
 

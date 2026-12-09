@@ -119,8 +119,13 @@ ceiling ≈ 8 devices per dongle (needs `DML_SLOTS` and the USB split changed); 
 * The stub boots the valid bank with the highest sequence. With no valid bank, or when the newest bank's
   origin isn't its payload (a bootloader just installed a new one), it installs its payload into bank A
   first (sequence + 1). So a bootloader flash always takes effect (rescue, downgrade).
-* The payload is bank A's image packed (`src/lz_unpack.h`, `tools/lzpack.py`; about 89 %): the "sd" stub has
-  only 0x26000-0x30000 for itself and the payload. The stub unpacks it straight into bank A and writes the
+* The payload is bank A's image packed (`src/lz_unpack.h`, `tools/lzpack.py`; about 89 %; deflate,
+  `src/inflate.h`, `lzpack.py --deflate`, about 78 %, on the "std" and "833_uf2" boards). Where it sits: in bank
+  B's place on "sd" / "833_sd"; past bank B (0xD0000 / 0x50000, below the pairing page) on UF2 boards of "std" /
+  "833_uf2", which no update writes; beside the stub on Nordic DFU boards (their bootloader writes one image from
+  the app start) and the Valve radios. `boards.py` picks it (`stub_<board>`, `pack_<board>`); signed builds need
+  the room (the signature and link-key code, ~6 KB packed). `doorman/test/stub_emu.py` runs every board's install
+  image in Unicorn, `doorman/test/inflate_test.py` fuzzes inflate against zlib. The stub unpacks it straight into bank A and writes the
   header only once the CRC the payload names matches. Every build unpacks each payload again on the host with
   the stub's own code (`tools/lzcheck.c`) and fails if it isn't the bank image byte for byte. Only install
   images changed: bank images and self-updates are as before, and a dongle keeps its stub until a bootloader

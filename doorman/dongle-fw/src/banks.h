@@ -14,7 +14,10 @@
    0x8E000, ending at the pairing page (0xEC000). "833_uf2" (nRF52833, MBR only): stub at 0x1000, banks at
    0x10000 / 0x30000. "833_sd" (nRF52833 with S140 7.3.0, up to 0x27000): stub at 0x27000, banks at
    0x32000 / 0x48000, ending below the pairing page (0x5F000). "valve" (the Index HMD and NekoVR receiver radios, Valve's
-   serial-DFU bootloader): stub at 0x26000, banks at 0x40000 / 0x88000 (to 0xD0000). */
+   serial-DFU bootloader): stub at 0x26000, banks at 0x40000 / 0x88000 (to 0xD0000).
+   The stub's payload: beside it on Nordic DFU boards (their bootloader writes one image from the app start), deflated
+   (inflate.h); on UF2 boards of "std" / "833_uf2" past bank B (0xD0000 / 0x50000, below the pairing page), deflated;
+   "sd" / "833_sd": in bank B's place (lz_unpack.h); "valve": beside it (lz_unpack.h). See ld/stub_*.ld. */
 #include <stdint.h>
 #include "dongle.h"
 

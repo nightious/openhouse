@@ -1,0 +1,56 @@
+# Release builds: the build workflow (build.yml) with release: true, which builds with --release and signs the
+# firmware (scripts/ohsign.py, the OPENHOUSE_SIGNING_KEY secret), then the Windows binaries signed through SignPath.
+# Only the repository owner can run it ("Run workflow"), and only from this repository.
+# Secrets: OPENHOUSE_SIGNING_KEY (scripts/ohsign.py genkey), SIGNPATH_API_TOKEN.
+name: build and sign
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: build-and-sign-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: >-
+      github.repository == 'YusufOzmen01/openhouse' &&
+      github.actor == github.repository_owner && github.triggering_actor == github.repository_owner
+    uses: ./.github/workflows/build.yml
+    with:
+      release: true
+    secrets: inherit
+
+  # Windows code signing through SignPath (signpath.io). Every signing waits for manual approval. Needs the repository secret SIGNPATH_API_TOKEN and the repository variables
+  # SIGNPATH_ORGANIZATION_ID, SIGNPATH_PROJECT_SLUG, SIGNPATH_SIGNING_POLICY_SLUG (the
+  # test-signing policy until the production certificate is in, then the release one) and
+  # SIGNPATH_ARTIFACT_CONFIGURATION_SLUG.
+  windows-signed:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - name: Sign with SignPath
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          # Which certificate signs (the signing policy) and which files (the artifact
+          # configuration, .signpath/artifact-configuration.xml): two different SignPath slugs.
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          artifact-configuration-slug: ${{ vars.SIGNPATH_ARTIFACT_CONFIGURATION_SLUG }}
+          github-artifact-id: ${{ needs.build.outputs.windows-artifact-id }}
+          wait-for-completion: true
+          # Each signing waits for manual approval in SignPath (a release policy rule): up
+          # to 2 h, then the job fails and the request can still be approved and re-run.
+          wait-for-completion-timeout-in-seconds: 7200
+          # Unpacked: the package zip itself, its binaries signed inside.
+          output-artifact-directory: signed
+      - uses: actions/upload-artifact@v4
+        with:
+          name: openhouse-windows-x64-signed
+          path: signed/openhouse-windows-x64.zip
+          if-no-files-found: error

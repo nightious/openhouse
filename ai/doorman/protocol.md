@@ -7,7 +7,9 @@ Source of truth: `doorman/common/doorman_link.h` (air format, constants) and
 ## Air
 
 * Nordic proprietary **2 Mbit**: 8-bit preamble, 4+1 byte address, 8-bit length, CRC16
-  (0x11021, init 0xFFFF), no whitening.
+  (0x11021, init 0xFFFF), no whitening. Index-family radios (0x6A000034) send a 16-bit preamble, and the dongle
+  (0x0050) polls them with one: ~4 points less loss at the edge of range (64 -> 60 %), the same up close. Every
+  nRF52 receiver takes both lengths (all four mixes measured), so older dongles, radios and repeaters are fine.
 * **The dongle leads.** 8 slots per dongle (firmware 0x000C; 6 before). Each cycle polls every
   paired, connected slot once, all on one channel: the k-th at `cycle_start + k * slot_us`. The
   plan is rebuilt every cycle from the connected slots, so a paired device that's off costs no
@@ -219,6 +221,19 @@ more than 7 devices the main names the 7 to listen to in each NEED, the ones tha
   6 devices: at ~5 ms cycles they cost clean devices 1-1.5 points of loss and saved no delay; at
   ~9 ms about even. A radio whose version the dongle doesn't know yet is asked with `0xF0 'X'`.
 
+### Topping up (radios 0x6A000033 / 0x0A000027)
+* Frames that come while the radio listens go into its armed answer, up to the POLL, if that answer has never
+  been on the air (a resend must match what the dongle may hold). The radio isn't restarted, so it costs no POLLs
+  (late answers' restart did): the radio reads the length when its TX starts, at least ~130 us after the POLL's
+  ADDRESS, and the radio checks ADDRESS just before writing it. Batching radios close the open batch into it once,
+  250 us before the POLL is due (closing one per frame split batches up). Air `0xF0 'A' [2 on / 3 off]`
+  (byte 5 of the reply: off). Newest data's age when the answer goes out, alternating 30 s runs:
+  Tracker 1.0 4.9 -> 2.4 ms, Index controller 4.7-5.6 -> 2.7 ms, loss the same.
+* Air `0xF0 'I'` (both families, cleared on read): `[gap 8][age 8][wait 8][runs 4]` u16 histograms (500 us
+  buckets, the last open-ended; gap between IMU samples, age of the newest sample an answer carries, wait from
+  building it to sending it, POLLs missed in a row 1 / 2 / 3-5 / 6+) and the mean age (u16 us). Air `'T'` adds
+  exchanges, re-arms too close to the next POLL, deaf time sum/max and top-ups.
+
 ### Feature reads and drop counts
 * The host reads a feature with `[0xC5][tag][id]`; the radio asks the main MCU (`P id`) and
   answers `[0xC4][tag][answer]`. A late answer can't be taken for the next request. Untagged
@@ -281,7 +296,7 @@ and `doorman_link.py`. Older two-interface firmware isn't supported.
 | 0x2D | timing mode `[0, 1, 3; 0xFF keeps]` (other values: status 2): 0 fixed slots, 1 adaptive slots, 3 (default, firmware 0x0031) adaptive slots with each POLL started by a timer compare, at most 64 B of downlink per POLL; reply period, slot, slot budget, exchange avg/max (u32 us), mode requested, max resp, decode avg/max (u32 us at 22/26); 0x0028+: 30 worst saturation %, 31 large answers, 32 normal answer size, 33 devices in the plan, 34-43 saturation % per slot; 0x0031+: 44 mode in effect; counters reset on read. Older firmware takes only 0/1 (adaptive off/on) |
 | 0x2E | deferred decode `[0/1, 0xFF keeps]` (default 1) |
 | 0x2F | re-poll missed slots in the same cycle `[0/1, 0xFF keeps]`, then re-polls and answered (u32). Default 0 |
-| 0x30 | adaptive-hopping tuning (fw 0x0034+, RAM only) `[bad_pct][min_on][everywhere_pct][flags]` (0 keeps, 0xFF resets to default; `bad_pct` 2..25 default 8, `min_on` 3..16 or 0xFF for built-in floor rule, `everywhere_pct` 10..50 default 20, `flags` `0x80 \| bits`: bit 0 lower-quartile baseline, bit 1 lock channels in `home`) -> `[bad_pct][min_on][everywhere_pct][flags][def_bad][def_min][def_everywhere]` |
+| 0x30 | adaptive-hopping tuning (fw 0x0034+, RAM only) `[bad_pct][min_on][everywhere_pct][flags]` (0 keeps, 0xFF resets to default; `bad_pct` 2..25 default 4 (8 before 0x004D), `min_on` 3..16 or 0xFF for built-in floor rule, `everywhere_pct` 10..50 default 20, `flags` `0x80 \| bits`: bit 0 lower-quartile baseline, bit 1 lock channels in `home`) -> `[bad_pct][min_on][everywhere_pct][flags][def_bad][def_min][def_everywhere]` |
 | 0x31 | repeater mode (fw 0x0035+) `[0 off / 1 on / 0xFF reads]` -> `[on]`. On by default. Off: never a repeater, on its own or set by hand (that role is cleared); an automatic repeater turns back into a dongle at once. Kept in flash with the pairings (role page flags byte, `ROLE_F_NO_AUTO`) |
 | 0x32 | ghost-follow `[0/1, 0xFF keeps]` (other values: status 2): on (0), ghost polls sent and answered (u32 at 2 / 6, since start). Default 1 |
 | 0x33 | rejoin `[slot]`: the slot is not polled (for 1.5 s at most), so its radio rejoins (status 2: not paired). The host sends it when a connected device has sent nothing for 6 s |
@@ -341,6 +356,9 @@ Downlink frames (`0x21` command):
     after an update instead of rebooting them; the user turns them back on;
   * host reboot 0x95.
 * `0xF0` frames: radio updater, handled by the radio itself (never reaches the main MCU).
+* A device with a link key takes a radio update (`Y`/`Z`/`[`), the bootloader (`U`) and `k` only in POLLs whose
+  first frame is the tag `[13][0xF1][ctr][tag8]` (`link-keys.md`); everyday downlink goes untagged. Keys go over
+  `0xF0` `N`/`n`/`w`/`k`.
 
 The **sensor type** (the hardware ID's low byte, e.g. tracker 4, Index 9) decides how openhouse
 decodes OOTX. A stock-LPC device doesn't put it in its config, so the host reads feature 0x05
@@ -358,6 +376,20 @@ decodes OOTX. A stock-LPC device doesn't put it in its config, so the host reads
 * **Answers decoded off the critical path**: kept per slot and decoded one frame at a time while the
   radio receives the next answer (and in idle time); a slot's answer is always finished before it's
   polled again. Exchanges 912 -> ~620 us.
+* **Shortest cycle with a Tracker 1.0** (dongle 0x0046): a radio without batches (its JREQ has no `DML_JF_BATCH`:
+  the Tracker 1.0's nRF51) can't turn around in a short cycle. Alone on a dongle the cycle was ~0.8 ms (one slot +
+  `JOIN_TAIL_US`) and it heard only every other POLL (~60 % loss on every radio version); while one is on, the cycle
+  stays at least `SLOW_RADIO_US` (1.7 ms, ~590 POLLs/s, what it answered before).
+* **Longer slots with a Tracker 1.0** (dongle 0x004D): while one is on its slot's guard is 100 us more
+  (`SLOW_RADIO_GUARD_US`): ~2 -> ~1.2 % lost, at ~14 % fewer POLLs (three still Tracker 1.0s: ~460 -> ~395 per
+  second each). The radio's counters (air `'T'`) show it's never late re-arming (deaf ~0.4 ms of a ~3.2 ms cycle):
+  what's left is POLLs that don't reach it, spread over every channel. Capping answers to the slot changed nothing.
+* **Per-slot lengths** (dongle 0x004E): each slot gets the measured exchange plus its own guard (the extra 100 us
+  only for batchless radios), so an Index controller's slot doesn't pay for a Tracker 1.0's. `join_beacon` and the
+  schedule sum `slot_len[]`.
+* **Bad channels at 4 points over the typical loss** (dongle 0x004D, `CH_BAD_PCT`; 8 before): a channel losing 9 %
+  against ~1 % typical stayed on for 20 s. Over alternating one-minute runs, 4 lost ~0.1-0.4 points less than 8 at
+  about the same number of channels on; 3 dropped channels too eagerly (worst second 9 %).
 * **Adaptive slots**: each slot's share is the 90th percentile of the last 32 cycles' exchanges plus
   120 us, bounded by the old worst case (450 + 4 x max resp). Six devices: ~160 -> 164-168 polls/s.
 * **Load tests** (`doorman/tools/load.py`): dongle filler (0x2B) loads queues, USB and the host;

@@ -19,7 +19,8 @@ those frames over the doorman air link (`protocol.md`).
 | stock bootloader | 0x0–0x3FF (HTC, 1 KB, never touched) | 0x0–0xFFF (Valve, never touched) |
 | app (this image) | 0x400– | 0x1000– |
 | image header | +0x10 length, +0x18 version | +0x1C length, +0x24 version |
-| staging bank | 0x10000–0x1F7FF (`STAGE_MAX` 0xF800) | same; 0x1F800 is Valve's record page (never written) |
+| staging bank | 0x10000–0x1F3FF (`STAGE_MAX` 0xF400) | 0x10000–0x1DFFF (`STAGE_MAX` 0xE000); 0x1F800 is Valve's record page (never written) |
+| link key (`link-keys.md`) | 0xF800 and 0x1F400 | 0xF000 and 0x1E000 |
 
 The running app is never erased by an update: images go to staging, get verified, and a commit marker is
 written; the **stock bootloader** copies staging over the app at the next reset/power-on.
