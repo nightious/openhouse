@@ -37,6 +37,7 @@ openhouse-overlay's Settings page changes it for you, but you can also edit it b
   "holdCoveredTrackers": false,
   "holdCoveredControllers": false,
   "holdCoveredSeconds": 10,
+  "moveCoveredLegs": false,
   "useSteamVRRooms": true,
   "showRepeatersInSteamVR": true,
   "baseStations": { "manage": true, "autoPower": true, "sleep": "standby" },
@@ -53,6 +54,7 @@ openhouse-overlay's Settings page changes it for you, but you can also edit it b
 | `positionSmoothingMs`, `rotationSmoothingMs` | How long a tracking correction takes to show up, 60 ms by default. Lower means less delay, but small corrections can show up as tiny jumps. 0 turns it off |
 | `predictWithAcceleration` | Helps SteamVR predict where your controllers will be during fast motion. On by default |
 | `holdCoveredTrackers`, `holdCoveredControllers`, `holdCoveredSeconds` | **Keep covered trackers** and **Keep covered controllers** in openhouse-overlay: a tracker (or controller) under a blanket stays in place and keeps turning with its gyro, for up to `holdCoveredSeconds` (10 by default, 2 to 300) after it loses the light, instead of dropping out. Longer covers drift more. Off by default |
+| `moveCoveredLegs` | **Move covered legs** in openhouse-overlay, with `holdCoveredTrackers`: a covered knee tracker swings around the waist tracker as its gyro turns, and a covered foot tracker around the knee tracker on that side (or, without one, a knee estimated halfway up to the waist), at most 65 cm from where it was covered. The roles come from SteamVR's Manage Trackers, or else from Standable. Without a waist tracker it is the plain hold. SteamVR only. Off by default |
 | `useSteamVRRooms` | See [below](#use-steamvrs-rooms). On by default |
 | `showRepeatersInSteamVR` | Lists Doorman repeaters in SteamVR's device list, for their status. On by default. Restart SteamVR after changing it |
 | `baseStations` | Turning base stations on and off over Bluetooth: `manage` turns it on, `autoPower` turns them on and off with SteamVR/Monado, `sleep` is `standby` or `off` for 2.0 base stations. See [Base stations](basestations.md#turning-base-stations-on-and-off) |

@@ -1711,6 +1711,10 @@ void Ui::SettingsPage() {
   ImGui::BeginDisabled(!st.value("holdCoveredTrackers", false) && !st.value("holdCoveredControllers", false));
   slider("holdCoveredSeconds", TR("Keep them for"), TR("Longer covers drift more"), 5, 300, 5, TR("%.0f s"), 10);
   ImGui::EndDisabled();
+  ImGui::BeginDisabled(!st.value("holdCoveredTrackers", false));
+  toggle("moveCoveredLegs", TR("Move covered legs"),
+         TR("A covered foot or knee swings around the joint above it. Needs tracker roles and a waist tracker"));
+  ImGui::EndDisabled();
   ImGui::BeginDisabled(!steamvr);
   toggle("showRepeatersInSteamVR", TR("Show repeaters in SteamVR"), TR("Restart SteamVR after changing it"));
   ImGui::EndDisabled();
