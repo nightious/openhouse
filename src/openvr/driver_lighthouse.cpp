@@ -3085,9 +3085,8 @@ class Provider : public IServerTrackedDeviceProvider {
       const char* from = "SteamVR";
       if (VRSettings()) {
         char value[64]{};
-        EVRSettingsError error = VRSettingsError_None;
-        VRSettings()->GetString("trackers", ("/devices/" + d->RegisteredType()).c_str(), value, sizeof value, &error);
-        if (error == VRSettingsError_None) role = lh::runtime::SteamVRTrackerRole(value);
+        VRSettings()->GetString("trackers", ("/devices/" + d->RegisteredType()).c_str(), value, sizeof value);
+        role = lh::runtime::SteamVRTrackerRole(value);
       }
       if (const auto it = standableRoles_.find(serial); role == lh::BodyRole::None && it != standableRoles_.end()) {
         role = it->second;
