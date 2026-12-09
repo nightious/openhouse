@@ -326,7 +326,7 @@ class Session {
   // reported as tracking (Running_OK) while it coasts and holds, since VRChat freezes a tracker reported out
   // of range. Off, 10 s by default.
   // With legs, a covered knee or foot tracker (SetBodyRoles) also swings around the joint above it.
-  virtual void SetHoldCovered(bool trackers, bool controllers, double seconds, bool legs = false) {
+  virtual void SetHoldCovered(bool trackers, bool controllers, double seconds, bool legs) {
     (void)trackers; (void)controllers; (void)seconds; (void)legs;
   }
   // Serial -> body role (SteamVR's tracker roles, or Standable's), for SetHoldCovered's legs.
