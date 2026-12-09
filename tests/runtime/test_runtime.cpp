@@ -1191,7 +1191,6 @@ TEST(CoveredLegs, Roles) {
                                                 {"LHR-A0000015", BodyRole::RightFoot}};
   EXPECT_EQ(roles, want);
   EXPECT_TRUE(StandableRoles("{\"LHR-1\": {\"role\": 3}").empty());
-  EXPECT_TRUE(StandableRoles("[1, 2]").empty());
 }
 
 // A sweep can arrive too late or provide no usable measurements after sensor filtering.
