@@ -1407,8 +1407,11 @@ void SessionImpl::MoveCoveredLeg(Device& d) {
     Emit(SessionEventType::Log, d.info.serial, d.info.serial + ": covered: moving with the leg around " + (estimated ? "an estimated knee" : d.legRef));
   }
   const Eigen::Vector3d refNow = ref->tracker->Output().worldFromImu.translation(), pivotNow = refNow + (*d.legPivot0 - d.legRef0);
-  const Eigen::Vector3d p = CoveredLegPosition(d.legStart->translation(), *d.legPivot0, pivotNow, d.legStart->linear(), now.linear());
-  d.tracker->MoveHeld(pivot == CoveredPivot::Knee ? CoveredFootOnFloor(p, refNow, hold->first.translation().y(), d.legLength) : p);
+  const Eigen::Isometry3d& start = *d.legStart;
+  const Eigen::Vector3d p = CoveredLegPosition(start.translation(), *d.legPivot0, pivotNow, start.linear(), now.linear());
+  if (pivot != CoveredPivot::Knee) return d.tracker->MoveHeld(p);
+  const Eigen::Vector3d swing = CoveredLegPosition(start.translation(), *d.legPivot0, pivotNow, start.linear(), now.linear(), INFINITY);
+  d.tracker->MoveHeld(CoveredFootOnFloor(swing, p, refNow, hold->first.translation().y(), d.legLength));
 }
 
 void SessionImpl::ObserveBaseConfig(const DeviceId& id, const BaseConfig& config, const BaseDynamicState& dynamic) {
