@@ -3,7 +3,7 @@
    scripts/stage-firmwares.py reads DONGLE_FW_VERSION from here. */
 #pragma once
 
-#define DONGLE_FW_VERSION 0x0050
+#define DONGLE_FW_VERSION 0x0051
 #define DML_VERSION_IDX    0x6A000034u        /* Valve nRF52 radios: SteamVR reads it as a unix time; keep it */
                                               /* newer than Valve's (0x5D27B2A9) so nothing "updates" it back */
 #define DML_VERSION_HTC    0x0A000027u        /* HTC radios (Tracker 3.0 etc.) */
