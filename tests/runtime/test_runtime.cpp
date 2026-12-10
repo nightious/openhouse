@@ -1050,11 +1050,11 @@ TEST(DeviceRecovery, CoveredTrackerHoldsOnItsGyro) {
     const Eigen::Isometry3d held = t->Output().worldFromImu;
     LighthouseDirect::Seed seed;
     seed.base = 1; seed.calibrated = true; seed.time = 14.1;
-    seed.baseFromImu.translation() = Eigen::Vector3d(0.05, 0, -2);
+    seed.baseFromImu.translation() = Eigen::Vector3d(0.03, 0.04, -2);
     ASSERT_TRUE(A::Core(*t).SeedPose(seed));
     A::UpdateOutput(*t);
     EXPECT_FALSE(A::HoldingDark(*t));
-    EXPECT_TRUE(logged(*t, "hold ended (light back, correction 5.0 cm 1.0 deg)"));
+    EXPECT_TRUE(logged(*t, "hold ended (light back, correction 5.0 cm (4.0 cm up) 1.0 deg, plain hold 5.0 cm)"));
     const TrackerOutput o = t->Output();
     EXPECT_TRUE(o.valid);
     EXPECT_LT((o.worldFromImu.translation() - held.translation()).norm(), 1e-9);
@@ -1075,7 +1075,8 @@ TEST(DeviceRecovery, CoveredTrackerHoldsOnItsGyro) {
     seed.baseFromImu.translation() = Eigen::Vector3d(0, 0, -2);  // where it was covered
     ASSERT_TRUE(A::Core(*t).SeedPose(seed));
     A::UpdateOutput(*t);
-    EXPECT_TRUE(logged(*t, "hold ended (light back, correction 10.0 cm"));
+    // light back where it was covered: the plain hold would have been right
+    EXPECT_TRUE(logged(*t, "hold ended (light back, correction 10.0 cm (0.0 cm up) 1.0 deg, plain hold 0.0 cm)"));
     EXPECT_LT((t->Output().worldFromImu.translation() - moved).norm(), 1e-9);
     EXPECT_FALSE(t->CoveredHold());
     t->MoveHeld(hold->first.translation());  // not held: does nothing
@@ -1168,6 +1169,10 @@ TEST(CoveredLegs, SwingsAroundThePivot) {
                                                      Eigen::AngleAxisd(M_PI, Eigen::Vector3d::UnitX()).toRotationMatrix() * r0);
   EXPECT_NEAR((clamped - low).norm(), 0.65, 1e-12);
   EXPECT_GT(clamped.y(), low.y());  // towards where the swing went
+  // a pivot picked up late, after the shin turned 90 deg: MoveCoveredLeg starts from the pose at pickup
+  // (legStart), so the foot stays put; from the hold's start it would jump the 58 cm the turn made
+  EXPECT_LT((CoveredLegPosition(foot, knee, knee, bent, bent) - foot).norm(), 1e-12);
+  EXPECT_GT((CoveredLegPosition(foot, knee, knee, r0, bent) - foot).norm(), 0.5);
 }
 
 TEST(CoveredLegs, Roles) {
