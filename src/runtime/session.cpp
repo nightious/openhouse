@@ -508,6 +508,12 @@ class SessionImpl final : public Session, public InputSinkBase {
   double lastSave_ = 0;
   std::atomic<bool> running_{false}, finished_{false}, stop_{false};
   std::atomic<bool> warming_{false};  // replay: before the window
+  double captureStart_ = -1;          // replay: the capture's first host time
+  bool LightHidden(const Device& d) const {  // SessionOptions::replayHideLight
+    for (const auto& h : options_.replayHideLight)
+      if (captureStart_ >= 0 && h.serial == d.info.serial && now_ - captureStart_ >= h.from && now_ - captureStart_ < h.to) return true;
+    return false;
+  }
   std::thread replay_;
   // Room solver.
   KeyframeStore keyframes_;
@@ -697,7 +703,7 @@ void SessionImpl::ReplayMain() {
     finished_ = true;
     return;
   }
-  double firstHost = 0, wallStart = 0, captureStart = -1;
+  double firstHost = 0, wallStart = 0;
   bool first = true;
   std::set<uint16_t> skipped;  // endpoints of devices outside replayOnly
   std::FILE* trace = options_.replayTracePath.empty() ? nullptr : std::fopen(options_.replayTracePath.c_str(), "w");
@@ -710,8 +716,8 @@ void SessionImpl::ReplayMain() {
                  },
                  [&](const usb::RawReport& r) {
                    if (stop_) return;
-                   if (captureStart < 0 && r.hostTime > 0) captureStart = r.hostTime;  // header-time reports carry 0
-                   const double at = captureStart < 0 ? 0 : r.hostTime - captureStart;
+                   if (captureStart_ < 0 && r.hostTime > 0) captureStart_ = r.hostTime;  // header-time reports carry 0
+                   const double at = captureStart_ < 0 ? 0 : r.hostTime - captureStart_;
                    if (skipped.count(r.ep)) return;
                    // Before the window: decoded (attach, protocol negotiation, clock), but
                    // no IMU or light reaches the trackers.
@@ -1226,6 +1232,7 @@ void SessionImpl::OnLightPulse(const DeviceId& id, const LightPulse& pulse) {
   auto found = devices_.find(id);
   if (found == devices_.end() || !found->second.tracker) return;
   Touch(found->second, pulse.time);
+  if (LightHidden(found->second)) return;
   if (pulse.width >= 56e-6 && pulse.width <= 140e-6) found->second.lastGoodLight = now_;  // a sync flash
   found->second.lastPulse = now_;
   found->second.lastPulseDeviceTime = pulse.time;
@@ -1276,6 +1283,7 @@ void SessionImpl::OnLh2SensorWord(const DeviceId& id, const Lh2SensorWord& word)
   auto found = devices_.find(id);
   if (found == devices_.end() || !found->second.tracker) return;
   Touch(found->second, word.time);
+  if (LightHidden(found->second)) return;
   found->second.tracker->OnLh2SensorWord(word);
 }
 
