@@ -128,7 +128,7 @@ msgstr "Devre dışı"
 #: apps/openhouse-overlay/ui.cpp:95
 #, c-format
 msgid "Held (covered), %.0f s"
-msgstr ""
+msgstr "Korunuyor (örtülü), %.0f sn"
 
 #: apps/openhouse-overlay/ui.cpp:96
 msgid "Tracking"
@@ -537,21 +537,21 @@ msgstr "IMU'su bozuk cihazlar için"
 
 #: apps/openhouse-overlay/ui.cpp:804
 msgid "Keep when covered"
-msgstr ""
+msgstr "Örtülünce koru"
 
 #: apps/openhouse-overlay/ui.cpp:806
 #, c-format
 msgid "Keep %s when covered"
-msgstr ""
+msgstr "%s örtülünce korunuyor"
 
 #: apps/openhouse-overlay/ui.cpp:806
 #, c-format
 msgid "Don't keep %s when covered"
-msgstr ""
+msgstr "%s örtülünce korunmuyor"
 
 #: apps/openhouse-overlay/ui.cpp:807
 msgid "Off: it's lost when covered"
-msgstr ""
+msgstr "Kapalıyken örtülünce kaybolur"
 
 #: apps/openhouse-overlay/ui.cpp:810
 msgid "Light"
