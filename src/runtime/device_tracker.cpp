@@ -1087,9 +1087,12 @@ void DeviceTracker::UpdateOutput() {
     if (darkPose_) {  // light back after a covered hold: glide from the held pose
       offsetP_ = darkPose_->translation() - p;
       offsetQ_ = (Eigen::Quaterniond(darkPose_->rotation()) * q.conjugate()).normalized();
-      char text[96];
-      std::snprintf(text, sizeof text, "light back, correction %.1f cm %.1f deg", offsetP_.norm() * 100,
-                    Eigen::AngleAxisd(offsetQ_).angle() * 57.29577951308232);
+      // "up": how far the light pose is above the held one (negative: below). "plain hold": what holding the
+      // start pose would have missed by, the same as the correction unless the session moved the pose.
+      char text[160];
+      std::snprintf(text, sizeof text, "light back, correction %.1f cm (%.1f cm up) %.1f deg, plain hold %.1f cm", offsetP_.norm() * 100,
+                    0.0 - offsetP_.y() * 100, Eigen::AngleAxisd(offsetQ_).angle() * 57.29577951308232,
+                    (darkStart_.translation() - p).norm() * 100);
       EndHoldDark(text);
     }
   } else {
