@@ -1310,22 +1310,30 @@ TEST(CoveredLegs, FootOnTheFloor) {
   const Eigen::Vector3d knee(0, 0.2, 0), foot(0.4, 0, 0);
   const double L = (knee - foot).norm();
   // the knee raised 20 cm with L = 0.45 m: the foot stays at y0, 0.403 m out, towards the hip
-  const Eigen::Vector3d raised = CoveredFootOnFloor(Eigen::Vector3d(0.4, 0.1, 0), Eigen::Vector3d(0, 0.2, 0), 0, 0.45);
+  const Eigen::Vector3d raised = CoveredFootOnFloor(Eigen::Vector3d(0.4, 0.1, 0), Eigen::Vector3d(0.4, 0.1, 0), Eigen::Vector3d(0, 0.2, 0), 0, 0.45);
   EXPECT_NEAR(raised.y(), 0, 1e-12);
   EXPECT_NEAR(raised.x(), std::sqrt(0.45 * 0.45 - 0.2 * 0.2), 1e-12);
   EXPECT_NEAR(raised.x(), 0.403, 5e-4);
   // the knee out of reach (|h| >= L): the phase 3 estimate as it is
   const Eigen::Vector3d estimate(0.3, 0.25, 0.1);
-  EXPECT_EQ(CoveredFootOnFloor(estimate, Eigen::Vector3d(0, 0.5, 0), 0, 0.45), estimate);
-  EXPECT_EQ(CoveredFootOnFloor(estimate, Eigen::Vector3d(0, -0.45, 0), 0, 0.45), estimate);
+  EXPECT_EQ(CoveredFootOnFloor(estimate, estimate, Eigen::Vector3d(0, 0.5, 0), 0, 0.45), estimate);
+  EXPECT_EQ(CoveredFootOnFloor(estimate, estimate, Eigen::Vector3d(0, -0.45, 0), 0, 0.45), estimate);
   // a pure ankle pitch (the foot turned 30 deg in the leg's plane, the knee still): the swing would move it 23 cm,
   // the floor rule leaves it in place
   const Eigen::Matrix3d pitched = Eigen::AngleAxisd(30 * M_PI / 180, Eigen::Vector3d::UnitZ()).toRotationMatrix();
   const Eigen::Vector3d swung = CoveredLegPosition(foot, knee, knee, Eigen::Matrix3d::Identity(), pitched);
   EXPECT_GT((swung - foot).norm(), 0.2);
-  EXPECT_LT((CoveredFootOnFloor(swung, knee, 0, L) - foot).norm(), 1e-9);
+  EXPECT_LT((CoveredFootOnFloor(swung, swung, knee, 0, L) - foot).norm(), 1e-9);
   // a knee that comes back mid-hold after an estimated swing lifted the foot 15 cm: back at y0
-  EXPECT_NEAR(CoveredFootOnFloor(foot + Eigen::Vector3d(0, 0.15, 0), knee, 0, L).y(), 0, 1e-12);
+  const Eigen::Vector3d lifted = foot + Eigen::Vector3d(0, 0.15, 0);
+  EXPECT_NEAR(CoveredFootOnFloor(lifted, lifted, knee, 0, L).y(), 0, 1e-12);
+  // the knee walked 1 m in x: the swing's 65 cm clamp would turn the foot behind the knee (0.8 m); the unclamped
+  // swing keeps it ahead, at 1.2 m, as MoveCoveredLeg passes it
+  const Eigen::Vector3d knee2(0, 0.4, 0), foot2(0.2, 0, 0), walked(1, 0, 0);
+  const Eigen::Matrix3d I = Eigen::Matrix3d::Identity();
+  const Eigen::Vector3d clamped = CoveredLegPosition(foot2, knee2, knee2 + walked, I, I);
+  const Eigen::Vector3d unclamped = CoveredLegPosition(foot2, knee2, knee2 + walked, I, I, INFINITY);
+  EXPECT_LT((CoveredFootOnFloor(unclamped, clamped, knee2 + walked, 0, (knee2 - foot2).norm()) - Eigen::Vector3d(1.2, 0, 0)).norm(), 1e-9);
 }
 
 TEST(CoveredLegs, Roles) {
