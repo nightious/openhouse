@@ -89,9 +89,10 @@ ImVec4 DeviceColor(const Device& d) {
   return kBad;
 }
 
-const char* DeviceStateText(const Device& d) {
+std::string DeviceStateText(const Device& d) {
   if (!d.connected) return TR("Off");
   if (!d.enabled) return TR("Disabled");
+  if (d.holdLeft > 0) return lh::i18n::Fmt(TR("Held (covered), %.0f s"), d.holdLeft);
   if (d.state == "tracking") return TR("Tracking");
   if (d.state == "coasting") return TR("Coasting");
   if (d.state == "lost") return TR("Lost");
@@ -613,7 +614,7 @@ void Ui::Overview() {
         page_ = Page::Devices;
       }
       ImGui::TableNextColumn(); ImGui::TextUnformatted(d.serial.c_str());
-      ImGui::TableNextColumn(); ImGui::TextColored(DeviceColor(d), "%s", DeviceStateText(d));
+      ImGui::TableNextColumn(); ImGui::TextColored(DeviceColor(d), "%s", DeviceStateText(d).c_str());
       ImGui::TableNextColumn();
       if (d.battery) {
         char text[24];
@@ -728,7 +729,7 @@ void Ui::Devices() {
     ImGui::TableNextColumn();
     ImGui::TextDisabled(TR("State"));
     ImGui::TableNextColumn();
-    ImGui::TextColored(DeviceColor(*d), "%s", DeviceStateText(*d));
+    ImGui::TextColored(DeviceColor(*d), "%s", DeviceStateText(*d).c_str());
     if (d->battery) Row(TR("Battery"), "%s", (d->charging ? lh::i18n::Fmt(TR("%d%% (charging)"), *d->battery) : lh::i18n::Fmt("%d%%", *d->battery)).c_str());
     else Row(TR("Battery"), "-");
     Row(TR("Primary base"), "%s", d->primary.empty() ? "-" : BaseName(s, d->primary).c_str());

@@ -15,7 +15,7 @@
 //                     "observations","sigma","learned","status","p":[x,y,z],"q":[w,x,y,z],"faults"}],
 //           "devices":[{"serial","role","model","connected","enabled","imuDisabled","holdCovered","battery","charging",
 //                       "state","result","valid","p","q","v","primary","bases":[...],
-//                       "coverage":[{"base","frames","sensors"}],"basesSeen":N}],
+//                       "coverage":[{"base","frames","sensors"}],"basesSeen":N,"holdLeft":S}],
 //           "receivers":[{"serial","connected", Doorman slots: "firmware","firmwareOld" (the dongle's),
 //                         "radio","radioOld" (the device's radio; Old: older than the driver's),
 //                         "radioIncompatible" (too old to track with until updated),

@@ -80,6 +80,7 @@ struct DevicePose {
   // output stage's prediction and smoothing) and its host time.
   std::array<double, 3> filterPosition{};
   double filterTime = 0;
+  double holdLeft = 0;          // s left of a covered hold (SetHoldCovered), 0 when not held
 };
 
 // Decoded controller and tracker inputs. A tracker power button reports systemClick.

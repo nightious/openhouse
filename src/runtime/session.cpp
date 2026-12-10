@@ -1884,6 +1884,7 @@ DevicePose SessionImpl::MakePose(const Device& d) const {
   pose.primaryBase = out.primary;
   pose.bases = out.bases;
   pose.coverage = out.coverage;
+  pose.holdLeft = out.holdLeft;
   pose.updates = out.updates;
   pose.filterPosition = {out.filterPosition.x(), out.filterPosition.y(), out.filterPosition.z()};
   pose.filterTime = d.haveClock ? HostTime(d, out.filterTime) : now_;

@@ -984,6 +984,7 @@ TEST(DeviceRecovery, CoveredTrackerHoldsOnItsGyro) {
     EXPECT_EQ(o.state, TrackingState::Coasting);
     EXPECT_EQ(o.result, TrackingResult::RunningOk);  // VRChat freezes out-of-range trackers
     EXPECT_NEAR(o.deviceTime, 20.1, 1e-6);
+    EXPECT_NEAR(o.holdLeft, 2.0, 0.01);  // of the 10 s cap, held since 12.1 s (the overlay's countdown)
     EXPECT_LT((o.worldFromImu.translation() - start.translation()).norm(), 1e-9);
     EXPECT_TRUE(o.velocity.isZero() && o.angularVelocity.isZero() && o.coverage.empty());
     const Eigen::Matrix3d turned = start.rotation() * Eigen::AngleAxisd(8 * kRate, Eigen::Vector3d::UnitZ()).toRotationMatrix();
@@ -993,6 +994,7 @@ TEST(DeviceRecovery, CoveredTrackerHoldsOnItsGyro) {
     imu(*t, 22.05, 22.2);
     EXPECT_FALSE(A::HoldingDark(*t));
     EXPECT_FALSE(t->Output().valid);
+    EXPECT_EQ(t->Output().holdLeft, 0);
     EXPECT_TRUE(logged(*t, "hold ended (time limit)"));
   }
   {  // a 0.2 s IMU gap is turned across
