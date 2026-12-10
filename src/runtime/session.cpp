@@ -1377,7 +1377,7 @@ void SessionImpl::MoveCoveredLeg(Device& d) {
     d.legRef = ref->info.serial;
     d.legRef0 = ref->tracker->Output().worldFromImu.translation();
     d.legPivot0 = estimated ? Eigen::Vector3d(now.translation() + 0.54 * (d.legRef0 - now.translation())) : d.legRef0;
-    Emit(SessionEventType::Log, d.info.serial, "covered: moving with the leg around " + (estimated ? "an estimated knee" : d.legRef));
+    Emit(SessionEventType::Log, d.info.serial, d.info.serial + ": covered: moving with the leg around " + (estimated ? "an estimated knee" : d.legRef));
   }
   const auto ref = devices_.find(d.legRef);
   if (ref == devices_.end() || !live(ref->first, ref->second)) return;
