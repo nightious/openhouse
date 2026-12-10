@@ -145,7 +145,8 @@ void TelemetryServer::PublishState(double time, const SessionSnapshot& snapshot,
                        {"valid", pose.valid}, {"p", json::array({p[0], p[1], p[2]})},
                        {"q", json::array({q[0], q[1], q[2], q[3]})}, {"v", Vec(pose.velocity)},
                        {"primary", pose.primaryBase ? BaseName(pose.primaryBase) : ""}, {"bases", inFilter},
-                       {"coverage", coverage}, {"basesSeen", seeing}, {"result", ResultName(pose.result)}});
+                       {"coverage", coverage}, {"basesSeen", seeing}, {"result", ResultName(pose.result)},
+                       {"holdLeft", pose.holdLeft}});
   }
   json rx = json::array();
   for (const auto& r : receivers) {
