@@ -367,7 +367,9 @@ class SessionImpl final : public Session, public InputSinkBase {
     };
     std::map<int, Scouted> scouted;
     bool scoutCovered = false;  // ScoutCovers, as last logged
-    // MoveCoveredLeg: the pivot at the hold's start, and the device it follows (its position then).
+    // MoveCoveredLeg: the held pose and the pivot when the pivot was picked up (the hold's start, or
+    // later if the waist was covered then), and the device it follows (its position then).
+    std::optional<Eigen::Isometry3d> legStart;
     std::optional<Eigen::Vector3d> legPivot0;
     Eigen::Vector3d legRef0 = Eigen::Vector3d::Zero();
     std::string legRef;
@@ -1349,6 +1351,7 @@ void SessionImpl::MoveCoveredLeg(Device& d) {
   const auto role = bodyRoles_.find(d.info.serial);
   if (!hold || role == bodyRoles_.end() || role->second == BodyRole::None || role->second == BodyRole::Waist) {
     d.legPivot0.reset();
+    d.legStart.reset();
     return;
   }
   // A detached, silent or disabled device never runs Process again, so its last output stays valid.
@@ -1364,21 +1367,22 @@ void SessionImpl::MoveCoveredLeg(Device& d) {
   };
   Device* waist = find(BodyRole::Waist);
   if (!waist || waist->tracker->CoveredHold()) return;
-  const auto& [start, now] = *hold;
+  const Eigen::Isometry3d& now = hold->second;
   if (!d.legPivot0) {
+    d.legStart = now;  // a late pickup starts from here, not the hold's start, so the leg doesn't jump
     const bool foot = role->second == BodyRole::LeftFoot || role->second == BodyRole::RightFoot;
     Device* ref = !foot ? waist : find(role->second == BodyRole::LeftFoot ? BodyRole::LeftKnee : BodyRole::RightKnee);
     const bool estimated = !ref;
     if (estimated) ref = waist;
     d.legRef = ref->info.serial;
     d.legRef0 = ref->tracker->Output().worldFromImu.translation();
-    d.legPivot0 = estimated ? Eigen::Vector3d(start.translation() + 0.54 * (d.legRef0 - start.translation())) : d.legRef0;
+    d.legPivot0 = estimated ? Eigen::Vector3d(now.translation() + 0.54 * (d.legRef0 - now.translation())) : d.legRef0;
     Emit(SessionEventType::Log, d.info.serial, "covered: moving with the leg around " + (estimated ? "an estimated knee" : d.legRef));
   }
   const auto ref = devices_.find(d.legRef);
   if (ref == devices_.end() || !live(ref->first, ref->second)) return;
   const Eigen::Vector3d pivotNow = ref->second.tracker->Output().worldFromImu.translation() + (*d.legPivot0 - d.legRef0);
-  d.tracker->MoveHeld(CoveredLegPosition(start.translation(), *d.legPivot0, pivotNow, start.linear(), now.linear()));
+  d.tracker->MoveHeld(CoveredLegPosition(d.legStart->translation(), *d.legPivot0, pivotNow, d.legStart->linear(), now.linear()));
 }
 
 void SessionImpl::ObserveBaseConfig(const DeviceId& id, const BaseConfig& config, const BaseDynamicState& dynamic) {
