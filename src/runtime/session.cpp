@@ -1260,6 +1260,7 @@ void SessionImpl::OnLh2BeamWord(const DeviceId& id, const Lh2BeamWord& word) {
   auto found = devices_.find(id);
   if (found == devices_.end() || !found->second.tracker) return;
   Touch(found->second, word.time);
+  if (LightHidden(found->second)) return;
   found->second.lastGoodLight = now_;
   found->second.lastBeam = lastLh2Light_ = now_;
   found->second.lastBeamDeviceTime = word.time;
