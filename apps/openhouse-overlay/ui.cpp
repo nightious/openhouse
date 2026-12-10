@@ -796,6 +796,15 @@ void Ui::Devices() {
     if (ImGui::Checkbox(TR("Disable IMU (optical only, use only if faulty IMU)"), &imuOff))
       Send(json{{"cmd", "imu"}, {"serial", d->serial}, {"enabled", !imuOff}}.dump(), lh::i18n::Fmt(imuOff ? TR("IMU off %s") : TR("IMU on %s"), d->serial.c_str()));
     Tip(TR("For a device with a broken IMU"));
+    // grayed out while its group's "Keep covered" is off
+    const json st = Settings(s);
+    ImGui::BeginDisabled(!st.value(d->role == "controller" ? "holdCoveredControllers" : d->role == "tracker" ? "holdCoveredTrackers" : "", false));
+    bool hold = d->holdCovered;
+    if (ImGui::Checkbox(TR("Keep when covered"), &hold))
+      Send(json{{"cmd", "holdCovered"}, {"serial", d->serial}, {"enabled", hold}}.dump(),
+           lh::i18n::Fmt(hold ? TR("Keep %s when covered") : TR("Don't keep %s when covered"), d->serial.c_str()));
+    Tip(TR("Off: it's lost when covered"));
+    ImGui::EndDisabled();
   }
   ImGui::SeparatorText(TR("Light"));
   if (d->coverage.empty()) ImGui::TextDisabled(TR("None"));

@@ -2120,6 +2120,73 @@ TEST(MixedLight, TheCommandLineWins) {
   EXPECT_TRUE(MixedFromSettings(R"({"mixedLight": false})", true).enabled);
 }
 
+// Per-device opt-out of the covered hold (#219 phase 4): settings.json "holdCoveredExcept", read, and saved only
+// when non-empty or already there.
+TEST(CoveredHold, ExceptListIsReadAndSaved) {
+  const auto path = (std::filesystem::temp_directory_path() /
+                     ("lh-test-hold-except-" + std::to_string(lh::platform::ProcessId()) + ".json")).string();
+  auto run = [&](const std::string& text, const std::function<void(Session&)>& change) {
+    { std::ofstream(path) << text; }
+    SessionOptions options;
+    options.replayPath = "no-such-capture.lhraw";  // Start reads the settings, then fails to open it
+    options.settingsPath = path;
+    auto session = Session::Create(options);
+    std::string error;
+    session->Start(&error);
+    change(*session);
+    session->Stop();
+    session.reset();
+    std::ifstream in(path);
+    return nlohmann::json::parse(in, nullptr, false);
+  };
+  // read: putting LHR-A back saves an empty list (it was there)
+  auto j = run(R"({"holdCoveredExcept": ["LHR-A"]})", [](Session& s) { s.SetDeviceHoldCovered("LHR-A", true); });
+  EXPECT_EQ(j.value("holdCoveredExcept", nlohmann::json(nullptr)), nlohmann::json::array());
+  // not there and nothing left out: not written
+  j = run(R"({"disabledDevices": []})", [](Session& s) { s.SetDeviceHoldCovered("LHR-B", true); });
+  EXPECT_FALSE(j.contains("holdCoveredExcept"));
+  j = run(R"({"disabledDevices": []})", [](Session& s) { s.SetDeviceHoldCovered("LHR-B", false); });
+  EXPECT_EQ(j.value("holdCoveredExcept", nlohmann::json(nullptr)), nlohmann::json({"LHR-B"}));
+  std::filesystem::remove(path);
+}
+
+// A listed tracker is never held: covered (its light hidden in a replay), it's lost; another one is held.
+TEST(CoveredHold, ListedDeviceIsNeverHeld) {
+  const std::string capture = TestCapture("lh2-five-devices/input.lhraw");
+  if (!std::filesystem::exists(capture)) GTEST_SKIP();
+  const auto path = (std::filesystem::temp_directory_path() /
+                     ("lh-test-hold-listed-" + std::to_string(lh::platform::ProcessId()) + ".json")).string();
+  { std::ofstream(path) << R"({"holdCoveredExcept": ["LHR-002169E6"]})"; }
+  SessionOptions options;
+  options.replayPath = capture;
+  options.replayRealtime = false;
+  options.roomMapPath = "";
+  options.settingsPath = path;
+  options.replayHideLight = {{"LHR-002169E6", 8, 20}, {"LHR-69965007", 8, 20}};
+  options.replayTo = 14;  // the holds start at ~10 s
+  auto session = Session::Create(options);
+  session->SetHoldCovered(true, false, 60, false);
+  std::string error;
+  ASSERT_TRUE(session->Start(&error)) << error;
+  std::map<std::string, bool> held;
+  bool listed = true;
+  const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(120);
+  while (!session->Finished() && std::chrono::steady_clock::now() < deadline) {
+    for (const auto& e : session->PollEvents())
+      if (e.text.find("covered: holding") != std::string::npos) held[e.serial] = true;
+    for (const auto& d : session->Snapshot().devices)
+      if (d.info.serial == "LHR-002169E6") listed = d.info.holdCovered;
+    std::this_thread::sleep_for(std::chrono::milliseconds(2));
+  }
+  for (const auto& e : session->PollEvents())
+    if (e.text.find("covered: holding") != std::string::npos) held[e.serial] = true;
+  session->Stop();
+  std::filesystem::remove(path);
+  EXPECT_FALSE(listed);
+  EXPECT_FALSE(held["LHR-002169E6"]);
+  EXPECT_TRUE(held["LHR-69965007"]);
+}
+
 // A room learned before device model scales were applied (no "modelScale") keeps its
 // bases, unlocked and less certain, once: the solver refines them in the same room.
 TEST(RoomMap, RoomLearnedWithoutModelScalesIsRefinedOnce) {
