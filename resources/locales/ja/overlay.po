@@ -129,7 +129,7 @@ msgstr "無効"
 #: apps/openhouse-overlay/ui.cpp:95
 #, c-format
 msgid "Held (covered), %.0f s"
-msgstr ""
+msgstr "保持中（隠れている）、残り %.0f 秒"
 
 #: apps/openhouse-overlay/ui.cpp:96
 msgid "Tracking"
@@ -538,21 +538,21 @@ msgstr "IMU が故障したデバイス向け"
 
 #: apps/openhouse-overlay/ui.cpp:804
 msgid "Keep when covered"
-msgstr ""
+msgstr "隠れても保持"
 
 #: apps/openhouse-overlay/ui.cpp:806
 #, c-format
 msgid "Keep %s when covered"
-msgstr ""
+msgstr "%s を隠れても保持"
 
 #: apps/openhouse-overlay/ui.cpp:806
 #, c-format
 msgid "Don't keep %s when covered"
-msgstr ""
+msgstr "%s を隠れたら保持しない"
 
 #: apps/openhouse-overlay/ui.cpp:807
 msgid "Off: it's lost when covered"
-msgstr ""
+msgstr "オフにすると、隠れたときにロストします"
 
 #: apps/openhouse-overlay/ui.cpp:810
 msgid "Light"

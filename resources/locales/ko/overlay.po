@@ -137,7 +137,7 @@ msgstr "비활성화됨"
 #: apps/openhouse-overlay/ui.cpp:95
 #, c-format
 msgid "Held (covered), %.0f s"
-msgstr ""
+msgstr "유지 중(가려짐), %.0f초 남음"
 
 #: apps/openhouse-overlay/ui.cpp:96
 msgid "Tracking"
@@ -546,21 +546,21 @@ msgstr "IMU가 고장 난 기기용"
 
 #: apps/openhouse-overlay/ui.cpp:804
 msgid "Keep when covered"
-msgstr ""
+msgstr "가려져도 유지"
 
 #: apps/openhouse-overlay/ui.cpp:806
 #, c-format
 msgid "Keep %s when covered"
-msgstr ""
+msgstr "가려져도 %s 유지"
 
 #: apps/openhouse-overlay/ui.cpp:806
 #, c-format
 msgid "Don't keep %s when covered"
-msgstr ""
+msgstr "가려지면 %s 유지 안 함"
 
 #: apps/openhouse-overlay/ui.cpp:807
 msgid "Off: it's lost when covered"
-msgstr ""
+msgstr "끄면 가려졌을 때 추적을 잃습니다"
 
 #: apps/openhouse-overlay/ui.cpp:810
 msgid "Light"
