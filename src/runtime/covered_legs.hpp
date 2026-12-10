@@ -19,6 +19,22 @@ inline Eigen::Vector3d CoveredLegPosition(const Eigen::Vector3d& p0, const Eigen
   return move.norm() > kMaxMove ? Eigen::Vector3d(p0 + move.normalized() * kMaxMove) : p;
 }
 
+// What a covered knee or foot swings around: a knee around the waist; a foot around its knee tracker, else an
+// estimated knee on the line to the waist. A pivot is usable lit, or held and moved itself; a held one that
+// nothing moves would only pass its drift on. None: the plain hold, and the pickup cleared, so a pivot that comes
+// back is picked up late, from the pose then, without a jump. A different pivot is picked up afresh the same way.
+enum class CoveredPivot { None, Waist, EstimatedKnee, Knee };
+struct PivotCandidate {
+  bool live = false, held = false, moved = false;
+  bool Usable() const { return live && (!held || moved); }
+};
+inline CoveredPivot CoveredPivotChoice(BodyRole role, const PivotCandidate& waist, const PivotCandidate& knee) {
+  const bool foot = role == BodyRole::LeftFoot || role == BodyRole::RightFoot;
+  if (foot && knee.Usable()) return CoveredPivot::Knee;
+  if (!waist.Usable()) return CoveredPivot::None;
+  return foot ? CoveredPivot::EstimatedKnee : CoveredPivot::Waist;
+}
+
 // SteamVR's settings "trackers" value ("TrackerRole_LeftFoot").
 inline BodyRole SteamVRTrackerRole(const std::string& role) {
   static const std::map<std::string, BodyRole> kRoles = {

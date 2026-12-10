@@ -1373,23 +1373,29 @@ void SessionImpl::MoveCoveredLeg(Device& d) {
     }
     return nullptr;
   };
+  const auto candidate = [](const Device* o) {
+    return o ? PivotCandidate{true, bool(o->tracker->CoveredHold()), bool(o->legPivot0)} : PivotCandidate{};
+  };
+  const bool foot = role->second == BodyRole::LeftFoot || role->second == BodyRole::RightFoot;
   Device* waist = find(BodyRole::Waist);
-  if (!waist || waist->tracker->CoveredHold()) return;
+  Device* knee = foot ? find(role->second == BodyRole::LeftFoot ? BodyRole::LeftKnee : BodyRole::RightKnee) : nullptr;
+  const CoveredPivot pivot = CoveredPivotChoice(role->second, candidate(waist), candidate(knee));
+  const Device* ref = pivot == CoveredPivot::Knee ? knee : pivot == CoveredPivot::None ? nullptr : waist;
+  if (!ref || (d.legPivot0 && d.legRef != ref->info.serial)) {  // a foot's pivot is the waist only as an estimated knee
+    d.legPivot0.reset();
+    d.legStart.reset();
+  }
+  if (!ref) return;
   const Eigen::Isometry3d& now = hold->second;
   if (!d.legPivot0) {
     d.legStart = now;  // a late pickup starts from here, not the hold's start, so the leg doesn't jump
-    const bool foot = role->second == BodyRole::LeftFoot || role->second == BodyRole::RightFoot;
-    Device* ref = !foot ? waist : find(role->second == BodyRole::LeftFoot ? BodyRole::LeftKnee : BodyRole::RightKnee);
-    const bool estimated = !ref;
-    if (estimated) ref = waist;
+    const bool estimated = pivot == CoveredPivot::EstimatedKnee;
     d.legRef = ref->info.serial;
     d.legRef0 = ref->tracker->Output().worldFromImu.translation();
     d.legPivot0 = estimated ? Eigen::Vector3d(now.translation() + 0.54 * (d.legRef0 - now.translation())) : d.legRef0;
     Emit(SessionEventType::Log, d.info.serial, d.info.serial + ": covered: moving with the leg around " + (estimated ? "an estimated knee" : d.legRef));
   }
-  const auto ref = devices_.find(d.legRef);
-  if (ref == devices_.end() || !live(ref->first, ref->second)) return;
-  const Eigen::Vector3d pivotNow = ref->second.tracker->Output().worldFromImu.translation() + (*d.legPivot0 - d.legRef0);
+  const Eigen::Vector3d pivotNow = ref->tracker->Output().worldFromImu.translation() + (*d.legPivot0 - d.legRef0);
   d.tracker->MoveHeld(CoveredLegPosition(d.legStart->translation(), *d.legPivot0, pivotNow, d.legStart->linear(), now.linear()));
 }
 

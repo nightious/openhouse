@@ -1200,6 +1200,28 @@ TEST(CoveredLegs, SwingsAroundThePivot) {
   EXPECT_GT((CoveredLegPosition(foot, knee, knee, r0, bent) - foot).norm(), 0.5);
 }
 
+// Which pivot (phase 4): a foot prefers its knee tracker, and only the waist and an estimated knee need the waist.
+TEST(CoveredLegs, PivotChoice) {
+  const PivotCandidate none, lit{true, false, false}, heldStill{true, true, false}, heldMoved{true, true, true};
+  const auto foot = BodyRole::LeftFoot, knee = BodyRole::RightKnee;
+  // a foot follows its lit knee under a held waist; a held knee that the waist moves serves too
+  EXPECT_EQ(CoveredPivotChoice(foot, heldStill, lit), CoveredPivot::Knee);
+  EXPECT_EQ(CoveredPivotChoice(foot, none, lit), CoveredPivot::Knee);
+  EXPECT_EQ(CoveredPivotChoice(foot, lit, heldMoved), CoveredPivot::Knee);
+  // a held knee nothing moves: the waist's estimated knee, or the plain hold under a held waist
+  EXPECT_EQ(CoveredPivotChoice(foot, lit, heldStill), CoveredPivot::EstimatedKnee);
+  EXPECT_EQ(CoveredPivotChoice(foot, heldStill, heldStill), CoveredPivot::None);
+  // a waist covered and lit again mid-hold: the knee lets go (the pickup cleared) and picks up again late
+  EXPECT_EQ(CoveredPivotChoice(knee, lit, none), CoveredPivot::Waist);
+  EXPECT_EQ(CoveredPivotChoice(knee, heldStill, none), CoveredPivot::None);
+  EXPECT_EQ(CoveredPivotChoice(knee, none, none), CoveredPivot::None);
+  EXPECT_EQ(CoveredPivotChoice(knee, lit, lit), CoveredPivot::Waist);  // a knee has no knee
+  // a knee that comes back mid-hold takes over from the estimated one
+  EXPECT_EQ(CoveredPivotChoice(foot, lit, none), CoveredPivot::EstimatedKnee);
+  EXPECT_EQ(CoveredPivotChoice(foot, lit, lit), CoveredPivot::Knee);
+  // either way the new pickup starts from the pose at that moment: no jump (SwingsAroundThePivot)
+}
+
 TEST(CoveredLegs, Roles) {
   EXPECT_EQ(SteamVRTrackerRole("TrackerRole_Waist"), BodyRole::Waist);
   EXPECT_EQ(SteamVRTrackerRole("TrackerRole_LeftKnee"), BodyRole::LeftKnee);
