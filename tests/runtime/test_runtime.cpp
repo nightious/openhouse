@@ -175,7 +175,6 @@ struct DeviceTrackerTestAccess {
   static LighthouseDirect& Core(DeviceTracker& d) { return *d.filter_; }
   static direct::DirectFilter& Filter(DeviceTracker& d) { return d.filter_->FilterForTest(); }
   static bool HasCarry(const DeviceTracker& d) { return d.carry_.has_value(); }
-  static bool HoldingDark(const DeviceTracker& d) { return d.darkPose_.has_value(); }
   static void SetHeldPose(DeviceTracker& d, const Eigen::Isometry3d& pose) { d.heldPose_ = pose; }
   static bool HasHeldPose(const DeviceTracker& d) { return d.heldPose_.has_value(); }
   static void UpdateOutput(DeviceTracker& d) { d.UpdateOutput(); }
@@ -974,7 +973,7 @@ TEST(DeviceRecovery, CoveredTrackerHoldsOnItsGyro) {
 
   {  // the whole turn shows; valid, coasting, in place, deviceTime advancing; ends at the 10 s cap
     auto t = covered(true, true);
-    ASSERT_TRUE(A::HoldingDark(*t));
+    ASSERT_TRUE(t->CoveredHold().has_value());
     EXPECT_TRUE(logged(*t, "covered: holding the pose on the gyro"));
     A::UpdateOutput(*t);
     const Eigen::Isometry3d start = t->Output().worldFromImu;
@@ -990,9 +989,9 @@ TEST(DeviceRecovery, CoveredTrackerHoldsOnItsGyro) {
     const Eigen::Matrix3d turned = start.rotation() * Eigen::AngleAxisd(8 * kRate, Eigen::Vector3d::UnitZ()).toRotationMatrix();
     EXPECT_LT(angle(o.worldFromImu, turned), 1e-4) << "turned " << angle(o.worldFromImu, start.rotation()) * 180 / M_PI << " deg";
     imu(*t, 20.1, 22.05);
-    EXPECT_TRUE(A::HoldingDark(*t));
+    EXPECT_TRUE(t->CoveredHold().has_value());
     imu(*t, 22.05, 22.2);
-    EXPECT_FALSE(A::HoldingDark(*t));
+    EXPECT_FALSE(t->CoveredHold().has_value());
     EXPECT_FALSE(t->Output().valid);
     EXPECT_EQ(t->Output().holdLeft, 0);
     EXPECT_TRUE(logged(*t, "hold ended (time limit)"));
@@ -1003,39 +1002,39 @@ TEST(DeviceRecovery, CoveredTrackerHoldsOnItsGyro) {
     const Eigen::Isometry3d start = t->Output().worldFromImu;
     imu(*t, 12.1, 13.0);
     imu(*t, 13.2, 14.0);
-    ASSERT_TRUE(A::HoldingDark(*t));
+    ASSERT_TRUE(t->CoveredHold().has_value());
     const Eigen::Matrix3d turned = start.rotation() * Eigen::AngleAxisd(1.9 * kRate, Eigen::Vector3d::UnitZ()).toRotationMatrix();
     EXPECT_LT(angle(t->Output().worldFromImu, turned), 1e-4);
   }
   {  // a 0.3 s IMU gap ends it
     auto t = covered(true, true);
     imu(*t, 12.1, 13.0);
-    ASSERT_TRUE(A::HoldingDark(*t));
+    ASSERT_TRUE(t->CoveredHold().has_value());
     imu(*t, 13.299, 13.3);
-    EXPECT_FALSE(A::HoldingDark(*t));
+    EXPECT_FALSE(t->CoveredHold().has_value());
     EXPECT_FALSE(t->Output().valid);
     EXPECT_TRUE(logged(*t, "hold ended (IMU gap)"));
   }
   {  // a clipped gyro sample ends it
     auto t = covered(true, true);
     imu(*t, 12.1, 12.5);
-    ASSERT_TRUE(A::HoldingDark(*t));
+    ASSERT_TRUE(t->CoveredHold().has_value());
     imu(*t, 12.5, 12.501, 0x20);
-    EXPECT_FALSE(A::HoldingDark(*t));
+    EXPECT_FALSE(t->CoveredHold().has_value());
     EXPECT_FALSE(t->Output().valid);
     EXPECT_TRUE(logged(*t, "hold ended (gyro clipped)"));
   }
   {  // no carried calibration: no hold
     auto t = covered(true, false);
     EXPECT_FALSE(A::HasCarry(*t));
-    EXPECT_FALSE(A::HoldingDark(*t));
+    EXPECT_FALSE(t->CoveredHold().has_value());
     imu(*t, 12.1, 12.2);
     EXPECT_FALSE(t->Output().valid);
   }
   {  // the setting off: as before
     auto t = covered(false, true);
     EXPECT_TRUE(A::HasCarry(*t));
-    EXPECT_FALSE(A::HoldingDark(*t));
+    EXPECT_FALSE(t->CoveredHold().has_value());
     imu(*t, 12.1, 12.2);
     EXPECT_FALSE(t->Output().valid);
   }
@@ -1043,7 +1042,7 @@ TEST(DeviceRecovery, CoveredTrackerHoldsOnItsGyro) {
     auto t = covered(true, true);
     imu(*t, 12.1, 12.5);
     t->SetImuDisabled(true);
-    EXPECT_FALSE(A::HoldingDark(*t));
+    EXPECT_FALSE(t->CoveredHold().has_value());
     EXPECT_TRUE(logged(*t, "hold ended (IMU disabled)"));
   }
   {  // light back: the output starts at the held pose
@@ -1055,7 +1054,7 @@ TEST(DeviceRecovery, CoveredTrackerHoldsOnItsGyro) {
     seed.baseFromImu.translation() = Eigen::Vector3d(0.03, 0.04, -2);
     ASSERT_TRUE(A::Core(*t).SeedPose(seed));
     A::UpdateOutput(*t);
-    EXPECT_FALSE(A::HoldingDark(*t));
+    EXPECT_FALSE(t->CoveredHold().has_value());
     EXPECT_TRUE(logged(*t, "hold ended (light back, correction 5.0 cm (4.0 cm up) 1.0 deg, plain hold 5.0 cm)"));
     const TrackerOutput o = t->Output();
     EXPECT_TRUE(o.valid);
@@ -1313,7 +1312,6 @@ TEST(CoveredLegs, FootOnTheFloor) {
   const Eigen::Vector3d raised = CoveredFootOnFloor(Eigen::Vector3d(0.4, 0.1, 0), Eigen::Vector3d(0.4, 0.1, 0), Eigen::Vector3d(0, 0.2, 0), 0, 0.45);
   EXPECT_NEAR(raised.y(), 0, 1e-12);
   EXPECT_NEAR(raised.x(), std::sqrt(0.45 * 0.45 - 0.2 * 0.2), 1e-12);
-  EXPECT_NEAR(raised.x(), 0.403, 5e-4);
   // the knee out of reach (|h| >= L): the phase 3 estimate as it is
   const Eigen::Vector3d estimate(0.3, 0.25, 0.1);
   EXPECT_EQ(CoveredFootOnFloor(estimate, estimate, Eigen::Vector3d(0, 0.5, 0), 0, 0.45), estimate);
