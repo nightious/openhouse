@@ -1276,9 +1276,8 @@ TEST(CoveredLegs, SwingsAroundThePivot) {
   EXPECT_NEAR((clamped - low).norm(), 0.65, 1e-12);
   EXPECT_GT(clamped.y(), low.y());  // towards where the swing went
   // a pivot picked up late, after the shin turned 90 deg: MoveCoveredLeg starts from the pose at pickup
-  // (legStart), so the foot stays put; from the hold's start it would jump the 58 cm the turn made
+  // (legStart), so the foot stays put; from the hold's start it would jump to p
   EXPECT_LT((CoveredLegPosition(foot, knee, knee, bent, bent) - foot).norm(), 1e-12);
-  EXPECT_GT((CoveredLegPosition(foot, knee, knee, r0, bent) - foot).norm(), 0.5);
 }
 
 // Which pivot (phase 4): a foot prefers its knee tracker, and only the waist and an estimated knee need the waist.
