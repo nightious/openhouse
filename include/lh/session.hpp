@@ -25,6 +25,8 @@
 
 namespace lh {
 
+enum class BodyRole { None, Waist, LeftKnee, RightKnee, LeftFoot, RightFoot };
+
 struct Pose {
   std::array<double, 3> position{};                 // meters
   std::array<double, 4> orientation{1, 0, 0, 0};    // w, x, y, z
@@ -78,6 +80,7 @@ struct DevicePose {
   // output stage's prediction and smoothing) and its host time.
   std::array<double, 3> filterPosition{};
   double filterTime = 0;
+  double holdLeft = 0;          // s left of a covered hold (SetHoldCovered), 0 when not held
 };
 
 // Decoded controller and tracker inputs. A tracker power button reports systemClick.
@@ -120,6 +123,7 @@ struct DeviceInfo {
   bool connected = false;
   bool enabled = true;          // disabled devices are listed but ignored entirely
   bool imuDisabled = false;     // optical-only tracking (settings.json disableImuDevices)
+  bool holdCovered = true;      // kept when covered, with its group's hold on (settings.json holdCoveredExcept)
   std::optional<int> batteryPercent;
   bool charging = false;
   std::string configJson;       // full device JSON (empty for bases)
@@ -291,6 +295,12 @@ struct SessionOptions {
   MixedLightOptions mixedLight;
   // Replay: capture times (s, as replayFrom) at which that switch flips, as it did live.
   std::vector<double> replayMixedSwitch;
+  // Replay: one device's light dropped between two capture times (s, as replayFrom), as if covered.
+  struct HiddenLight {
+    std::string serial;
+    double from = 0, to = 0;
+  };
+  std::vector<HiddenLight> replayHideLight;
 };
 
 class Session {
@@ -319,6 +329,18 @@ class Session {
   // (glide time constants, s; 0 = at once) and whether poses carry the acceleration for
   // the host to predict with. Defaults 0.06 s, 0.06 s, true.
   virtual void SetOutputTuning(double positionSmoothing, double rotationSmoothing, bool reportAcceleration) = 0;
+  // settings.json "holdCoveredTrackers"/"holdCoveredControllers"/"holdCoveredSeconds": a tracker (or controller)
+  // that loses all light keeps a valid pose, held in place and turned by its gyro, for up to that long, and is
+  // reported as tracking (Running_OK) while it coasts and holds, since VRChat freezes a tracker reported out
+  // of range. Off, 10 s by default.
+  // With legs, a covered knee or foot tracker (SetBodyRoles) also swings around the joint above it.
+  // One device left out of SetHoldCovered (lost when covered); saved in settings.json (holdCoveredExcept).
+  virtual void SetDeviceHoldCovered(const std::string& serial, bool hold) { (void)serial, (void)hold; }
+  virtual void SetHoldCovered(bool trackers, bool controllers, double seconds, bool legs) {
+    (void)trackers; (void)controllers; (void)seconds; (void)legs;
+  }
+  // Serial -> body role (SteamVR's tracker roles, or Standable's), for SetHoldCovered's legs.
+  virtual void SetBodyRoles(const std::map<std::string, BodyRole>& roles) { (void)roles; }
   // Applied at once: devices that stop reading both kinds of base station go back to the
   // usual choice of light mode, and those that start go to LH2 mode to time the 2.0 stations.
   virtual void SetMixedLight(const MixedLightOptions& options) = 0;

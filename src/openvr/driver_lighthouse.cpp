@@ -123,6 +123,8 @@ bool StartUpdaterApp(const std::vector<std::string>& args) {
 #include "lh/session.hpp"
 #include "hand_skeleton.hpp"
 #include "runtime/mapped_input.hpp"
+#include "runtime/covered_legs.hpp"
+#include "runtime/model_scale.hpp"
 #include <nlohmann/json.hpp>
 #include "raw_alignment.hpp"
 #include "steam_rooms.hpp"
@@ -558,6 +560,13 @@ class Device : public ITrackedDeviceServerDriver {
     return error == TrackedProp_Success ? std::string(value) : std::string();
   }
   const DeviceStatic& Info() const { return info_; }
+  // A tracker's path in SteamVR ("/devices/<this>"), which saved tracker roles and TrackingOverrides go
+  // by: as the stock driver names it, HTC's "htc/vive_tracker<serial>", any other maker's its config's
+  // type or else "lighthouse/<serial>".
+  std::string RegisteredType() const {
+    return HtcTracker() ? "htc/vive_tracker" + info_.serial
+                        : !info_.registeredType.empty() ? info_.registeredType : "lighthouse/" + info_.serial;
+  }
   // The thumbstick deadzone the hand skeleton's thumb honours (SteamVR's, ApplyThumbDeadzone):
   // set by the provider, read wherever the skeleton is updated.
   void SetStickDeadzone(float radius) { stickDeadzone_.store(radius); }
@@ -994,12 +1003,7 @@ class Device : public ITrackedDeviceServerDriver {
         if (htc && EqualsNoCase(renderModel, "{htc}vr_tracker_vive_1_0") && info_.model.rfind("VIVE Tracker 3.0", 0) == 0)
           renderModel = "{htc}vr_tracker_vive_3_0";
         const std::string profile = htc || info_.inputProfile.empty() ? "{htc}/input/vive_tracker_profile.json" : info_.inputProfile;
-        // The device's path in SteamVR ("/devices/<this>"), which saved tracker roles and
-        // TrackingOverrides go by: as the stock driver names it, HTC's "htc/vive_tracker<serial>",
-        // any other maker's its config's type or else "lighthouse/<serial>".
-        const std::string registered = htc ? "htc/vive_tracker" + info_.serial
-                                           : !info_.registeredType.empty() ? info_.registeredType
-                                                                           : "lighthouse/" + info_.serial;
+        const std::string registered = RegisteredType();
         props->SetStringProperty(c, Prop_ManufacturerName_String, info_.manufacturer.empty() ? "HTC" : info_.manufacturer.c_str());
         props->SetStringProperty(c, Prop_ModelNumber_String, info_.model.empty() ? "VIVE Tracker" : info_.model.c_str());
         props->SetStringProperty(c, Prop_ResourceRoot_String, root.c_str());
@@ -2281,7 +2285,9 @@ class Provider : public IServerTrackedDeviceProvider {
   static std::optional<SettingType> OverlaySetting(const std::string& key) {
     static const std::map<std::string, SettingType> keys = {
         {"positionSmoothingMs", SettingType::Number}, {"rotationSmoothingMs", SettingType::Number},
-        {"predictWithAcceleration", SettingType::Bool},
+        {"predictWithAcceleration", SettingType::Bool}, {"holdCoveredTrackers", SettingType::Bool},
+        {"holdCoveredControllers", SettingType::Bool}, {"holdCoveredSeconds", SettingType::Number},
+        {"moveCoveredLegs", SettingType::Bool},
         {"hideLostDevices", SettingType::Bool}, {"lostGraceMs", SettingType::Number},
         {"mixedLight", SettingType::Bool}, {"mixedLightControllers", SettingType::Bool},
         {"mixedLightTrackers", SettingType::Bool}, {"mixedLightScout", SettingType::Bool},
@@ -2636,6 +2642,10 @@ class Provider : public IServerTrackedDeviceProvider {
       session_->SetDeviceImuDisabled(serial, !j.value("enabled", true));
       return true;
     }
+    if (cmd == "holdCovered") {
+      session_->SetDeviceHoldCovered(serial, j.value("enabled", true));
+      return true;
+    }
     if (cmd == "pair") {
       const double seconds = std::clamp(j.value("seconds", 30.0), 0.0, 300.0);
       return session_->SetPairing(text("receiver"), seconds) || (*error = "no receiver " + text("receiver"), false);
@@ -2981,10 +2991,17 @@ class Provider : public IServerTrackedDeviceProvider {
     const double rotation = std::clamp(number("rotationSmoothingMs", 60), 0.0, 1000.0) / 1000.0;
     const bool acceleration = flag(f, "predictWithAcceleration", true);
     session_->SetOutputTuning(position, rotation, acceleration);
+    const bool holdCovered = flag(f, "holdCoveredTrackers", false), holdControllers = flag(f, "holdCoveredControllers", false);
+    const double holdSeconds = std::clamp(number("holdCoveredSeconds", 10), 2.0, 300.0);
+    const bool moveLegs = flag(f, "moveCoveredLegs", false);
+    session_->SetHoldCovered(holdCovered, holdControllers, holdSeconds, moveLegs);
+    if (moveLegs && steamvrHostNow()) ApplyBodyRoles();
     g_lostGrace = std::clamp(number("lostGraceMs", 0), 0.0, 500.0) / 1000.0;
     g_hideLost = flag(f, "hideLostDevices", true);
     applied_ = {{"positionSmoothingMs", position * 1000}, {"rotationSmoothingMs", rotation * 1000},
-                {"predictWithAcceleration", acceleration}, {"hideLostDevices", g_hideLost.load()},
+                {"predictWithAcceleration", acceleration}, {"holdCoveredTrackers", holdCovered},
+                {"holdCoveredControllers", holdControllers}, {"holdCoveredSeconds", holdSeconds},
+                {"moveCoveredLegs", moveLegs}, {"hideLostDevices", g_hideLost.load()},
                 {"lostGraceMs", g_lostGrace * 1000}, {"useSteamVRRooms", flag(f, "useSteamVRRooms", true)},
                 {"showRepeatersInSteamVR", flag(f, "showRepeatersInSteamVR", true)}};
     if (const auto names = f.find("trackerNames"); names != f.end() && names->is_object())
@@ -3060,6 +3077,42 @@ class Provider : public IServerTrackedDeviceProvider {
   // SteamVR's deadzone (applied later, to the stick's actions only) hides the drift everywhere
   // else. The skeleton honours SteamVR's thumbstick deadzone, followed live (once a second, with
   // the other tuning); HandSkeleton keeps a small minimum where there is none (Monado, unset).
+  // Move covered legs (#219): each tracker's body role, SteamVR's own first, else Standable's (its
+  // <install>/saves/dm_devices.json, re-read when it changes). A change is logged once.
+  std::map<std::string, std::string> bodyRoleLogged_;
+  std::map<std::string, lh::BodyRole> standableRoles_;
+  std::filesystem::file_time_type standableTime_{};
+  void ApplyBodyRoles() {
+    namespace fs = std::filesystem;
+    std::error_code ec;
+    if (const std::string dir = lh::runtime::DriverResourceDirectory("standable"); !dir.empty()) {
+      const fs::path file = fs::u8path(dir).parent_path() / "saves" / "dm_devices.json";
+      if (const auto t = fs::last_write_time(file, ec); !ec && t != standableTime_) {
+        standableTime_ = t;
+        std::ifstream in(file, std::ios::binary);
+        standableRoles_ = lh::runtime::StandableRoles(std::string(std::istreambuf_iterator<char>(in), {}));
+      }
+    }
+    std::map<std::string, lh::BodyRole> roles;
+    for (const auto& [serial, d] : devices_) {
+      if (d->Info().role != lh::DeviceRole::Tracker) continue;
+      lh::BodyRole role = lh::BodyRole::None;
+      const char* from = "SteamVR";
+      if (VRSettings()) {
+        char value[64]{};
+        VRSettings()->GetString("trackers", ("/devices/" + d->RegisteredType()).c_str(), value, sizeof value);
+        role = lh::runtime::SteamVRTrackerRole(value);
+      }
+      if (const auto it = standableRoles_.find(serial); role == lh::BodyRole::None && it != standableRoles_.end()) {
+        role = it->second;
+        from = "Standable";
+      }
+      if (role != lh::BodyRole::None) roles[serial] = role;
+      const std::string text = std::string("body role ") + lh::runtime::BodyRoleName(role) + (role == lh::BodyRole::None ? "" : std::string(" (") + from + ")");
+      if (bodyRoleLogged_[serial] != text) Log(serial + ": " + (bodyRoleLogged_[serial] = text));
+    }
+    session_->SetBodyRoles(roles);
+  }
   float thumbDeadzone_ = 0;
   void ApplyThumbDeadzone() {
     float dz = 0;

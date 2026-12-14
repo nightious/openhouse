@@ -21,6 +21,7 @@
 
 #include "lh/input_sink.hpp"
 #include "lh/session.hpp"
+#include "runtime/covered_legs.hpp"
 #include "runtime/device_role.hpp"
 #include "runtime/device_tracker.hpp"
 #include "runtime/index_input.hpp"
@@ -913,6 +914,448 @@ TEST(DeviceRecovery, OcclusionCoastsForTheStockTimeoutAndKeepsCalibration) {
   EXPECT_TRUE(epoch);
 }
 
+// A tracker under a blanket (#219): with holdCoveredTrackers, the 2 s no-light reset keeps its output
+// valid, held in place and turned by its gyro with the carried calibration, until the cap, an IMU gap,
+// a clipped gyro sample or the IMU turned off; light coming back glides from the held pose.
+TEST(DeviceRecovery, CoveredTrackerHoldsOnItsGyro) {
+  using A = DeviceTrackerTestAccess;
+  TrackedObjectModel model;
+  model.points = {{{-0.08, -0.07, -0.02}}, {{0.08, -0.07, 0.02}}, {{-0.08, 0.07, 0.03}},
+                  {{0.08, 0.07, -0.03}}, {{0, 0, 0.08}}, {{0.04, 0.01, -0.06}}};
+  model.normals.assign(6, {0, 0, 1});
+  for (int i = 0; i < 6; ++i) model.channelToIndex[i] = i;
+  RoomMap room;
+  room.OnBaseSeen(Config(1), {});
+  ASSERT_TRUE(room.EstablishOrigin(1, {0.0, 0.0}, 1e-6));
+  constexpr double kRate = 0.5 * M_PI / 180, kBias = 0.01;  // rad/s: the turn, and the gyro's bias
+  // Tracked until 10 s, dark since: the stock timeout resets it at 12.1 s.
+  auto covered = [&](bool hold, bool calibrated, double cap = 10) {
+    auto t = std::make_unique<DeviceTracker>("LHR-COVERED", model, &room);
+    t->OnBaseConfig(Config(1), {});
+    t->SetHoldDark(hold, cap);
+    LighthouseDirect::Seed seed;
+    seed.base = 1; seed.calibrated = calibrated; seed.time = 10.0;
+    seed.baseFromImu.translation() = Eigen::Vector3d(0, 0, -2);
+    EXPECT_TRUE(A::Core(*t).SeedPose(seed));
+    A::Filter(*t).x[19] = kBias;  // carried with the calibration
+    A::Check(*t, 11.9);
+    A::UpdateOutput(*t);
+    EXPECT_TRUE(t->Output().valid);
+    // dark ~2 s, coasting before the reset: reported as tracking only with the hold on
+    EXPECT_EQ(t->Output().result, hold ? TrackingResult::RunningOk : TrackingResult::RunningOutOfRange);
+    A::Check(*t, 12.1);
+    EXPECT_FALSE(A::Core(*t).Bootstrapped());
+    return t;
+  };
+  // 1 kHz, turning about the IMU's z at `rate`, the accelerometer reading `up` (shaken +-`shake` in x); the
+  // output updated every 10 ms.
+  auto imu = [&](DeviceTracker& t, double from, double to, uint32_t saturated = 0, double rate = 0.5 * M_PI / 180 /* kRate */, double shake = 0,
+                 Eigen::Vector3d up = {0, 9.81, 0}) {
+    for (int k = 1; from + 0.001 * k <= to + 1e-9; ++k) {
+      ImuSample s;
+      s.time = from + 0.001 * k;
+      s.gyro = {kBias, 0, rate};
+      s.accel = {up.x() + (k % 2 ? shake : -shake), up.y(), up.z()};
+      s.saturated = saturated;
+      t.OnImu(s);
+      if (k % 10 == 0) A::UpdateOutput(t);
+    }
+    A::UpdateOutput(t);
+  };
+  auto logged = [](DeviceTracker& t, const char* text) {
+    bool found = false;
+    for (const auto& line : t.TakeLogs()) found |= line.find(text) != std::string::npos;
+    return found;
+  };
+  auto angle = [](const Eigen::Isometry3d& a, const Eigen::Matrix3d& b) {
+    return Eigen::AngleAxisd(Eigen::Quaterniond(a.rotation()).conjugate() * Eigen::Quaterniond(b)).angle();
+  };
+
+  {  // the whole turn shows; valid, coasting, in place, deviceTime advancing; ends at the 10 s cap
+    auto t = covered(true, true);
+    ASSERT_TRUE(t->CoveredHold().has_value());
+    EXPECT_TRUE(logged(*t, "covered: holding the pose on the gyro"));
+    A::UpdateOutput(*t);
+    const Eigen::Isometry3d start = t->Output().worldFromImu;
+    imu(*t, 12.1, 20.1);
+    const TrackerOutput o = t->Output();
+    EXPECT_TRUE(o.valid);
+    EXPECT_EQ(o.state, TrackingState::Coasting);
+    EXPECT_EQ(o.result, TrackingResult::RunningOk);  // VRChat freezes out-of-range trackers
+    EXPECT_NEAR(o.deviceTime, 20.1, 1e-6);
+    EXPECT_NEAR(o.holdLeft, 2.0, 0.01);  // of the 10 s cap, held since 12.1 s (the overlay's countdown)
+    EXPECT_LT((o.worldFromImu.translation() - start.translation()).norm(), 1e-9);
+    EXPECT_TRUE(o.velocity.isZero() && o.angularVelocity.isZero() && o.coverage.empty());
+    const Eigen::Matrix3d turned = start.rotation() * Eigen::AngleAxisd(8 * kRate, Eigen::Vector3d::UnitZ()).toRotationMatrix();
+    EXPECT_LT(angle(o.worldFromImu, turned), 1e-4) << "turned " << angle(o.worldFromImu, start.rotation()) * 180 / M_PI << " deg";
+    imu(*t, 20.1, 22.05);
+    EXPECT_TRUE(t->CoveredHold().has_value());
+    imu(*t, 22.05, 22.2);
+    EXPECT_FALSE(t->CoveredHold().has_value());
+    EXPECT_FALSE(t->Output().valid);
+    EXPECT_EQ(t->Output().holdLeft, 0);
+    EXPECT_TRUE(logged(*t, "hold ended (time limit)"));
+  }
+  {  // a 0.2 s IMU gap is turned across
+    auto t = covered(true, true);
+    A::UpdateOutput(*t);
+    const Eigen::Isometry3d start = t->Output().worldFromImu;
+    imu(*t, 12.1, 13.0);
+    imu(*t, 13.2, 14.0);
+    ASSERT_TRUE(t->CoveredHold().has_value());
+    const Eigen::Matrix3d turned = start.rotation() * Eigen::AngleAxisd(1.9 * kRate, Eigen::Vector3d::UnitZ()).toRotationMatrix();
+    EXPECT_LT(angle(t->Output().worldFromImu, turned), 1e-4);
+  }
+  {  // a 0.3 s IMU gap ends it
+    auto t = covered(true, true);
+    imu(*t, 12.1, 13.0);
+    ASSERT_TRUE(t->CoveredHold().has_value());
+    imu(*t, 13.299, 13.3);
+    EXPECT_FALSE(t->CoveredHold().has_value());
+    EXPECT_FALSE(t->Output().valid);
+    EXPECT_TRUE(logged(*t, "hold ended (IMU gap)"));
+  }
+  {  // a clipped gyro sample ends it
+    auto t = covered(true, true);
+    imu(*t, 12.1, 12.5);
+    ASSERT_TRUE(t->CoveredHold().has_value());
+    imu(*t, 12.5, 12.501, 0x20);
+    EXPECT_FALSE(t->CoveredHold().has_value());
+    EXPECT_FALSE(t->Output().valid);
+    EXPECT_TRUE(logged(*t, "hold ended (gyro clipped)"));
+  }
+  {  // no carried calibration: no hold
+    auto t = covered(true, false);
+    EXPECT_FALSE(A::HasCarry(*t));
+    EXPECT_FALSE(t->CoveredHold().has_value());
+    imu(*t, 12.1, 12.2);
+    EXPECT_FALSE(t->Output().valid);
+  }
+  {  // the setting off: as before
+    auto t = covered(false, true);
+    EXPECT_TRUE(A::HasCarry(*t));
+    EXPECT_FALSE(t->CoveredHold().has_value());
+    imu(*t, 12.1, 12.2);
+    EXPECT_FALSE(t->Output().valid);
+  }
+  {  // the IMU turned off ends it
+    auto t = covered(true, true);
+    imu(*t, 12.1, 12.5);
+    t->SetImuDisabled(true);
+    EXPECT_FALSE(t->CoveredHold().has_value());
+    EXPECT_TRUE(logged(*t, "hold ended (IMU disabled)"));
+  }
+  {  // light back: the output starts at the held pose
+    auto t = covered(true, true);
+    imu(*t, 12.1, 14.1);
+    const Eigen::Isometry3d held = t->Output().worldFromImu;
+    LighthouseDirect::Seed seed;
+    seed.base = 1; seed.calibrated = true; seed.time = 14.1;
+    seed.baseFromImu.translation() = Eigen::Vector3d(0.03, 0.04, -2);
+    ASSERT_TRUE(A::Core(*t).SeedPose(seed));
+    A::UpdateOutput(*t);
+    EXPECT_FALSE(t->CoveredHold().has_value());
+    EXPECT_TRUE(logged(*t, "hold ended (light back, correction 5.0 cm (4.0 cm up) 1.0 deg, plain hold 5.0 cm)"));
+    const TrackerOutput o = t->Output();
+    EXPECT_TRUE(o.valid);
+    EXPECT_LT((o.worldFromImu.translation() - held.translation()).norm(), 1e-9);
+    EXPECT_LT(angle(o.worldFromImu, held.rotation()), 1e-9);
+  }
+  {  // moved while held (covered legs): the output follows, and light back glides from there
+    auto t = covered(true, true);
+    imu(*t, 12.1, 14.1);
+    const auto hold = t->CoveredHold();
+    ASSERT_TRUE(hold);
+    const Eigen::Vector3d moved = hold->first.translation() + Eigen::Vector3d(0.04, 0, 0);
+    t->MoveHeld(moved);
+    EXPECT_LT((t->Output().worldFromImu.translation() - moved).norm(), 1e-12);
+    EXPECT_LT((t->CoveredHold()->second.translation() - moved).norm(), 1e-12);
+    EXPECT_LT((t->CoveredHold()->first.translation() - hold->first.translation()).norm(), 1e-12);  // the start stays
+    LighthouseDirect::Seed seed;
+    seed.base = 1; seed.calibrated = true; seed.time = 14.1;
+    seed.baseFromImu.translation() = Eigen::Vector3d(0, 0, -2);  // where it was covered
+    ASSERT_TRUE(A::Core(*t).SeedPose(seed));
+    A::UpdateOutput(*t);
+    // light back where it was covered: the plain hold would have been right
+    EXPECT_TRUE(logged(*t, "hold ended (light back, correction 4.0 cm (0.0 cm up) 1.0 deg, plain hold 0.0 cm)"));
+    EXPECT_LT((t->Output().worldFromImu.translation() - moved).norm(), 1e-9);
+    EXPECT_FALSE(t->CoveredHold());
+    t->MoveHeld(hold->first.translation());  // not held: does nothing
+    EXPECT_LT((t->Output().worldFromImu.translation() - moved).norm(), 1e-9);
+  }
+  {  // moved over 5 cm in one step (a late pickup, a pivot changing): the output glides there, as light coming back does
+    auto t = covered(true, true);
+    imu(*t, 12.1, 14.1);
+    const Eigen::Vector3d start = t->CoveredHold()->first.translation(), moved = start + Eigen::Vector3d(0.2, 0, 0);
+    t->MoveHeld(moved);
+    EXPECT_LT((t->Output().worldFromImu.translation() - start).norm(), 1e-12);  // no jump
+    EXPECT_LT((t->CoveredHold()->second.translation() - moved).norm(), 1e-12);
+    imu(*t, 14.1, 14.2);
+    const double gone = (t->Output().worldFromImu.translation() - start).norm();
+    EXPECT_GT(gone, 0.02);
+    EXPECT_LT(gone, 0.15);
+    t->MoveHeld(moved);  // the session moves it each update; no step, nothing new to glide
+    imu(*t, 14.2, 15.2);
+    EXPECT_LT((t->Output().worldFromImu.translation() - moved).norm(), 1e-3);
+  }
+  {  // light back 20 cm away while it lies at rest: the stillness of the hold doesn't pin the old pose
+    auto t = covered(true, true);
+    imu(*t, 12.1, 14.1, 0, 0);  // at rest past the 0.5 s settle
+    const Eigen::Isometry3d held = t->Output().worldFromImu;
+    for (int k = 0; k < 200; ++k) {  // 2 s of light (each reseed is light at that time), still
+      LighthouseDirect::Seed seed;
+      seed.base = 1; seed.calibrated = true; seed.time = 14.1 + 0.01 * k;
+      seed.baseFromImu.translation() = Eigen::Vector3d(0.2, 0, -2);
+      ASSERT_TRUE(A::Core(*t).SeedPose(seed));
+      imu(*t, seed.time, seed.time + 0.01, 0, 0);
+    }
+    EXPECT_TRUE(logged(*t, "hold ended (light back, correction 20.0 cm"));
+    EXPECT_GT((t->Output().worldFromImu.translation() - held.translation()).norm(), 0.15);
+  }
+  // At rest (Phase 2): the rotation stops, the gyro's bias is learnt, the pose is levelled.
+  constexpr double kDeg = M_PI / 180;
+  {  // 0.1 deg/s off the carried bias: learnt in 30 s at rest; then shaken (not at rest) it barely turns
+    auto t = covered(true, true, 60);
+    A::UpdateOutput(*t);
+    const Eigen::Isometry3d start = t->Output().worldFromImu;
+    imu(*t, 12.1, 42.1, 0, 0.1 * kDeg);
+    const Eigen::Isometry3d rested = t->Output().worldFromImu;
+    EXPECT_LT(angle(rested, start.rotation()), 0.1 * kDeg);
+    imu(*t, 42.1, 52.1, 0, 0.1 * kDeg, 0.5);
+    EXPECT_LT(angle(t->Output().worldFromImu, rested.rotation()), 0.1 * kDeg);  // 1 deg unlearnt
+    t->SetHoldDark(false, 0);
+    std::string ended;
+    for (const auto& line : t->TakeLogs()) if (line.find("hold ended") != std::string::npos) ended = line;
+    const auto at = ended.find(", rested ");
+    ASSERT_NE(at, std::string::npos) << ended;
+    EXPECT_NEAR(std::stod(ended.substr(at + 9)), 29.5, 0.5) << ended;  // the 30 s at rest less the 0.5 s settle
+  }
+  {  // 0.28 deg/s off: learnt only up to 0.2 deg/s
+    auto t = covered(true, true, 60);
+    imu(*t, 12.1, 42.1, 0, 0.28 * kDeg);
+    const Eigen::Isometry3d rested = t->Output().worldFromImu;
+    imu(*t, 42.1, 52.1, 0, 0.28 * kDeg, 0.5);
+    EXPECT_NEAR(angle(t->Output().worldFromImu, rested.rotation()), 0.8 * kDeg, 0.05 * kDeg);
+    t->SetHoldDark(false, 0);
+    EXPECT_TRUE(logged(*t, "bias moved 0.20 deg/s"));
+  }
+  {  // the floor: a steady 0.2 deg/s turn reads as rest (2 deg in 10 s, hardly any shown)
+    auto t = covered(true, true, 60);
+    A::UpdateOutput(*t);
+    const Eigen::Isometry3d start = t->Output().worldFromImu;
+    imu(*t, 12.1, 22.1, 0, 0.2 * kDeg);
+    EXPECT_LT(angle(t->Output().worldFromImu, start.rotation()), 0.2 * kDeg);
+  }
+  {  // a 0.5 deg/s turn after rest leaves it: most of the 4 deg shows
+    auto t = covered(true, true, 60);
+    imu(*t, 12.1, 17.1, 0, 0);
+    const Eigen::Isometry3d rested = t->Output().worldFromImu;
+    imu(*t, 17.1, 25.1);
+    EXPECT_NEAR(angle(t->Output().worldFromImu, rested.rotation()), 4 * kDeg, 0.5 * kDeg);
+  }
+  {  // 5 deg off level at rest: levelled to the accelerometer within 15 s, the heading kept (once the room's level is settled)
+    for (double r = 100; r < 175; r += 0.01) { room.Advance(r); room.RefineOriginTilt(1, {0.0, 0.0}, 1e-6, r); }
+    ASSERT_TRUE(room.LevelSettled());
+    auto t = covered(true, true, 60);
+    A::UpdateOutput(*t);
+    const Eigen::Matrix3d start = t->Output().worldFromImu.rotation();
+    const Eigen::Vector3d up = start.transpose() * (Eigen::AngleAxisd(5 * kDeg, Eigen::Vector3d::UnitX()) * Eigen::Vector3d::UnitY());
+    imu(*t, 12.1, 27.1, 0, 0, 0, 9.81 * up);
+    const Eigen::Matrix3d end = t->Output().worldFromImu.rotation();
+    EXPECT_LT(std::acos(std::min(1.0, (end * up).y())), 0.5 * kDeg);
+    const Eigen::Quaterniond change(end * start.transpose());
+    EXPECT_LT(2 * std::abs(std::atan2(change.y(), change.w())), 0.01 * kDeg);  // no turn about world up
+  }
+  // The slide (phase 4, slideCoveredDevices; the room's level is settled from here on). 1 kHz, the accelerometer
+  // reading gravity plus `a` (world) in the held pose's frame, turning at `w` about the IMU's x (0: at rest).
+  auto slid = [&](DeviceTracker& t, double from, double to, Eigen::Vector3d a = Eigen::Vector3d::Zero(), double w = 0) {
+    for (int k = 1; from + 0.001 * k <= to + 1e-9; ++k) {
+      ImuSample s;
+      s.time = from + 0.001 * k;
+      s.gyro = {kBias + w, 0, 0};
+      const Eigen::Vector3d f = t.CoveredHold()->second.linear().transpose() * (a + Eigen::Vector3d(0, 9.81, 0));
+      s.accel = {f.x(), f.y(), f.z()};
+      t.OnImu(s);
+      if (k % 10 == 0) A::UpdateOutput(t);
+    }
+    return t.CoveredHold()->second.translation();
+  };
+  auto slider = [&]() {
+    auto t = covered(true, true, 60);
+    t->SetHoldDark(true, 60, true);
+    return t;
+  };
+  constexpr double kW = 0.05;  // rad/s: moving, not at rest
+  const Eigen::Vector3d push(0.2, 0, 0);
+  {  // only after a rest of 4 s or more: none at the start, none after 2 s
+    auto t = slider();
+    const Eigen::Vector3d p0 = t->CoveredHold()->first.translation();
+    EXPECT_LT((slid(*t, 12.1, 13.1, push, kW) - p0).norm(), 1e-12);
+    slid(*t, 13.1, 15.1);
+    EXPECT_LT((slid(*t, 15.1, 16.1, push, kW) - p0).norm(), 1e-12);
+    EXPECT_FALSE(logged(*t, "sliding"));
+    t->SetHoldDark(true, 60, false);  // and not unless listed
+    slid(*t, 16.1, 21.1);
+    EXPECT_LT((slid(*t, 21.1, 22.1, push, kW) - p0).norm(), 1e-12);
+  }
+  {  // after 5 s at rest, pushed 1 s then coasting: cut off at 1.5 s, at 0.1 + 0.1 m, flat
+    auto t = slider();
+    const Eigen::Vector3d p0 = slid(*t, 12.1, 17.1);
+    slid(*t, 17.1, 18.1, push, kW);
+    const Eigen::Vector3d end = slid(*t, 18.1, 20.1, Eigen::Vector3d::Zero(), kW);
+    EXPECT_TRUE(logged(*t, "slide ended (time limit) after 1.5 s, moved 20.0 cm, pulled back 0.0 cm"));
+    EXPECT_NEAR(end.x() - p0.x(), 0.2, 0.002);
+    EXPECT_NEAR(end.y(), p0.y(), 1e-9);
+  }
+  {  // pushed hard: at most 0.3 m in a slide, 0.5 m from where it was covered, sideways or up
+    auto t = slider();
+    const Eigen::Vector3d p0 = slid(*t, 12.1, 17.1);
+    EXPECT_NEAR((slid(*t, 17.1, 19.1, Eigen::Vector3d(2, 5, 0), kW) - p0).norm(), 0.3, 1e-9);
+    slid(*t, 19.1, 27.1);  // the 0.5 s mean and the turn settle first: rest from ~22 s
+    EXPECT_NEAR((slid(*t, 27.1, 29.1, Eigen::Vector3d(2, 0, 0), kW) - p0).norm(), 0.5, 1e-9);
+  }
+  {  // never while the session moves it (covered legs): one writer of the held position
+    auto t = slider();
+    slid(*t, 12.1, 17.1);
+    const Eigen::Vector3d at = slid(*t, 17.1, 17.2, push, kW);
+    t->MoveHeld(at);
+    EXPECT_LT((slid(*t, 17.2, 18.2, push, kW) - at).norm(), 1e-12);
+  }
+  {  // rest before 1.5 s: pulled back by half the velocity left times the slide's time, gliding
+    auto t = slider();
+    const Eigen::Vector3d p0 = slid(*t, 12.1, 17.1);
+    slid(*t, 17.1, 17.4, push);  // 0.9 cm, 0.06 m/s left
+    // at rest ~0.56 s later (the 0.5 s settle): 4.3 cm out, 0.06 m/s x 0.86 s / 2 = 2.6 cm back
+    const Eigen::Vector3d rested = slid(*t, 17.4, 19.4);
+    EXPECT_TRUE(logged(*t, "slide ended (rest)"));
+    EXPECT_NEAR(rested.x() - p0.x(), 0.017, 0.004);
+    EXPECT_LT((t->Output().worldFromImu.translation() - rested).norm(), 0.005);  // glided there
+  }
+  // Rest while held (phase 4): the ICM-20602's unfiltered noise (0.37 deg/s, 3.3 mg per axis) at 1 kHz,
+  // 20 s covered: at rest, a 0.5 deg/s turn, or sliding 10 cm back and forth each second (no turn).
+  auto rested = [&](double rate, double slide) {
+    auto t = covered(true, true, 60);
+    std::mt19937 rng(7);
+    std::normal_distribution<double> gyro(0, 0.37 * kDeg), accel(0, 3.3e-3 * 9.80665);
+    for (int k = 1; k <= 20000; ++k) {
+      ImuSample s;
+      s.time = 12.1 + 0.001 * k;
+      const double a = -0.05 * M_PI * M_PI * std::sin(M_PI * (s.time - 12.1)) * slide;  // x = 5 cm sin(pi t)
+      s.gyro = {kBias + gyro(rng), gyro(rng), rate + gyro(rng)};
+      s.accel = {a + accel(rng), 9.81 + accel(rng), accel(rng)};
+      t->OnImu(s);
+    }
+    t->SetHoldDark(false, 0);
+    std::string ended;
+    for (const auto& line : t->TakeLogs()) if (line.find("hold ended") != std::string::npos) ended = line;
+    const auto at = ended.find(", rested ");
+    EXPECT_NE(at, std::string::npos) << ended;
+    if (!slide) EXPECT_NE(ended.find("accel noise 3.3 mg"), std::string::npos) << ended;  // the noise, per axis
+    return at == std::string::npos ? -1 : std::stod(ended.substr(at + 9)) / 20;
+  };
+  EXPECT_GE(rested(0, 0), 0.8);  // 5-6% before: the 20 ms mean and its 0.04 m/s/s
+  EXPECT_EQ(rested(0.5 * kDeg, 0), 0);
+  EXPECT_EQ(rested(0, 1), 0);
+}
+
+// Covered legs (#219): a covered knee or foot swings around the joint above it.
+TEST(CoveredLegs, SwingsAroundThePivot) {
+  const Eigen::Vector3d knee(0, 0.4, 0), foot(0, 0, 0.1);  // a 41 cm shin: a 90 deg swing moves it 58 cm
+  const Eigen::Matrix3d r0 = Eigen::AngleAxisd(0.3, Eigen::Vector3d::UnitY()).toRotationMatrix();
+  const Eigen::Matrix3d bent = Eigen::AngleAxisd(M_PI / 2, Eigen::Vector3d::UnitX()).toRotationMatrix() * r0;
+  // the shin turned 90 deg about the knee's x axis: the foot on that arc
+  const Eigen::Vector3d p = CoveredLegPosition(foot, knee, knee, r0, bent);
+  EXPECT_LT((p - (knee + Eigen::AngleAxisd(M_PI / 2, Eigen::Vector3d::UnitX()) * (foot - knee))).norm(), 1e-12);
+  // the knee carried 20 cm, no turn: the foot comes along
+  const Eigen::Vector3d shift(0.2, 0, -0.1);
+  EXPECT_LT((CoveredLegPosition(foot, knee, knee + shift, r0, r0) - (foot + shift)).norm(), 1e-12);
+  // a 180 deg swing of a 1 m leg (2 m away) stops 65 cm from where it was covered
+  const Eigen::Vector3d low(0, -1, 0);
+  const Eigen::Vector3d clamped = CoveredLegPosition(low, Eigen::Vector3d::Zero(), Eigen::Vector3d::Zero(), r0,
+                                                     Eigen::AngleAxisd(M_PI, Eigen::Vector3d::UnitX()).toRotationMatrix() * r0);
+  EXPECT_NEAR((clamped - low).norm(), 0.65, 1e-12);
+  EXPECT_GT(clamped.y(), low.y());  // towards where the swing went
+  // a pivot picked up late, after the shin turned 90 deg: MoveCoveredLeg starts from the pose at pickup
+  // (legStart), so the foot stays put; from the hold's start it would jump to p
+  EXPECT_LT((CoveredLegPosition(foot, knee, knee, bent, bent) - foot).norm(), 1e-12);
+}
+
+// Which pivot (phase 4): a foot prefers its knee tracker, and only the waist and an estimated knee need the waist.
+TEST(CoveredLegs, PivotChoice) {
+  const PivotCandidate none, lit{true, false, false}, heldStill{true, true, false}, heldMoved{true, true, true};
+  const auto foot = BodyRole::LeftFoot, knee = BodyRole::RightKnee;
+  // a foot follows its lit knee under a held waist; a held knee that the waist moves serves too
+  EXPECT_EQ(CoveredPivotChoice(foot, heldStill, lit), CoveredPivot::Knee);
+  EXPECT_EQ(CoveredPivotChoice(foot, none, lit), CoveredPivot::Knee);
+  EXPECT_EQ(CoveredPivotChoice(foot, lit, heldMoved), CoveredPivot::Knee);
+  // a held knee nothing moves: the waist's estimated knee, or the plain hold under a held waist
+  EXPECT_EQ(CoveredPivotChoice(foot, lit, heldStill), CoveredPivot::EstimatedKnee);
+  EXPECT_EQ(CoveredPivotChoice(foot, heldStill, heldStill), CoveredPivot::None);
+  // a waist covered and lit again mid-hold: the knee lets go (the pickup cleared) and picks up again late
+  EXPECT_EQ(CoveredPivotChoice(knee, lit, none), CoveredPivot::Waist);
+  EXPECT_EQ(CoveredPivotChoice(knee, heldStill, none), CoveredPivot::None);
+  EXPECT_EQ(CoveredPivotChoice(knee, none, none), CoveredPivot::None);
+  EXPECT_EQ(CoveredPivotChoice(knee, lit, lit), CoveredPivot::Waist);  // a knee has no knee
+  // a knee that comes back mid-hold takes over from the estimated one
+  EXPECT_EQ(CoveredPivotChoice(foot, lit, none), CoveredPivot::EstimatedKnee);
+  EXPECT_EQ(CoveredPivotChoice(foot, lit, lit), CoveredPivot::Knee);
+  // either way the new pickup starts from the pose at that moment: no jump (SwingsAroundThePivot)
+}
+
+// A foot under its knee tracker stays on the floor (phase 4): at its covered height and its distance from the knee.
+TEST(CoveredLegs, FootOnTheFloor) {
+  // lying down: the knee 0.2 m over the bed, the foot on it 0.4 m out, L = 0.447 m
+  const Eigen::Vector3d knee(0, 0.2, 0), foot(0.4, 0, 0);
+  const double L = (knee - foot).norm();
+  // the knee raised 20 cm with L = 0.45 m: the foot stays at y0, 0.403 m out, towards the hip
+  const Eigen::Vector3d raised = CoveredFootOnFloor(Eigen::Vector3d(0.4, 0.1, 0), Eigen::Vector3d(0.4, 0.1, 0), Eigen::Vector3d(0, 0.2, 0), 0, 0.45);
+  EXPECT_NEAR(raised.y(), 0, 1e-12);
+  EXPECT_NEAR(raised.x(), std::sqrt(0.45 * 0.45 - 0.2 * 0.2), 1e-12);
+  // the knee out of reach (|h| >= L): the phase 3 estimate as it is
+  const Eigen::Vector3d estimate(0.3, 0.25, 0.1);
+  EXPECT_EQ(CoveredFootOnFloor(estimate, estimate, Eigen::Vector3d(0, 0.5, 0), 0, 0.45), estimate);
+  EXPECT_EQ(CoveredFootOnFloor(estimate, estimate, Eigen::Vector3d(0, -0.45, 0), 0, 0.45), estimate);
+  // a pure ankle pitch (the foot turned 30 deg in the leg's plane, the knee still): the swing would move it 23 cm,
+  // the floor rule leaves it in place
+  const Eigen::Matrix3d pitched = Eigen::AngleAxisd(30 * M_PI / 180, Eigen::Vector3d::UnitZ()).toRotationMatrix();
+  const Eigen::Vector3d swung = CoveredLegPosition(foot, knee, knee, Eigen::Matrix3d::Identity(), pitched);
+  EXPECT_GT((swung - foot).norm(), 0.2);
+  EXPECT_LT((CoveredFootOnFloor(swung, swung, knee, 0, L) - foot).norm(), 1e-9);
+  // a knee that comes back mid-hold after an estimated swing lifted the foot 15 cm: back at y0
+  const Eigen::Vector3d lifted = foot + Eigen::Vector3d(0, 0.15, 0);
+  EXPECT_NEAR(CoveredFootOnFloor(lifted, lifted, knee, 0, L).y(), 0, 1e-12);
+  // the knee walked 1 m in x: the swing's 65 cm clamp would turn the foot behind the knee (0.8 m); the unclamped
+  // swing keeps it ahead, at 1.2 m, as MoveCoveredLeg passes it
+  const Eigen::Vector3d knee2(0, 0.4, 0), foot2(0.2, 0, 0), walked(1, 0, 0);
+  const Eigen::Matrix3d I = Eigen::Matrix3d::Identity();
+  const Eigen::Vector3d clamped = CoveredLegPosition(foot2, knee2, knee2 + walked, I, I);
+  const Eigen::Vector3d unclamped = CoveredLegPosition(foot2, knee2, knee2 + walked, I, I, INFINITY);
+  EXPECT_LT((CoveredFootOnFloor(unclamped, clamped, knee2 + walked, 0, (knee2 - foot2).norm()) - Eigen::Vector3d(1.2, 0, 0)).norm(), 1e-9);
+}
+
+TEST(CoveredLegs, Roles) {
+  EXPECT_EQ(SteamVRTrackerRole("TrackerRole_Waist"), BodyRole::Waist);
+  EXPECT_EQ(SteamVRTrackerRole("TrackerRole_LeftKnee"), BodyRole::LeftKnee);
+  EXPECT_EQ(SteamVRTrackerRole("TrackerRole_RightKnee"), BodyRole::RightKnee);
+  EXPECT_EQ(SteamVRTrackerRole("TrackerRole_LeftFoot"), BodyRole::LeftFoot);
+  EXPECT_EQ(SteamVRTrackerRole("TrackerRole_RightFoot"), BodyRole::RightFoot);
+  EXPECT_EQ(SteamVRTrackerRole("TrackerRole_Chest"), BodyRole::None);
+  // a trimmed copy of a Standable saves/dm_devices.json
+  const auto roles = StandableRoles(R"({
+    "LHR-0AE71311": {"deviceType": 3, "id": "LHR-0AE71311", "nickname": "Left Controller", "role": 6},
+    "LHR-24910B3A": {"deviceType": 1, "id": "", "nickname": "Headset", "role": 1},
+    "LHR-556BDB25": {"deviceType": 0, "id": "LHR-556BDB25", "nickname": "Tracker", "role": 3},
+    "LHR-623B2DC1": {"deviceType": 0, "id": "LHR-623B2DC1", "nickname": "Tracker", "role": 9},
+    "LHR-A0000007": {"role": 7}, "LHR-A0000013": {"role": 13}, "LHR-A0000015": {"role": 15},
+    "LHR-BADROLE1": {"role": "3"}, "LHR-NOROLE01": {}, "LHR-NOTOBJ01": 3
+  })");
+  const std::map<std::string, BodyRole> want = {{"LHR-556BDB25", BodyRole::Waist},  {"LHR-623B2DC1", BodyRole::LeftFoot},
+                                                {"LHR-A0000007", BodyRole::LeftKnee}, {"LHR-A0000013", BodyRole::RightKnee},
+                                                {"LHR-A0000015", BodyRole::RightFoot}};
+  EXPECT_EQ(roles, want);
+  EXPECT_TRUE(StandableRoles("{\"LHR-1\": {\"role\": 3}").empty());
+}
+
 // A sweep can arrive too late or provide no usable measurements after sensor filtering.
 // Only a well-lit update that the pose filter actually rejects should trigger early recovery.
 TEST(DeviceRecovery, SkippedLightIsNotRefusedLight) {
@@ -1682,6 +2125,73 @@ TEST(MixedLight, ABadValueLeavesItOff) {
 
 TEST(MixedLight, TheCommandLineWins) {
   EXPECT_TRUE(MixedFromSettings(R"({"mixedLight": false})", true).enabled);
+}
+
+// Per-device opt-out of the covered hold (#219 phase 4): settings.json "holdCoveredExcept", read, and saved only
+// when non-empty or already there.
+TEST(CoveredHold, ExceptListIsReadAndSaved) {
+  const auto path = (std::filesystem::temp_directory_path() /
+                     ("lh-test-hold-except-" + std::to_string(lh::platform::ProcessId()) + ".json")).string();
+  auto run = [&](const std::string& text, const std::function<void(Session&)>& change) {
+    { std::ofstream(path) << text; }
+    SessionOptions options;
+    options.replayPath = "no-such-capture.lhraw";  // Start reads the settings, then fails to open it
+    options.settingsPath = path;
+    auto session = Session::Create(options);
+    std::string error;
+    session->Start(&error);
+    change(*session);
+    session->Stop();
+    session.reset();
+    std::ifstream in(path);
+    return nlohmann::json::parse(in, nullptr, false);
+  };
+  // read: putting LHR-A back saves an empty list (it was there)
+  auto j = run(R"({"holdCoveredExcept": ["LHR-A"]})", [](Session& s) { s.SetDeviceHoldCovered("LHR-A", true); });
+  EXPECT_EQ(j.value("holdCoveredExcept", nlohmann::json(nullptr)), nlohmann::json::array());
+  // not there and nothing left out: not written
+  j = run(R"({"disabledDevices": []})", [](Session& s) { s.SetDeviceHoldCovered("LHR-B", true); });
+  EXPECT_FALSE(j.contains("holdCoveredExcept"));
+  j = run(R"({"disabledDevices": []})", [](Session& s) { s.SetDeviceHoldCovered("LHR-B", false); });
+  EXPECT_EQ(j.value("holdCoveredExcept", nlohmann::json(nullptr)), nlohmann::json({"LHR-B"}));
+  std::filesystem::remove(path);
+}
+
+// A listed tracker is never held: covered (its light hidden in a replay), it's lost; another one is held.
+TEST(CoveredHold, ListedDeviceIsNeverHeld) {
+  const std::string capture = TestCapture("lh2-five-devices/input.lhraw");
+  if (!std::filesystem::exists(capture)) GTEST_SKIP();
+  const auto path = (std::filesystem::temp_directory_path() /
+                     ("lh-test-hold-listed-" + std::to_string(lh::platform::ProcessId()) + ".json")).string();
+  { std::ofstream(path) << R"({"holdCoveredExcept": ["LHR-002169E6"]})"; }
+  SessionOptions options;
+  options.replayPath = capture;
+  options.replayRealtime = false;
+  options.roomMapPath = "";
+  options.settingsPath = path;
+  options.replayHideLight = {{"LHR-002169E6", 8, 20}, {"LHR-69965007", 8, 20}};
+  options.replayTo = 14;  // the holds start at ~10 s
+  auto session = Session::Create(options);
+  session->SetHoldCovered(true, false, 60, false);
+  std::string error;
+  ASSERT_TRUE(session->Start(&error)) << error;
+  std::map<std::string, bool> held;
+  bool listed = true;
+  const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(120);
+  while (!session->Finished() && std::chrono::steady_clock::now() < deadline) {
+    for (const auto& e : session->PollEvents())
+      if (e.text.find("covered: holding") != std::string::npos) held[e.serial] = true;
+    for (const auto& d : session->Snapshot().devices)
+      if (d.info.serial == "LHR-002169E6") listed = d.info.holdCovered;
+    std::this_thread::sleep_for(std::chrono::milliseconds(2));
+  }
+  for (const auto& e : session->PollEvents())
+    if (e.text.find("covered: holding") != std::string::npos) held[e.serial] = true;
+  session->Stop();
+  std::filesystem::remove(path);
+  EXPECT_FALSE(listed);
+  EXPECT_FALSE(held["LHR-002169E6"]);
+  EXPECT_TRUE(held["LHR-69965007"]);
 }
 
 // A room learned before device model scales were applied (no "modelScale") keeps its
