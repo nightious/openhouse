@@ -24,6 +24,8 @@ for sample in ("Wed Dec 09 2026 13:29:48.955 [Info] - lighthouse: [INFO] LHR-6C1
     m = END.search(sample)
     assert m and (m[1], m["why"], m["cm"], m["up"], m["deg"], m["plain"], m["s"], m["rested"]) == \
         ("LHR-6C134203", "light back", "12.3", "-4.1", "2.1", "9.8", "9.2", "0.5"), (sample, m and m.groupdict())
+m = END.search("[INFO] LHR-1: covered: hold ended (IMU gap) after 3.0 s, turned 1.0 deg, bias moved 0.00 deg/s, rested 0.0 s (restarts")
+assert m and (m["why"], m["cm"]) == ("IMU gap", None), m
 assert ROLE.search('{"event":"LHR-1: body role left foot (--role)","level":"info"}').groups() == ("LHR-1", "left foot")
 assert ROLE.search("[INFO] LHR-1: body role waist (SteamVR)").groups() == ("LHR-1", "waist")
 assert MOVING.search('{"event":"LHR-1: covered: moving with the leg around LHR-2","t":3}')[1] == "LHR-1"
@@ -44,7 +46,7 @@ def main(path):
                 moved.add(r[1])
             elif r := END.search(line):
                 counts["holds"] += 1
-                counts["time limit"] += r["why"] == "time limit"
+                counts["ended: " + r["why"]] += 1
                 key = (roles.get(r[1], "no role"), "moved" if r[1] in moved else "plain", length(float(r["s"])))
                 groups[key].append(r)
                 moved.discard(r[1])
@@ -66,7 +68,7 @@ def main(path):
         print("| " + " | ".join([*key, str(len(rows)), str(sum(r["cm"] is not None for r in rows)),
                                  *(med_max(rows, k) for k in ("cm", "deg", "plain", "up", "rested", "bias"))]) + " |")
     print("\ncells are median / max; light back = holds that ended with a correction")
-    for k in ("holds", "time limit", "dongle closed", *("flew off: " + n for n in FLEW)):
+    for k in ("holds", *sorted(k for k in counts if k.startswith("ended: ")), "dongle closed", *("flew off: " + n for n in FLEW)):
         print(f"{k}: {counts[k]}")
 
 
