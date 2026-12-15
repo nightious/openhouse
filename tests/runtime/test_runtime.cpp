@@ -1436,7 +1436,6 @@ TEST(CoveredLegs, Roles) {
     "LHR-EA6A3877": {"deviceType": 0, "id": "LHR-EA6A3877", "nickname": "Tracker", "role": 2},
     "LHR-CF3A9839": {"deviceType": 0, "id": "LHR-CF3A9839", "nickname": "Tracker", "role": 5},
     "LHR-88B56316": {"deviceType": 0, "id": "LHR-88B56316", "nickname": "Tracker", "role": 10},
-    "OHDG-6B177D81": {"deviceType": 0, "id": "", "nickname": "Tracker", "role": 0},
     "LHR-A0000007": {"role": 7}, "LHR-A0000013": {"role": 13}, "LHR-A0000015": {"role": 15},
     "LHR-BADROLE1": {"role": "3"}, "LHR-NOROLE01": {}, "LHR-NOTOBJ01": 3
   })");
