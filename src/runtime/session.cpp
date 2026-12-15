@@ -375,13 +375,12 @@ class SessionImpl final : public Session, public InputSinkBase {
     bool scoutCovered = false;  // ScoutCovers, as last logged
     // MoveCoveredBody: the held pose and the pivot when the pivot was picked up (the hold's start, or
     // later if its reference was covered then), the device it follows (its pose then: the head point for the
-    // headset), whether the pivot turns with it (CarriedPoint), and the role it was picked up for.
+    // headset), and the role it was picked up for.
     // bodyStart is set with bodyPivot0 and only read while bodyPivot0 is.
     Eigen::Isometry3d bodyStart = Eigen::Isometry3d::Identity();
     std::optional<Eigen::Vector3d> bodyPivot0;
     Eigen::Isometry3d bodyRef0 = Eigen::Isometry3d::Identity();
     std::string bodyRef;
-    bool bodyRigid = false;
     BodyRole bodyRole = BodyRole::None;
     BodyRole handLogged = BodyRole::None;  // a controller's hand role, as last logged
     double legLength = 0;  // a foot under its knee tracker: the knee to the foot at its covered height (CoveredFootOnFloor)
@@ -1433,7 +1432,6 @@ void SessionImpl::MoveCoveredBody(Device& d) {
     d.bodyRef = ref->info.serial;
     d.bodyRole = role;
     d.bodyRef0 = refPose();
-    d.bodyRigid = pivot == P::LowerBack || pivot == P::ChestShoulder || pivot == P::ChestElbow;
     const Eigen::Vector3d r0 = d.bodyRef0.translation(), self = now.translation();
     const char* estimated = nullptr;
     switch (pivot) {
@@ -1459,7 +1457,7 @@ void SessionImpl::MoveCoveredBody(Device& d) {
          (pivot == P::Head ? std::string("the head") : estimated ? std::string("an estimated ") + estimated : d.bodyRef));
   }
   const Eigen::Isometry3d refNow = refPose();
-  const Eigen::Vector3d pivotNow = CarriedPoint(*d.bodyPivot0, d.bodyRef0, refNow, d.bodyRigid);
+  const Eigen::Vector3d pivotNow = CarriedPoint(*d.bodyPivot0, d.bodyRef0, refNow, ref == chest);
   const Eigen::Vector3d p = CoveredLegPosition(d.bodyStart.translation(), *d.bodyPivot0, pivotNow, d.bodyStart.linear(), now.linear());
   if (pivot != P::Knee) return d.tracker->MoveHeld(p);
   // unclamped: the clamped direction lags past ~72 deg of shin turn and flips past ~90 deg

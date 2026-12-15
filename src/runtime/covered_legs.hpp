@@ -47,10 +47,7 @@ inline Eigen::Vector3d CoveredFootOnFloor(const Eigen::Vector3d& swing, const Ei
   return out;
 }
 
-// What a covered device swings around: a chest around the head; a waist around a lower back point on the chest
-// tracker; a knee around the waist; a foot around its knee tracker, else an estimated knee on the waist; an elbow
-// around a shoulder on the chest tracker, else on the head; a hand around its elbow tracker, else (a controller) an
-// estimated elbow carried like the shoulder. The shoulder hangs off the head's neck, so it needs the headset.
+// What a covered device swings around. The shoulder hangs off the head's neck, so it needs the headset.
 // A pivot is usable lit, or held and moved itself; a held one that nothing moves would only pass its drift on.
 // None: the plain hold, and the pickup cleared, so a pivot that comes back is picked up late, from the pose then,
 // without a jump. A different pivot is picked up afresh the same way (PickupStale).
