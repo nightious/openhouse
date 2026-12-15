@@ -1442,9 +1442,9 @@ void SessionImpl::MoveCoveredBody(Device& d) {
         // usable, else the head's: a held chest nothing moves has a stale pose.
         const Eigen::Isometry3d hp = headPoint();
         const Eigen::Vector3d neckBase = hp * Eigen::Vector3d(0, -kNeck, 0);
-        const Eigen::Isometry3d chestHead = chest ? chest->tracker->Output().worldFromImu * chest->imuFromHead : hp;
-        d.bodyPivot0 = pivot == P::ChestShoulder ? ShoulderPoint(neckBase, chestHead.translation() - neckBase, -chestHead.linear().col(2), left)
-                                                 : ShoulderPoint(neckBase, -hp.linear().col(1), -hp.linear().col(2), left);
+        const Eigen::Isometry3d f = pivot == P::ChestShoulder ? chest->tracker->Output().worldFromImu * chest->imuFromHead : hp;
+        d.bodyPivot0 = ShoulderPoint(neckBase, pivot == P::ChestShoulder ? Eigen::Vector3d(f.translation() - neckBase) : Eigen::Vector3d(-f.linear().col(1)),
+                                     -f.linear().col(2), left);
         estimated = "shoulder";
         break;
       }
