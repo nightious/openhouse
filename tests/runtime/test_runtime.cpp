@@ -1434,15 +1434,16 @@ TEST(CoveredLegs, Roles) {
     "LHR-556BDB25": {"deviceType": 0, "id": "LHR-556BDB25", "nickname": "Tracker", "role": 3},
     "LHR-623B2DC1": {"deviceType": 0, "id": "LHR-623B2DC1", "nickname": "Tracker", "role": 9},
     "LHR-EA6A3877": {"deviceType": 0, "id": "LHR-EA6A3877", "nickname": "Tracker", "role": 2},
-    "LHR-CF3A9839": {"deviceType": 0, "id": "LHR-CF3A9839", "nickname": "Tracker", "role": 5},
-    "LHR-88B56316": {"deviceType": 0, "id": "LHR-88B56316", "nickname": "Tracker", "role": 10},
-    "LHR-A0000007": {"role": 7}, "LHR-A0000013": {"role": 13}, "LHR-A0000015": {"role": 15},
+    "LHR-CF3A9839": {"deviceType": 0, "id": "LHR-CF3A9839", "nickname": "Tracker", "role": 4},
+    "LHR-88B56316": {"deviceType": 0, "id": "LHR-88B56316", "nickname": "Tracker", "role": 11},
+    "LHR-A0000005": {"role": 5}, "LHR-A0000010": {"role": 10}, "LHR-A0000007": {"role": 7}, "LHR-A0000013": {"role": 13}, "LHR-A0000015": {"role": 15},
     "LHR-BADROLE1": {"role": "3"}, "LHR-NOROLE01": {}, "LHR-NOTOBJ01": 3
   })");
   const std::map<std::string, BodyRole> want = {{"LHR-556BDB25", BodyRole::Waist},  {"LHR-623B2DC1", BodyRole::LeftFoot},
                                                 {"LHR-A0000007", BodyRole::LeftKnee}, {"LHR-A0000013", BodyRole::RightKnee},
                                                 {"LHR-A0000015", BodyRole::RightFoot}, {"LHR-EA6A3877", BodyRole::Chest},
-                                                {"LHR-CF3A9839", BodyRole::LeftElbow}, {"LHR-88B56316", BodyRole::RightElbow}};
+                                                {"LHR-CF3A9839", BodyRole::LeftElbow}, {"LHR-88B56316", BodyRole::RightElbow},
+                                                {"LHR-A0000005", BodyRole::LeftElbow}, {"LHR-A0000010", BodyRole::RightElbow}};
   EXPECT_EQ(roles, want);
   EXPECT_TRUE(StandableRoles("{\"LHR-1\": {\"role\": 3}").empty());
 }

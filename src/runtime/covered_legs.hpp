@@ -104,13 +104,14 @@ inline const char* BodyRoleName(BodyRole role) {
   return kNames[int(role)];
 }
 
-// Standable's <install>/saves/dm_devices.json: {"LHR-…": {"role": N}}, N = 2 chest, 3 hips, 5/7/9 left elbow/knee/foot,
-// 10/13/15 right (inferred from one user's eight trackers, roles 2-15 in body order, controllers 6 and 12).
-// shortcut: the elbows (5, 10) are inferred, not labelled; confirm with a tracker set to an elbow in Standable.
+// Standable's <install>/saves/dm_devices.json: {"LHR-…": {"role": N}}, N = 2 chest, 3 hips, then the left side
+// 4-9 and the right 10-15, the same order 6 apart: 4/5 elbow (a recalibration moved one user's left elbow
+// tracker from 5 to 4; the right one was 11), 6/12 the controller, 7/13 knee, 9/15 foot.
 inline std::map<std::string, BodyRole> StandableRoles(const std::string& text) {
   static const std::map<int, BodyRole> kRoles = {
-      {2, BodyRole::Chest},      {3, BodyRole::Waist},      {5, BodyRole::LeftElbow}, {7, BodyRole::LeftKnee}, {9, BodyRole::LeftFoot},
-      {10, BodyRole::RightElbow}, {13, BodyRole::RightKnee}, {15, BodyRole::RightFoot}};
+      {2, BodyRole::Chest},       {3, BodyRole::Waist},       {4, BodyRole::LeftElbow},  {5, BodyRole::LeftElbow},
+      {7, BodyRole::LeftKnee},    {9, BodyRole::LeftFoot},    {10, BodyRole::RightElbow}, {11, BodyRole::RightElbow},
+      {13, BodyRole::RightKnee},  {15, BodyRole::RightFoot}};
   std::map<std::string, BodyRole> roles;
   const auto j = nlohmann::json::parse(text, nullptr, false);
   if (!j.is_object()) return {};
