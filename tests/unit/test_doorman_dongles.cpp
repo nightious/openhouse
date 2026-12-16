@@ -2478,3 +2478,43 @@ TEST_F(Doorman, ADeviceDarkWhileOthersSeeLightRejoinsThenRestartsTheDongleOnce) 
   EXPECT_LE(Sent("A0", 0x33), 4u);   // at most a rejoin a minute
   EXPECT_EQ(sink.CountContaining("(" + Serial(kA2) + "): IMU but no light"), 0u);
 }
+
+// A device that had light on this link and then lost it is covered (#219 holds it up to 300 s), not
+// stuck: no rejoin until that hold is over, then one every 330 s, and the dongle is never restarted.
+TEST_F(Doorman, ADeviceCoveredAfterHavingLightWaitsOutTheHoldAndNeverRestartsTheDongle) {
+  Plug("A", L"TESTA");
+  Step();
+  Connect("A", 0, kA1, 0b11);
+  Connect("A", 1, kA2, 0b11);
+  const auto light = [](int slot) {
+    std::vector<uint8_t> f(9, 0x10);
+    f[0] = 'q';
+    return Stream(slot, f);
+  };
+  const auto imu = [](int slot, uint32_t ticks) {
+    std::vector<uint8_t> f(18, 0);
+    f[0] = 'p';
+    std::memcpy(f.data() + 13, &ticks, 4);
+    return Stream(slot, f);
+  };
+  const double t0 = t;
+  uint32_t ticks = 1;
+  const auto run = [&](double until) {
+    for (; t < until; t += 0.1) {
+      ticks += 4800000;
+      Queue("A0", imu(0, ticks));
+      Queue("A1", imu(1, ticks));
+      Queue("A1", light(1));
+      if (t < t0 + 5) Queue("A0", light(0));   // lit for 5 s, then under the towel
+      Access::Pump(*transport, t);
+    }
+  };
+  run(t0 + 5 + 329);
+  EXPECT_EQ(Sent("A0", 0x33), 0u) << "rejoined a covered device during its hold";
+  run(t0 + 5 + 331);
+  EXPECT_EQ(Sent("A0", 0x33), 1u);
+  EXPECT_EQ(sink.CountContaining("(" + Serial(kA1) + "): no light for 330 s since it had some"), 1u);
+  run(t0 + 5 + 700);
+  EXPECT_EQ(Sent("A0", 0x12), 0u) << "restarted the dongle for a covered device";
+  EXPECT_EQ(Sent("A0", 0x33), 2u) << "one rejoin per 330 s";
+}
