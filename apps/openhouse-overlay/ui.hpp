@@ -35,7 +35,7 @@ class Ui {
   void CommitTrackerName(std::string_view name, uint64_t edit);
   void CancelTrackerName(uint64_t edit);
 
-  void Poll(double now);                // telemetry, replies
+  void Poll(double now, bool hidden = false);  // telemetry, replies
   void Draw(float width, float height);  // one frame, inside ImGui::NewFrame/Render
   bool QuitRequested() const { return quit_; }
   // Repeaters with low signal that aren't helping for 5 s ("X and Y have low signal, bring them closer"), once
@@ -100,6 +100,24 @@ class Ui {
   std::vector<std::string> alerts_;
   void Map();
   void SettingsPage();
+  void FingerTracking();
+  void FingerInterrupted();
+  void FingerSteps(const viewer::FingerState* active, bool enabled, bool stale);
+  void FingerCommand(const char* action, int step = -1);
+  struct HandView {
+    std::string serial;
+    uint64_t sequence = 0, generation = 0, epoch = 0, connection = 0;
+    bool preview = false;
+    double received = 0;
+    viewer::FingerState::Joints from{}, to{};
+  } hands_[2];
+  bool fingerPage_ = false;
+  std::string fingerSerial_, fingerAction_;
+  uint64_t fingerGeneration_ = 0, fingerEpoch_ = 0, fingerPending_ = 0;
+  viewer::FingerGuide fingerGuide_;
+  viewer::FingerReset fingerReset_;
+  void ConfirmFingerReset(bool valid = false, bool open = false);
+  double fingerSent_ = 0, fingerAlive_ = 0;
   void Debug();
   void About();
   void StatusBar();

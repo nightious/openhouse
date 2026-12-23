@@ -290,6 +290,7 @@ class UsbTransport {
     // A disconnect or stream gap clears this until the serial is confirmed again.
     // Commands require confirmation only when multiple Watchman receivers match.
     bool radioIdentityConfirmed = true;
+    bool unverifiedData = false;  // forwarding data while the device identity is unknown
     double lastData = 0;
     uint64_t rxBytes = 0, rxReports = 0;      // link stats for Receivers(), rated each second
     double rateT = 0; uint64_t rateBytes = 0, rateReports = 0;
@@ -320,6 +321,7 @@ class UsbTransport {
   static constexpr int kOpenDeadlineMs = 5000;
   void CompleteSetup(Open& o, bool supportsVersioning);
   void RequestVersion(Open& o);
+  void SetUnverifiedData(Open& receiver, bool active);
   void Run();
   void ProbeMain();  // hotplug: new interfaces, and receivers with no device connected yet
   static bool FetchRangeModes(hid_device_* dev, int8_t& gyro, int8_t& accel);

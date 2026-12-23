@@ -13,6 +13,7 @@
     - [Dongles](#dongles)
     - [Room map](#room-map)
     - [Settings](#settings)
+      - [Finger Tracking](#finger-tracking)
     - [Debug](#debug)
     - [About](#about)
   - [Left Panel Buttons](#left-panel-buttons)
@@ -89,6 +90,22 @@ When the view follows SteamVR's Room Setup (under SteamVR, or Monado/WiVRn with 
 - **Use SteamVR's rooms**: keeps openhouse in step with SteamVR's own room files, so Room Setup isn't asked for on every start. See [Configuration](configuration.md#use-steamvrs-rooms)
 
 They're saved to `settings.json` and apply while you play.
+
+#### Finger Tracking
+
+Under **Settings → Index controllers**, open **Finger Tracking** and enable experimental tracking. The hands show the free-hand skeleton sent to SteamVR. Games may adapt that pose to their avatars. The controller senses how close your fingers are. Sideways spread is an estimate.
+
+1. Check the hand and serial. Choose **Calibrate** or **Recalibrate**. Use the other controller or a keyboard for the controls. Fit the strap securely, tap each finger in turn, then hold naturally.
+2. Follow the countdowns. Open your hand with the strap supporting the controller. Lift all four fingers clear of the grip and trigger.
+3. Wrap your fingers lightly around the controller. Avoid pulling the trigger or squeezing. The four meters show raw proximity. Rest helps check the fit and does not force a half-closed pose.
+4. Lift the highlighted finger and return it when prompted. The guide checks each lift and return. Some neighbouring movement is natural. Continue if the motion looks right.
+5. Select **Preview** to try the mapping. Compatible games see this temporary change. **Save** stores it for this controller. **Cancel**, leaving the page, losing the connection or turning tracking off restores the last saved mapping. **Start over** discards the draft. **Reset** removes only the confirmed controller's saved profile.
+
+If too few readings arrive, move away, choose **Retry**, approach the requested pose again and hold still. If a finger has too little range, adjust the strap and start over. Recalibrate after changing the fit. A dim hand means the frame is older than 250 ms. Check the controller connection and SteamVR hand assets if the skeleton is unavailable. For a file error, back up `index_fingers.json`, check file permissions and restore a valid version before restarting the driver.
+
+If the receiver cannot confirm the controller’s identity, buttons can still work while the hand preview and calibration controls are unavailable. Turn the controller off and back on to reconnect it. Check the serial before starting calibration.
+
+After connecting or reconnecting, press the trigger until it clicks and release it fully before calibrating. This confirms both trigger travel and click state. If the guide prompts you during setup, repeat this before choosing **Retry**.
 
 ### Debug
 Detailed information about the tracking and the driver's log. Mostly useful when something goes wrong.

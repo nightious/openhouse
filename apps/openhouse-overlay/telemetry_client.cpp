@@ -88,6 +88,7 @@ void TelemetryClient::Handle(const std::string& line) {
     while (logs_.size() > kMaxLogs) logs_.pop_front();
   } else if (type == "state") {
     State s;
+    s.fingerTracking = j.contains("fingerTracking") && j.at("fingerTracking") == true;
     s.time = j.value("t", 0.0);
     if (const auto r = j.find("room"); r != j.end() && r->is_object()) {
       s.room.id = r->value("id", "");
@@ -119,6 +120,7 @@ void TelemetryClient::Handle(const std::string& line) {
     }
     for (const auto& d : j.value("devices", json::array())) {
       Device x;
+      if (d.contains("fingers")) x.fingers = FingerState::Parse(d.at("fingers"));
       x.serial = d.value("serial", "");
       x.role = d.value("role", "");
       x.name = lh::telemetry::TrackerDisplayName(j, x.serial);   // trackers from the overlay, any device from its dongle

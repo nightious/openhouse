@@ -1086,7 +1086,11 @@ void UsbTransport::Stop() {
   for (auto& o : pending_) hid_close(o.dev);
   pending_.clear();
   std::set<DeviceId> detached;
-  for (auto& o : open_) { hid_close(o.dev); if (!o.disconnected) detached.insert(o.info.serial); }
+  for (auto& o : open_) {
+    hid_close(o.dev);
+    if (!o.disconnected) detached.insert(o.info.serial);
+    if (o.unverifiedData) SetUnverifiedData(o, false);
+  }
   open_.clear();
   {
     std::lock_guard lock(pathsMutex_);
@@ -1179,6 +1183,16 @@ void UsbTransport::PowerOff(const DeviceId& serial) {
 void UsbTransport::SetOpticalSubProtocol(const DeviceId& serial, int sub) {
   std::lock_guard lock(hapticMutex_);
   if (haptics_.size() < 64) haptics_.push_back({serial, OpticalSubProtocolReport(sub), HostNow() + 1.0, false, sub});
+}
+
+void UsbTransport::SetUnverifiedData(Open& receiver, bool active) {
+  receiver.unverifiedData = active;
+  // Receivers sharing a serial feed one input cache. Only the last one can clear the block.
+  for (const auto& other : open_)
+    if (&other != &receiver && other.unverifiedData && other.info.serial == receiver.info.serial) return;
+  decoder_.Call([serial = receiver.info.serial, active](IInputSink* sink) {
+    if (auto* delivery = dynamic_cast<InputDelivery*>(sink)) delivery->OnRadioIdentity(serial, !active);
+  });
 }
 
 void UsbTransport::Run() {
@@ -1342,7 +1356,7 @@ void UsbTransport::Run() {
         if (o.info.kind == EndpointKind::Wireless) {
           // After a disconnect or a radio gap, the first data may be another device paired to this
           // receiver. Then it's reopened as one that has no device, as after pairing, and the new device
-          // set up when the probe picks it up; its data isn't decoded as the old one's meanwhile.
+          // set up when the probe picks it up. Raw data still flows during the check.
           const uint8_t id = reps[i].buf[0];
           const bool data = id == 0x23 || id == 0x24;
           // A receiver that doesn't answer is asked again, every kDeviceRecheck for kDeviceCheck: the
@@ -1359,6 +1373,7 @@ void UsbTransport::Run() {
               runningChecks_.erase(o.path);
             }
           }
+          if (data && !o.radioIdentityConfirmed && !o.unverifiedData) SetUnverifiedData(o, true);
           if (o.checkPending) {
             std::optional<int> other;
             {
@@ -1397,7 +1412,10 @@ void UsbTransport::Run() {
         }
         capture_.WriteReport(reps[i].t, o.info.ep, last, reps[i].buf, size_t(reps[i].n));
         decoder_.OnReport(reps[i].t, o.info.ep, last, reps[i].buf, size_t(reps[i].n));
+        if (o.unverifiedData && reps[i].buf[0] == 0x26) SetUnverifiedData(o, false);
       }
+      // Even the last read in this batch predates observing the check result.
+      if (o.unverifiedData && o.radioIdentityConfirmed) SetUnverifiedData(o, false);
       // The decoding thread's view, as of its last batch: a new radio epoch shows up a pass or so late.
       if (o.info.kind == EndpointKind::Wireless && !o.disconnected) {
         const uint64_t generation = decoder_.State(o.info.ep).generation;
@@ -1441,6 +1459,7 @@ void UsbTransport::Run() {
       Log(LogLevel::Info, "%s: unplugged (%s)\n", it->info.serial.c_str(), it->path.c_str());
       if (!it->receiver.empty()) DropReceiver(it->receiver);
       hid_close(it->dev);
+      if (it->unverifiedData) SetUnverifiedData(*it, false);
       decoder_.RemoveEndpoint(it->info.ep);
       if (it->info.kind == EndpointKind::Imu && it->receiver.empty()) doormanCarriers_.RemoveWired(it->info.serial);
       {
