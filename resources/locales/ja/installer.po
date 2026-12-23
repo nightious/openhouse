@@ -1049,6 +1049,13 @@ msgstr "デバイスに書き込む"
 msgid "With USB cables"
 msgstr "USB ケーブルで"
 
+#: apps/openhouse-installer/ui.cpp:2420
+#: apps/openhouse-installer/ui.cpp:2446
+#: apps/openhouse-installer/ui.cpp:2458
+#: apps/openhouse-installer/ui.cpp:3072
+msgid "Recommended"
+msgstr "推奨"
+
 #: apps/openhouse-installer/ui.cpp:2421
 msgid "Pair them"
 msgstr "ペアリングする"

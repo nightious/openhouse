@@ -1057,6 +1057,13 @@ msgstr "장치 플래시"
 msgid "With USB cables"
 msgstr "USB 케이블로"
 
+#: apps/openhouse-installer/ui.cpp:2420
+#: apps/openhouse-installer/ui.cpp:2446
+#: apps/openhouse-installer/ui.cpp:2458
+#: apps/openhouse-installer/ui.cpp:3072
+msgid "Recommended"
+msgstr "권장"
+
 #: apps/openhouse-installer/ui.cpp:2421
 msgid "Pair them"
 msgstr "페어링하기"

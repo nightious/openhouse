@@ -1049,6 +1049,13 @@ msgstr "Прошить устройства"
 msgid "With USB cables"
 msgstr "USB-кабелями"
 
+#: apps/openhouse-installer/ui.cpp:2420
+#: apps/openhouse-installer/ui.cpp:2446
+#: apps/openhouse-installer/ui.cpp:2458
+#: apps/openhouse-installer/ui.cpp:3072
+msgid "Recommended"
+msgstr "Рекомендуется"
+
 #: apps/openhouse-installer/ui.cpp:2421
 msgid "Pair them"
 msgstr "Сопрячь"

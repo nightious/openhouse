@@ -1049,6 +1049,13 @@ msgstr "刷写设备"
 msgid "With USB cables"
 msgstr "用 USB 线"
 
+#: apps/openhouse-installer/ui.cpp:2420
+#: apps/openhouse-installer/ui.cpp:2446
+#: apps/openhouse-installer/ui.cpp:2458
+#: apps/openhouse-installer/ui.cpp:3072
+msgid "Recommended"
+msgstr "推荐"
+
 #: apps/openhouse-installer/ui.cpp:2421
 msgid "Pair them"
 msgstr "配对"

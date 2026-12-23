@@ -1048,6 +1048,13 @@ msgstr "Cihazlara yükle"
 msgid "With USB cables"
 msgstr "USB kablolarıyla"
 
+#: apps/openhouse-installer/ui.cpp:2420
+#: apps/openhouse-installer/ui.cpp:2446
+#: apps/openhouse-installer/ui.cpp:2458
+#: apps/openhouse-installer/ui.cpp:3072
+msgid "Recommended"
+msgstr "Önerilen"
+
 #: apps/openhouse-installer/ui.cpp:2421
 msgid "Pair them"
 msgstr "Eşleştirin"
