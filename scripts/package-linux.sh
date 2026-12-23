@@ -23,6 +23,7 @@ for copyright in "$prefix"/share/*/copyright; do
 done
 cp "$repo/third_party/hidapi/LICENSE-bsd.txt" "$out/lh-licenses/hidapi.txt"
 cp "$repo/third_party/imgui/LICENSE.txt" "$out/lh-licenses/imgui.txt"
+cp "$repo/src/openvr/index_splay_estimation_LICENSE.txt" "$out/lh-licenses/index_splay_estimation.txt"
 mkdir -p "$out/lh-licenses/fusion-pixel"
 cp -R "$repo/third_party/fusion-pixel/licenses/." "$out/lh-licenses/fusion-pixel/"
 for notice in "$repo"/third_party/lighthouse-ble/*.txt; do cp "$notice" "$out/lh-licenses/lighthouse-ble-$(basename "$notice")"; done

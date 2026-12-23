@@ -40,6 +40,7 @@ licenses.mkdir(exist_ok=True)
 for copyright in (prefix / 'share').glob('*/copyright'):
     shutil.copy2(copyright, licenses / (copyright.parent.name + '.txt'))
 shutil.copy2(repo / 'third_party/imgui/LICENSE.txt', licenses / 'imgui.txt')
+shutil.copy2(repo / 'src/openvr/index_splay_estimation_LICENSE.txt', licenses / 'index_splay_estimation.txt')
 shutil.copytree(repo / 'third_party/fusion-pixel/licenses', licenses / 'fusion-pixel', dirs_exist_ok=True)
 for notice in (repo / 'third_party/lighthouse-ble').glob('*.txt'):
     shutil.copy2(notice, licenses / ('lighthouse-ble-' + notice.name))
