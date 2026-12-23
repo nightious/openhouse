@@ -130,7 +130,14 @@ struct FingerSetup {
       Discard(profiles, &frame);
       renewed = clock;
     } else if (j.at("step") != hold.step) return false;
-    else if (action == "capture" && !hold.measuring && hold.step < hold.kVerified) {
+    else if (action == "redoOpen" && hold.step >= 2 && !hold.measuring) {
+      const auto rest = hold.candidate.rest, widths = hold.restWidths;
+      Discard(profiles, &frame);
+      hold.candidate.rest = rest;
+      hold.widths = hold.restWidths = widths;
+      hold.step = 1;
+      renewed = clock;
+    } else if (action == "capture" && !hold.measuring && hold.step < hold.kVerified) {
       hold.Begin(now);
     } else if (action == "preview" && hold.step == hold.kVerified && !hold.preview) {
       frame.SetProfile(hold.candidate);
@@ -152,7 +159,10 @@ struct FingerSetup {
     status["previewPending"] = hold.preview && !frame.Fresh(now);
     status["measuring"] = hold.measuring;
     status["count"] = hold.count;
-    status["elapsed"] = hold.measuring ? std::clamp(now - hold.start, 0., 4.) : 0;
+    status["elapsed"] = hold.measuring ? std::clamp(now - hold.start, 0., 8.) : 0;
+    status["guidance"] = hold.guidance;
+    status["stability"] = hold.Stability();
+    status["canRedoOpen"] = hold.step >= 2 && !hold.measuring;
     status["error"] = hold.error;
     status["failedFinger"] = hold.failedFinger;
     status["neighbours"] = hold.neighbours;

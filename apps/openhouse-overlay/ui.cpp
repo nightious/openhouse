@@ -300,7 +300,7 @@ void Ui::Poll(double now, bool hidden) {
         }
         Toast(TR("Calibration failed. Check the connection and profile file."), true);
         if (!fingerGuide_.KeepAfterRejection(fingerAction_, now, HostClockSeconds())) fingerSerial_.clear();
-      } else if (fingerAction_ == "start" || fingerAction_ == "retry") {
+      } else if (fingerAction_ == "start" || fingerAction_ == "retry" || fingerAction_ == "redoOpen") {
         ++fingerGeneration_;
         fingerGuide_.Restart();
         fingerSent_ = fingerAlive_ = now;
@@ -348,7 +348,9 @@ void Ui::Draw(float width, float height) {
   Sidebar(body);
   ImGui::SameLine();
   ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0, 0, 0, 0));
-  ImGui::BeginChild("page", ImVec2(0, body), ImGuiChildFlags_None);
+  const bool tutorial = fingerPage_ && !fingerSerial_.empty() && fingerAction_ != "reset";
+  ImGui::BeginChild(tutorial ? "fingerGuide" : "page", ImVec2(0, body), ImGuiChildFlags_None,
+                    tutorial ? ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse : 0);
   ImGui::PopStyleColor();
   if (page_ != Page::Settings) fingerPage_ = false;
   if (!fingerPage_) ConfirmFingerReset();
@@ -2576,7 +2578,7 @@ void Ui::EstimationSetup(const json& st) {
 void Ui::FingerCommand(const char* action, int step) {
   const uint64_t id = client_.SendCommand(json{{"cmd", "fingerCalibration"}, {"serial", fingerSerial_},
       {"action", action}, {"generation", fingerGeneration_}, {"epoch", fingerEpoch_}, {"step", step}}.dump());
-  if (std::string_view(action) == "capture") fingerGuide_.cue = 0;
+  if (std::string_view(action) == "capture") fingerGuide_.captureRequested = HostClockSeconds();
   if (std::string_view(action) == "preview") fingerGuide_.previewRequested = true;
   if (!id) { fingerSerial_.clear(); Toast(TR("Not connected"), true); return; }
   if (std::string_view(action) == "keepAlive") {
@@ -2589,9 +2591,9 @@ void Ui::FingerCommand(const char* action, int step) {
 }
 
 static void DrawHand(const viewer::FingerState::Joints& from, const viewer::FingerState::Joints& to,
-                     float t, bool left, bool stale, int highlight) {
+                     float t, bool left, bool stale, int highlight, float maxHeight = 0, bool grip = false) {
   const auto origin = ImGui::GetCursorScreenPos();
-  float w = ImGui::GetContentRegionAvail().x, h = std::min(w, ImGui::GetFontSize() * 14);
+  float w = ImGui::GetContentRegionAvail().x, h = std::min(w, maxHeight > 0 ? maxHeight : ImGui::GetFontSize() * 14);
   ImGui::Dummy({w, h});
   auto* draw = ImGui::GetWindowDrawList();
   ImVec2 points[26];
@@ -2600,6 +2602,15 @@ static void DrawHand(const viewer::FingerState::Joints& from, const viewer::Fing
     points[i] = {origin.x + w*.5f + h*x, origin.y + h*y};
   }
   auto color = [&](ImVec4 c) { if (stale) c.w *= .34f; return ImGui::GetColorU32(c); };
+  if (grip) {
+    const float side = left ? 1.f : -1.f;
+    const ImVec2 top(points[7].x + side*h*.04f, points[7].y - h*.12f);
+    const ImVec2 end(points[22].x - side*h*.07f, points[22].y + h*.11f);
+    draw->AddLine(top, end, color(kOff), h*.12f);
+    draw->AddCircleFilled(top, h*.09f, color(kOff));
+    draw->AddBezierCubic(top, {top.x + side*h*.18f, top.y + h*.34f},
+                         {end.x - side*h*.16f, end.y + h*.24f}, end, color(kAccent), h*.025f);
+  }
   const auto palm = color({.23f,.40f,.54f,1});
   for (int i : {7,12,17}) draw->AddTriangleFilled(points[1], points[i], points[i+5], palm);
   draw->AddTriangleFilled(points[1], points[3], points[7], palm);
@@ -2619,9 +2630,11 @@ static void DrawHand(const viewer::FingerState::Joints& from, const viewer::Fing
 }
 
 void Ui::FingerTracking() {
-  if (BigButton(TR("Back"))) { fingerPage_ = false; return ConfirmFingerReset(); }
-  ImGui::SameLine();
-  ImGui::TextUnformatted(TR("Finger Tracking"));
+  if (fingerSerial_.empty() || fingerAction_ == "reset") {
+    if (BigButton(TR("Back"))) { fingerPage_ = false; return ConfirmFingerReset(); }
+    ImGui::SameLine();
+    ImGui::TextUnformatted(TR("Finger Tracking"));
+  }
   const auto& state = client_.Current();
   if (!client_.Connected() || !client_.HaveState()) {
     fingerSerial_.clear();
@@ -2630,12 +2643,29 @@ void Ui::FingerTracking() {
   }
   if (!state.fingerTracking) { ImGui::TextWrapped("%s", TR("Update the driver for hand previews.")); return ConfirmFingerReset(); }
   bool enabled = Settings(state).value("experimentalIndexFingers", false);
+  const double age = HostClockSeconds() - state.time;
+  if (!fingerSerial_.empty() && fingerAction_ != "reset") {
+    if (fingerGuide_.closing || fingerAction_ == "cancel") return;
+    for (const auto& d : state.devices) {
+      if (d.serial != fingerSerial_ || !d.fingers || !d.connected || !d.enabled) continue;
+      const auto& f = *d.fingers;
+      if (f.Ended(fingerGeneration_, age, fingerPending_ != 0)) {
+        fingerSerial_.clear();
+        return FingerInterrupted();
+      }
+      if (enabled && f.attached && f.epoch == fingerEpoch_ && !f.Stale(age) && (f.sequence || f.previewPending) &&
+          f.OwnsDraft(d.serial, fingerSerial_, fingerGeneration_)) return FingerSteps(f, f.Left(d.hand));
+    }
+    if (!fingerPending_ && now_ - fingerSent_ > .5) {
+      FingerCommand("cancel");
+      FingerInterrupted();
+    }
+    return;
+  }
   if (ImGui::Checkbox(TR("Experimental Index finger tracking"), &enabled))
     Send(json{{"cmd","set"},{"key","experimentalIndexFingers"},{"value",enabled}}.dump(), TR("Experimental Index finger tracking"));
   ImGui::TextWrapped("%s", TR("Free hand. Finger spread is estimated from controller sensors."));
-  const double age = HostClockSeconds() - state.time;
-  const viewer::FingerState* active = nullptr;
-  bool stale = false, ended = false, resetValid = false, openReset = false;
+  bool resetValid = false, openReset = false;
   const auto connection = client_.ConnectionGeneration();
   if (ImGui::BeginTable("hands", 2, ImGuiTableFlags_BordersInnerV)) {
     for (int side = 0; side < 2; ++side) {
@@ -2684,12 +2714,6 @@ void Ui::FingerTracking() {
       hand.generation = f.generation;
       hand.epoch = f.epoch;
       hand.preview = f.preview;
-      if (d.serial == fingerSerial_)
-        ended = f.Ended(fingerGeneration_, age, fingerPending_ != 0);
-      if (f.OwnsDraft(d.serial, fingerSerial_, fingerGeneration_)) {
-        active = &f;
-        stale = old || (!f.sequence && !f.previewPending);
-      }
       if (f.sequence) {
         if (hand.serial != d.serial) hand.sequence = 0;
         else if (hand.sequence != f.sequence) {
@@ -2699,10 +2723,10 @@ void Ui::FingerTracking() {
           hand.received = now_;
         }
         if (hand.sequence) DrawHand(hand.from, hand.to, std::clamp(float((now_-hand.received)/.05), 0.f, 1.f),
-                 side == 0, old, active == &f && f.step >= 3 && f.step < 11 ? (f.step-3)/2 : -1);
+                 side == 0, old, -1);
       } else ImGui::TextDisabled("%s", TR("Skeleton unavailable"));
       if (old) ImGui::TextColored(kWarn, "%s", TR("Stale preview"));
-      if (f.preview && active != &f) ImGui::TextWrapped("%s", TR("A temporary calibration is active in games."));
+      if (f.preview) ImGui::TextWrapped("%s", TR("A temporary calibration is active in games."));
       else ImGui::TextUnformatted(f.saved ? TR("Calibrated") : TR("Not calibrated"));
       if (f.fileError) ImGui::TextWrapped("%s", TR("Check index_fingers.json and restart the driver."));
       if (fingerSerial_.empty() && !f.fileError && !f.preview) {
@@ -2736,11 +2760,6 @@ void Ui::FingerTracking() {
     ImGui::EndTable();
   }
   ConfirmFingerReset(resetValid, openReset);
-  if (ended) {
-    fingerSerial_.clear();
-    return FingerInterrupted();
-  }
-  FingerSteps(active, enabled, stale);
 }
 
 void Ui::ConfirmFingerReset(bool valid, bool open) {
@@ -2760,78 +2779,119 @@ void Ui::FingerInterrupted() {
   if (!fingerGuide_.rejectedSave) Toast(TR("Calibration interrupted"), true);
 }
 
-void Ui::FingerSteps(const viewer::FingerState* active, bool enabled, bool stale) {
-  if (fingerSerial_.empty() || fingerGuide_.closing || (fingerPending_ && fingerAction_ == "cancel")) return;
-  if (!active || !enabled || stale) {
-    if (!fingerPending_ && now_ - fingerSent_ > .5) {
-      FingerCommand("cancel");
-      FingerInterrupted();
-    }
-    return;
-  }
-  const auto& f = *active;
+void Ui::FingerSteps(const viewer::FingerState& f, bool left) {
   if (!fingerPending_ && now_ - fingerAlive_ >= 1) FingerCommand("keepAlive");
-  fingerGuide_.Follow(f, now_, client_.Current().time);
-  auto& cue = fingerGuide_.cue;
+  auto& guide = fingerGuide_;
+  guide.Follow(f, now_, client_.Current().time);
+  const bool prep = guide.preparation, done = f.step == 11;
+  const int highlight = f.step >= 3 && !done ? (f.step - 3) / 2 : -1;
   const char* names[] = {TR("Index"), TR("Middle"), TR("Ring"), TR("Little")};
-  ImGui::SeparatorText(fingerSerial_.c_str());
-  if (f.step == 0) ImGui::TextWrapped("%s", TR("1. Fit the strap, drum your fingers, then rest naturally."));
-  else if (f.step == 1) ImGui::TextWrapped("%s", TR("2. Open your hand. Lift all fingers off the grip and trigger."));
-  else if (f.step == 2) ImGui::TextWrapped("%s", TR("3. Close gently without pulling the trigger or squeezing."));
-  else if (f.step < 11) ImGui::TextColored(kAccent, f.step % 2 ? TR("4. Lift and hold: %s") : TR("4. Return and hold: %s"), names[(f.step-3)/2]);
-  else ImGui::TextWrapped("%s", f.preview ? TR("5. Preview active in games. Test your hand before saving.") :
-                                           TR("5. Preview this calibration in games before saving."));
-  ImGui::TextUnformatted(TR("Raw proximity"));
+  const auto space = ImGui::GetStyle().ItemSpacing;
+  const float width = ImGui::GetContentRegionAvail().x;
+  const float buttonHeight = ImGui::GetFrameHeight()*1.8f;
+  const float buttonY = ImGui::GetCursorPosY() + ImGui::GetContentRegionAvail().y - buttonHeight;
+  ImGui::TextColored(kAccent, "%s   %s", left ? TR("Left hand") : TR("Right hand"), Short(fingerSerial_).c_str());
+  ImGui::SameLine();
+  if (prep) ImGui::TextUnformatted(TR("Preparation"));
+  else if (done) ImGui::TextUnformatted(f.preview ? TR("Finish") : TR("Preview"));
+  else ImGui::Text(TR("Step %d of 11"), f.step + 1);
+  ImGui::ProgressBar(f.step / 11.f, {-1, ImGui::GetFontSize()*.35f}, "");
+
+  const char* title = prep ? TR("Fit the strap") : done ? TR("Test your hand") :
+      f.step == 0 ? TR("Rest your hand naturally") : f.step == 1 ? TR("Open your hand") :
+      f.step == 2 ? TR("Close gently") : f.step % 2 ? TR("Lift the highlighted finger") : TR("Return the highlighted finger");
+  ImGui::PushFont(nullptr, lh::ui::kTitleSize);
+  ImGui::TextWrapped("%s  %s", title, highlight >= 0 ? names[highlight] : "");
+  ImGui::PopFont();
+  const char* instruction = prep ? TR("Use the other controller for the buttons. Fully press and release the trigger, then drum your fingers.") :
+      done ? (f.preview ? TR("Preview active in games. Save if it feels right or cancel to discard.") :
+                          TR("Choose Preview to try this calibration in games.")) :
+      f.step == 0 ? TR("Relax your fingers on the controller. Practice each pose, then choose Ready and hold still.") :
+      f.step == 1 ? TR("Lift all four fingers off the grip and trigger. Let the strap support the controller.") :
+      f.step == 2 ? TR("Wrap your fingers around the grip without squeezing or pulling the trigger.") :
+      f.step % 2 ? TR("Lift this finger away from the controller. Keep the others relaxed.") :
+                   TR("Wrap this finger back around the controller. Keep a gentle grip.");
+  ImGui::TextWrapped("%s", instruction);
+
+  const float diagramHeight = std::clamp(buttonY - ImGui::GetCursorPosY() - 6*ImGui::GetTextLineHeightWithSpacing()
+                                       - 2*ImGui::GetFrameHeightWithSpacing(), ImGui::GetFontSize()*5, width*.37f);
+  if (ImGui::BeginTable("poses", done ? 1 : 2, ImGuiTableFlags_BordersInnerV)) {
+    if (!done) {
+      ImGui::TableNextColumn();
+      ImGui::TextUnformatted(TR("Target pose"));
+      const auto target = viewer::FingerState::Target(prep ? 2 : f.step, left);
+      DrawHand(target, target, 1, left, false, highlight, diagramHeight, prep);
+    }
+    ImGui::TableNextColumn();
+    ImGui::TextUnformatted(TR("Your hand"));
+    if (f.sequence) DrawHand(f.joints, f.joints, 1, left, false, highlight, diagramHeight);
+    else ImGui::Dummy({0, diagramHeight});
+    ImGui::EndTable();
+  }
+  ImGui::TextDisabled("%s", TR("Raw proximity"));
   if (ImGui::BeginTable("proximity", 4)) {
     for (int i = 0; i < 4; ++i) {
       ImGui::TableNextColumn();
-      ImGui::TextUnformatted(names[i]);
-      if (f.haveRaw) ImGui::ProgressBar(f.raw[i], {-1,0});
-      else {
-        ImGui::AlignTextToFramePadding();
-        ImGui::TextDisabled("%s", NOTR("-"));
-      }
+      ImGui::AlignTextToFramePadding();
+      ImGui::TextColored(i == f.failed ? kWarn : i == highlight ? kAccent : kInfo, "%s", names[i]);
+      ImGui::ProgressBar(f.haveRaw ? f.raw[i] : 0, {-1,0}, f.haveRaw ? nullptr : NOTR("-"));
     }
     ImGui::EndTable();
   }
-  if (!f.error.empty() && !cue) {
-    const char* reason = f.error == "trigger" ? TR("Fully press and release the trigger before retrying.") :
-                         f.error == "grip" ? TR("Squeeze less.") :
-                         f.error == "range" ? TR("Check the strap and restart for more range.") :
-                         f.error == "unstable" ? TR("Hold still.") :
-                         f.error == "lift" ? TR("Lift farther.") :
-                         f.error == "return" ? TR("Return to a gentle grip.") :
+  const auto& issue = f.error.empty() ? f.guidance : f.error;
+  if (guide.recorded && now_ - guide.changed < .5) {
+    ImGui::TextColored(kGood, "%s", TR("Pose recorded"));
+  } else if (!prep && !issue.empty()) {
+    const char* reason = issue == "trigger" ? TR("Fully press and release the trigger before retrying.") :
+                         issue == "release" ? TR("Release the trigger completely.") :
+                         issue == "grip" ? TR("Relax your grip. No need to squeeze.") :
+                         issue == "open" ? TR("Open farther. Let the strap support the controller.") :
+                         issue == "range" ? TR("Wrap this finger closer to the controller.") :
+                         issue == "redo" ? TR("Check your grip or measure your open hand again.") :
+                         issue == "unstable" ? TR("Still moving. Relax and hold this position.") :
+                         issue == "lift" ? TR("Lift farther.") :
+                         issue == "return" ? TR("Return to a gentle grip.") :
                          TR("Too few readings. Move away, approach again and hold.");
-    ImGui::TextColored(kWarn, "%s %s", f.failed >= 0 ? names[f.failed] : "", reason);
+    ImGui::PushStyleColor(ImGuiCol_Text, kWarn);
+    ImGui::TextWrapped("%s %s", f.failed >= 0 ? names[f.failed] : "", reason);
+    ImGui::PopStyleColor();
   } else if (f.measuring) {
     ImGui::Text(TR("Hold still (%d readings)"), f.count);
-    ImGui::ProgressBar(float(f.elapsed / 4), {-1,0});
-  } else if (f.step < 11) {
-    ImGui::Text(TR("Hold in %d s"), std::max(0, int(std::ceil(cue - now_))));
-    if (fingerGuide_.CaptureDue(now_, fingerPending_ != 0)) FingerCommand("capture", f.step);
-  }
-  // Keep the controls under the pointer when the measurement bar appears or disappears.
-  if (f.step < 11 && !f.measuring) ImGui::Dummy({0, ImGui::GetFrameHeight()});
-  if (f.step == 11 && f.neighbours) {
+  } else if (done && f.neighbours) {
     std::string list;
     for (int i = 0; i < 4; ++i) if (f.neighbours & (1<<i)) list += std::string(" ") + names[i];
     ImGui::TextWrapped(TR("Also moved:%s. Continue if this feels natural."), list.c_str());
   }
+  if (f.measuring && f.stability && issue.empty()) ImGui::ProgressBar(*f.stability, {-1,0});
+  if (f.previewPending || guide.previewRequested) ImGui::ProgressBar(-float(now_), {-1,0}, "");
+
+  // Leave the same four slots under the laser pointer throughout the tutorial.
+  ImGui::SetCursorPosY(buttonY);
+  const float slot = (width - 3*space.x) / 4;
+  const float x = ImGui::GetCursorPosX();
   ImGui::BeginDisabled(fingerPending_ != 0);
-  if (BigButton(TR("Cancel"))) FingerCommand("cancel");
-  ImGui::SameLine();
-  if (BigButton(TR("Start over"))) FingerCommand("retry", f.step);
-  if (!f.error.empty() && !cue) {
-    ImGui::SameLine();
-    if (BigButton(TR("Retry"))) cue = now_ + 2;
-  } else if (f.step == 11) {
-    ImGui::SameLine();
-    const bool waiting = fingerGuide_.previewRequested || f.previewPending;
-    ImGui::BeginDisabled(waiting);
-    if (BigButton(f.preview ? TR("Save") : TR("Preview"))) FingerCommand(f.preview ? "save" : "preview", f.step);
-    ImGui::EndDisabled();
-    if (waiting) ImGui::ProgressBar(-float(now_), {-1, 0}, "");
+  auto button = [&](const char* label) { return ImGui::Button(label, {slot, buttonHeight}); };
+  if (button(TR("Cancel"))) FingerCommand("cancel");
+  if (!prep) {
+    ImGui::SameLine(x + slot + space.x);
+    if (button(TR("Start over"))) FingerCommand("retry", f.step);
   }
+  if (f.canRedoOpen) {
+    ImGui::SameLine(x + 2*(slot + space.x));
+    if (button(TR("Redo open hand"))) FingerCommand("redoOpen", f.step);
+  }
+  ImGui::SameLine(x + 3*(slot + space.x));
+  const bool held = ImGui::IsMouseDown(0) || ImGui::IsKeyDown(ImGuiKey_Space) ||
+                    ImGui::IsKeyDown(ImGuiKey_Enter) || ImGui::IsKeyDown(ImGuiKey_KeypadEnter);
+  ImGui::BeginDisabled(!guide.CanActivate(now_, held, fingerPending_ || f.measuring || f.previewPending));
+  const char* label = prep ? TR("Next") : done ? (f.preview ? TR("Save") : TR("Preview")) :
+                      f.error.empty() ? TR("Ready") : TR("Retry");
+  if (button(label)) {
+    if (prep) guide.Prepared(now_);
+    else if (done) FingerCommand(f.preview ? "save" : "preview", f.step);
+    else FingerCommand("capture", f.step);
+  }
+  ImGui::EndDisabled();
   ImGui::EndDisabled();
 }
 

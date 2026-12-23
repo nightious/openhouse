@@ -1191,10 +1191,6 @@ msgstr "openhouse가 업데이트되면 동글과 기기도 업데이트합니�
 msgid "If a device doesn't connect, make sure both the dongle and the device were flashed with Doorman"
 msgstr "기기가 연결되지 않으면 동글과 기기 모두 Doorman으로 플래시했는지 확인하세요"
 
-#: apps/openhouse-installer/ui.cpp:2511
-msgid "Finish"
-msgstr "완료"
-
 #: apps/openhouse-installer/ui.cpp:2514
 msgid "Open Dongle Manager"
 msgstr "동글 관리자 열기"

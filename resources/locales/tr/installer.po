@@ -1182,10 +1182,6 @@ msgstr "openhouse güncellendiğinde dongle'ınızı ve cihazlarınızı da gün
 msgid "If a device doesn't connect, make sure both the dongle and the device were flashed with Doorman"
 msgstr "Bir cihaz bağlanmazsa hem dongle'ın hem de cihazın Doorman ile yüklendiğinden emin olun"
 
-#: apps/openhouse-installer/ui.cpp:2511
-msgid "Finish"
-msgstr "Bitir"
-
 #: apps/openhouse-installer/ui.cpp:2514
 msgid "Open Dongle Manager"
 msgstr "Dongle Yöneticisi'ni aç"

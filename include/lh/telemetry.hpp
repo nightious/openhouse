@@ -15,7 +15,9 @@
 // start and reset must also echo fingers.epoch (unsigned attachment identity). During setup
 // raw is absent without a genuine A1 in the last 250 ms. Preview expires after 500 ms without
 // a successful captured free-hand frame, even with keepAlive.
-// start, retry, reset, save or cancel change generation. capture, retry, preview and save also
+// Optional guidance pairs with failedFinger (-1 or 0..3), stability is 0..1. When canRedoOpen
+// is true, redoOpen keeps rest and drops later measurements. Like retry it changes generation.
+// start, retry, reset, save or cancel change generation. capture, retry, redoOpen, preview and save also
 // echo step (0..2 references, 3..10 alternating lift/return, 11 verified). keepAlive every second.
 //   hello  {"type":"hello","protocol":1,"name":"openhouse","host":"...","pid":N}
 //   log    {"type":"log","t":S,"level":"DEBUG|INFO|WARN|ERR","serial":"...","text":"..."}

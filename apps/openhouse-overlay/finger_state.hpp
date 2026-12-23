@@ -15,7 +15,9 @@ struct FingerState {
   bool busy = false, saved = false, fileError = false, measuring = false, preview = false, haveRaw = false;
   int step = -1, failed = -1, neighbours = 0, count = 0;
   double age = 0, elapsed = 0;
-  std::string error, mode;
+  bool canRedoOpen = false;
+  std::optional<float> stability;
+  std::string error, guidance, mode;
   std::array<float, 4> raw{}, curl{}, splay{};
   Joints joints{};
 
@@ -26,6 +28,31 @@ struct FingerState {
     const float depth = side * coord(0), y = coord(1), z = coord(2);
     return {side*4*(.72f*z - .69f*y + .18f*depth + .028f),
             .88f + 4*(.72f*y + .69f*z - .26f*depth)};
+  }
+
+  // Wrist, thumb and four five-joint chains in the same wrist-relative frame as telemetry.
+  static Joints Target(int step, bool left) {
+    Joints joints{};
+    auto point = [&](int i, float across, float length, float depth) {
+      joints[i] = {left ? -depth : depth, -.69f*across - .72f*length, .72f*across - .69f*length};
+    };
+    for (int i = 1; i <= 4; ++i) point(i, -.018f*i, .017f*i, .006f*i);
+    constexpr float lengths[] = {.087f, .096f, .089f, .073f};
+    for (int i = 0; i < 4; ++i) {
+      const bool raised = step == 1 || (step >= 3 && step % 2 && (step-3)/2 == i);
+      const float bend = raised ? 0.f : step == 0 ? .47f : .92f;
+      const float x = (i - 1.5f)*.023f;
+      float length = .092f - .004f*std::abs(i-1), depth = 0;
+      point(5 + 5*i, x*.6f, length*.5f, 0);
+      point(6 + 5*i, x, length, 0);
+      for (int j = 1; j <= 3; ++j) {
+        const float bone = lengths[i] * (j == 1 ? .46f : j == 2 ? .30f : .24f);
+        length += bone * std::cos(j*bend);
+        depth -= bone * std::sin(j*bend);
+        point(6 + 5*i+j, x*(raised ? 1 + .18f*j : 1), length, depth);
+      }
+    }
+    return joints;
   }
 
   bool Left(std::string_view role) const { return left.value_or(role == "left_hand"); }
@@ -87,7 +114,14 @@ struct FingerState {
         f.previewPending = j.value("previewPending", false);
         j.at("elapsed").get_to(f.elapsed);
         j.at("error").get_to(f.error);
-        if (!std::isfinite(f.elapsed) || f.elapsed < 0 || f.elapsed > 4) return {};
+        if (!std::isfinite(f.elapsed) || f.elapsed < 0 || f.elapsed > 8) return {};
+        f.canRedoOpen = j.value("canRedoOpen", false);
+        f.guidance = j.value("guidance", "");
+        if (j.contains("stability")) {
+          const double value = j.at("stability").get<double>();
+          if (!std::isfinite(value) || value < 0 || value > 1) return {};
+          f.stability = float(value);
+        }
         if (j.contains("raw")) {
           if (!bounded(j.at("raw"), f.raw, 0, 1)) return {};
           f.haveRaw = true;
@@ -128,7 +162,9 @@ inline bool IsPendingReply(uint64_t id, uint64_t fingerPending, bool commandPend
 
 struct FingerGuide {
   int step = -1;
-  double cue = 0;
+  double changed = 0;
+  bool preparation = true, armed = false, preview = false, recorded = false;
+  std::optional<double> captureRequested{};
   bool previewRequested = false, closing = false;
   std::optional<double> rejectedSave{};
 
@@ -144,18 +180,42 @@ struct FingerGuide {
   void Follow(const FingerState& state, double now, double stateTime) {
     // Only a newer active status proves the rejected save left this draft open.
     if (rejectedSave && stateTime > *rejectedSave) rejectedSave.reset();
-    if (state.step != step) {
+    if (state.step != step || state.preview != preview) {
+      recorded = step >= 0 && state.step == step + 1;
       step = state.step;
-      cue = step < 11 ? now + (step == 0 ? 5 : 2) : 0;
+      preview = state.preview;
+      if (step > 0) preparation = false;
+      changed = now;
+      armed = false;
+      captureRequested.reset();
     }
+    if (state.measuring || (captureRequested && stateTime > *captureRequested && !state.error.empty()))
+      captureRequested.reset();
     if (state.preview || state.previewPending) previewRequested = false;
   }
-  bool CaptureDue(double now, bool pending) const { return cue && now >= cue && !pending; }
+
+  // Require a release on this instruction before accepting another click or key press.
+  bool CanActivate(double now, bool held, bool blocked) {
+    if (blocked || captureRequested || previewRequested || now - changed < .5) armed = false;
+    else if (!held) armed = true;
+    return armed;
+  }
+
+  void Prepared(double now) {
+    preparation = armed = false;
+    changed = now;
+  }
+
   bool KeepAfterRejection(std::string_view action, double now, double hostTime) {
     if (action == "save") rejectedSave = hostTime;
-    if (action == "capture") cue = now + 2;
+    if (action == "capture") {
+      captureRequested.reset();
+      recorded = false;
+      changed = now;
+      armed = false;
+    }
     if (action == "preview") previewRequested = false;
-    return action == "capture" || action == "retry" || action == "preview" || action == "save";
+    return action == "capture" || action == "retry" || action == "redoOpen" || action == "preview" || action == "save";
   }
 };
 

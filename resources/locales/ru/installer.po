@@ -1183,10 +1183,6 @@ msgstr "Когда openhouse обновляется, он обновляет и 
 msgid "If a device doesn't connect, make sure both the dongle and the device were flashed with Doorman"
 msgstr "Если устройство не подключается, проверьте, что и донгл, и устройство прошиты Doorman"
 
-#: apps/openhouse-installer/ui.cpp:2511
-msgid "Finish"
-msgstr "Готово"
-
 #: apps/openhouse-installer/ui.cpp:2514
 msgid "Open Dongle Manager"
 msgstr "Открыть менеджер донглов"

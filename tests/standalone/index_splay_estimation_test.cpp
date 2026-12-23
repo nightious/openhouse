@@ -181,11 +181,13 @@ static void Calibration() {
   r.time = .4;
   assert(c.Receive(r) && !c.count);
   c.Tick(4);
+  assert(c.measuring);
+  c.Tick(8);
   assert(!c.measuring && c.step == 0);
   hold(.5);
   hold(0);
   hold(.15);
-  assert(c.step == 2 && c.failedFinger == 0);
+  assert(c.step == 2 && c.failedFinger == 0 && c.measuring);
   hold(.8);
   hold(.8);
   assert(c.step == 3);
@@ -195,12 +197,13 @@ static void Calibration() {
   }
   assert(c.step == c.kVerified && !c.neighbours);
   assert(!c.Receive({}));
+  c = {};
   for (double invalid : {NAN, INFINITY, -1.f, 2.f}) {
     c.Begin(r.time);
     ++r.sequence;
     r.time += .4;
     r.proximity[1] = invalid;
-    assert(c.Receive(r) && !c.measuring && !c.haveRaw);
+    assert(c.Receive(r) && c.measuring && !c.count && !c.haveRaw);
   }
   c.Begin(r.time);
   for (int i = 0; i < 6; ++i) {

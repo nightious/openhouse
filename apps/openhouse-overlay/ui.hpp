@@ -103,7 +103,7 @@ class Ui {
   void SettingsPage();
   void FingerTracking();
   void FingerInterrupted();
-  void FingerSteps(const viewer::FingerState* active, bool enabled, bool stale);
+  void FingerSteps(const viewer::FingerState& f, bool left);
   void FingerCommand(const char* action, int step = -1);
   struct HandView {
     std::string serial;

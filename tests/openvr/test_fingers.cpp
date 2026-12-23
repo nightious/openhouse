@@ -261,7 +261,7 @@ TEST(Fingers, VerifyFromPreviousReturnAndRejectTriggerOnlyChanges) {
     c.Begin(r.time);
     r.proximity = p;
     for (int i = 0; i < 5; ++i) {
-      r.time += .3;
+      r.time += i ? .125 : .3;
       ++r.sequence;
       ASSERT_TRUE(c.Receive(r));
     }
@@ -269,10 +269,10 @@ TEST(Fingers, VerifyFromPreviousReturnAndRejectTriggerOnlyChanges) {
   hold({.1, .4, .8, .9});
   EXPECT_EQ(c.neighbours, 2u);
   hold({.4, .7, .8, .9});
-  EXPECT_STREQ(c.error, "return");
+  EXPECT_STREQ(c.guidance, "return");
   hold({.8, .5, .8, .9});
   hold({.8, .4, .8, .9}); // 0.6 to 0.4, insufficient despite absolute curl
-  EXPECT_STREQ(c.error, "lift");
+  EXPECT_STREQ(c.guidance, "lift");
   hold({.8, .2, .8, .9});
   hold({.8, .5, .8, .9});
   EXPECT_EQ(c.step, 7);
@@ -281,20 +281,20 @@ TEST(Fingers, VerifyFromPreviousReturnAndRejectTriggerOnlyChanges) {
   r.sequence = 0;
   r.trigger = .06;
   ASSERT_TRUE(c.Receive(r));
-  EXPECT_STREQ(c.error, "trigger");
+  EXPECT_STREQ(c.guidance, "release");
   c.Begin(r.time);
   r.time += .4;
   r.trigger = .05;
   r.click = true;
   ASSERT_TRUE(c.Receive(r));
-  EXPECT_STREQ(c.error, "trigger");
+  EXPECT_STREQ(c.guidance, "release");
   c.Begin(r.time);
   r.time += .4;
   r.sequence = c.sequence + 1;
   r.click = false;
   r.grip = .36;
   ASSERT_TRUE(c.Receive(r));
-  EXPECT_STREQ(c.error, "grip");
+  EXPECT_STREQ(c.guidance, "grip");
 }
 
 TEST(Fingers, ButtonAfterSettlingDoesNotRecheckCachedA1) {
@@ -327,7 +327,7 @@ TEST(Fingers, ButtonAfterSettlingDoesNotRecheckCachedA1) {
     r.time = 1.31;
     r.sequence = 7;
     ASSERT_TRUE(c.Receive(r));
-    EXPECT_STREQ(c.error, touch ? "trigger" : "grip");
+    EXPECT_STREQ(c.guidance, touch ? "release" : "grip");
   }
 }
 
@@ -346,6 +346,128 @@ struct Source : lh::runtime::FingerSource {
     return attached;
   }
 };
+
+TEST(Fingers, ReversedPosesAndMovementRecoverWithinOneAttempt) {
+  FingerCalibration c{};
+  lh::runtime::FingerReport r{};
+  auto report = [&](FingerValues p, double dt = .125) {
+    r.time += dt;
+    ++r.sequence;
+    r.proximity = p;
+    ASSERT_TRUE(c.Receive(r));
+  };
+  auto hold = [&](FingerValues p) {
+    for (int i = 0; i < 5; ++i) report(p);
+  };
+  c.Begin(0);
+  report(profile.rest, .3);
+  r.click = true;
+  report(profile.rest);
+  EXPECT_EQ(c.count, 0u);
+  r.click = false;
+  r.grip = .5;
+  report(profile.rest);
+  EXPECT_EQ(c.count, 0u);
+  r.grip = 0;
+  hold(profile.rest);
+  ASSERT_EQ(c.step, 1);
+  // Closed during Open, then open during Closed, as seen on the two controllers.
+  c.Begin(r.time);
+  report(profile.closed, .3);
+  hold(profile.closed);
+  EXPECT_STREQ(c.guidance, "open");
+  EXPECT_TRUE(c.measuring);
+  EXPECT_EQ(c.step, 1);
+  hold(profile.open);
+  ASSERT_EQ(c.step, 2);
+  c.Begin(r.time);
+  report(profile.open, .3);
+  hold(profile.open);
+  EXPECT_STREQ(c.guidance, "redo");
+  EXPECT_EQ(c.step, 2);
+  auto shortGrip = profile.closed;
+  shortGrip[2] = profile.open[2] + .19;
+  hold(shortGrip);
+  EXPECT_STREQ(c.guidance, "range");
+  EXPECT_EQ(c.failedFinger, 2);
+  c.Tick(c.start + 8);
+  EXPECT_FALSE(c.measuring);
+  EXPECT_STREQ(c.error, "range");
+  report(profile.closed, 8);
+  EXPECT_EQ(c.step, 2);
+  EXPECT_EQ(c.candidate.closed, FingerValues{});
+  EXPECT_STREQ(c.error, "range");
+  c.Begin(r.time);
+  auto moving = profile.closed;
+  for (int i = 0; i < 9; ++i) {
+    moving[0] = .48 + i*.04;
+    report(moving, i ? .125 : .3);
+  }
+  EXPECT_STREQ(c.guidance, "unstable");
+  EXPECT_EQ(c.failedFinger, 0);
+  hold(profile.closed);
+  ASSERT_EQ(c.step, 3);
+  EXPECT_EQ(c.candidate, profile);
+}
+
+TEST(Fingers, SparseAndImpossibleReportsNeverAdvance) {
+  FingerCalibration c{};
+  c.step = 1;
+  c.candidate.rest.fill(.92);
+  lh::runtime::FingerReport r{};
+  r.proximity[3] = .81;
+  c.Begin(0);
+  for (int i = 1; i <= 7; ++i) {
+    r.sequence = i;
+    r.time = i;
+    ASSERT_TRUE(c.Receive(r));
+  }
+  c.Tick(8);
+  EXPECT_STREQ(c.error, "sparse");
+  c.Begin(8);
+  for (int i = 0; i < 1025; ++i) {
+    ++r.sequence;
+    r.time = 8.3 + i*.001;
+    ASSERT_TRUE(c.Receive(r));
+  }
+  c.Tick(16);
+  EXPECT_STREQ(c.error, "open");
+  EXPECT_EQ(c.failedFinger, 3);
+  EXPECT_EQ(c.step, 1);
+}
+
+TEST(Fingers, RedoOpenRetainsOnlyRestAndRejectsDelayedCommands) {
+  Source source;
+  FingerSetup setup;
+  FingerFrame frame{1, 0};
+  auto command = [&](const char* action, unsigned step, uint64_t generation, uint64_t sender = 1) {
+    return setup.Command({{"action",action},{"serial","A"},{"epoch",source.epoch},{"step",step},{"generation",generation}},
+                         sender, 0, 0, true, source, {}, {}, frame, source.Fingers("A"), true);
+  };
+  ASSERT_TRUE(command("start", 0, setup.generation));
+  const auto old = setup.generation;
+  EXPECT_FALSE(command("redoOpen", 0, old));
+  auto& c = setup.hold;
+  c.step = 2;
+  c.candidate = profile;
+  c.widths.fill(.05);
+  c.restWidths.fill(.02);
+  EXPECT_FALSE(command("save", 2, old));
+  EXPECT_FALSE(command("preview", 2, old));
+  EXPECT_FALSE(command("redoOpen", 1, old));
+  EXPECT_FALSE(command("redoOpen", 2, old, 2));
+  ASSERT_TRUE(command("capture", 2, old));
+  EXPECT_FALSE(command("redoOpen", 2, old));
+  c.Tick(8);
+  ASSERT_TRUE(command("redoOpen", 2, old));
+  EXPECT_EQ(c.step, 1);
+  EXPECT_EQ(c.candidate.rest, profile.rest);
+  EXPECT_EQ(c.candidate.open, FingerValues{});
+  EXPECT_EQ(c.candidate.closed, FingerValues{});
+  EXPECT_EQ(c.widths[0], .02);
+  EXPECT_FALSE(command("capture", 1, old));
+  EXPECT_TRUE(command("capture", 1, setup.generation));
+}
 
 TEST(Fingers, CommandsAreBoundToTheDisplayedAttachment) {
   Source source;
@@ -601,7 +723,7 @@ TEST(Fingers, CaptureThroughSaveAndReset) {
     r.proximity = step == 0 ? profile.rest : step == 1 ? profile.open : profile.closed;
     if (step >= 3 && step % 2) r.proximity[(step-3)/2] = profile.open[(step-3)/2];
     for (int i = 0; i < 6; ++i) {
-      r.time += .2;
+      r.time += i ? .125 : .3;
       ++r.sequence;
       source.pending.reports[source.pending.count++] = r;
     }
@@ -702,6 +824,16 @@ TEST(Fingers, OverlayStateAndCommandRecovery) {
       EXPECT_FALSE(FingerState::Parse(bad)) << field << " " << n;
     }
   }
+  auto legacy = json;
+  for (auto key : {"guidance", "stability", "canRedoOpen"}) legacy.erase(key);
+  auto parsed = FingerState::Parse(legacy);
+  ASSERT_TRUE(parsed);
+  EXPECT_FALSE(parsed->stability);
+  EXPECT_FALSE(parsed->canRedoOpen);
+  EXPECT_TRUE(parsed->guidance.empty());
+  auto badProgress = json;
+  badProgress["stability"] = 1.01;
+  EXPECT_FALSE(FingerState::Parse(badProgress));
   auto state = *FingerState::Parse(json);
   EXPECT_TRUE(state.Left("left_hand"));
   EXPECT_FALSE(state.Left("right_hand"));
@@ -736,16 +868,25 @@ TEST(Fingers, OverlayStateAndCommandRecovery) {
   EXPECT_FALSE(reset.Matches("A", state, 42));
   FingerGuide guide;
   guide.Follow(state, 10, 10);
-  guide.Follow(state, 12, 12);
-  EXPECT_FALSE(guide.CaptureDue(14, false));
-  EXPECT_FALSE(guide.CaptureDue(15, true));
-  EXPECT_TRUE(guide.CaptureDue(15, false));
-  EXPECT_TRUE(guide.KeepAfterRejection("capture", 15, 15));
-  EXPECT_FALSE(guide.CaptureDue(16, false));
-  EXPECT_TRUE(guide.CaptureDue(17, false));
+  guide.Follow(state, 3600, 3600);
+  EXPECT_TRUE(guide.preparation);
+  EXPECT_FALSE(guide.captureRequested);
+  guide.Prepared(3600);
+  EXPECT_FALSE(guide.CanActivate(3600.2, false, false));  // second click
+  EXPECT_FALSE(guide.CanActivate(3601, true, false));    // held key
+  EXPECT_TRUE(guide.CanActivate(3602, false, false));
+  guide.Follow(state, 7200, 7200);
+  EXPECT_FALSE(guide.captureRequested);
+  guide.captureRequested = 7200;
+  EXPECT_FALSE(guide.CanActivate(7201, false, false));  // reply ahead of status
+  EXPECT_TRUE(guide.KeepAfterRejection("capture", 7201, 7201));
+  EXPECT_FALSE(guide.CanActivate(7201.1, false, false));
+  EXPECT_TRUE(guide.CanActivate(7202, false, false));
   state.step = 1;
-  guide.Follow(state, 18, 18);
-  EXPECT_EQ(guide.cue, 20);
+  guide.Follow(state, 7203, 7203);
+  EXPECT_FALSE(guide.CanActivate(7204, false, true));   // status ahead of reply
+  EXPECT_FALSE(guide.CanActivate(7205, true, false));
+  EXPECT_TRUE(guide.CanActivate(7206, false, false));
   EXPECT_TRUE(guide.KeepAfterRejection("retry", 18, 18));
   EXPECT_FALSE(guide.KeepAfterRejection("start", 18, 18));
   guide.previewRequested = true;
@@ -800,6 +941,27 @@ TEST(Fingers, HideCancelsDraftAcrossReopen) {
   EXPECT_FALSE(guide.CancelOnExit(true, true, true));
   EXPECT_FALSE(guide.CancelOnExit(false, false, false));  // save/reset completed
   EXPECT_FALSE(guide.CancelOnExit(false, true, false));
+}
+
+TEST(Fingers, TutorialMirrorsEveryTargetAndLiftsOnlyTheRequestedFinger) {
+  using openhouse::viewer::FingerState;
+  const auto closed = FingerState::Target(2, false);
+  for (int step = 0; step < 11; ++step) {
+    const auto left = FingerState::Target(step, true), right = FingerState::Target(step, false);
+    for (int i = 0; i < 25; ++i) {
+      const auto a = FingerState::Project(right, right, i, 1, false);
+      const auto b = FingerState::Project(left, left, i, 1, true);
+      EXPECT_NEAR(a[0], -b[0], 1e-5);
+      EXPECT_NEAR(a[1], b[1], 1e-5);
+      EXPECT_LT(std::abs(a[0]), .46);
+      EXPECT_GT(a[1], .04);
+      EXPECT_LT(a[1], .96);
+      if (step && i >= 9 && i % 5 == 4) {
+        const auto base = FingerState::Project(closed, closed, i, 1, false);
+        EXPECT_EQ(a[1] < base[1] - .1, step == 1 || step == 3 + 2*((i-9)/5));
+      }
+    }
+  }
 }
 
 TEST(Fingers, ProjectedFingerLifts) {

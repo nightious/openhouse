@@ -1183,10 +1183,6 @@ msgstr "openhouse 更新时也会更新你的接收器和设备。它提示时�
 msgid "If a device doesn't connect, make sure both the dongle and the device were flashed with Doorman"
 msgstr "如果设备连不上，请确认接收器和设备都已刷写 Doorman"
 
-#: apps/openhouse-installer/ui.cpp:2511
-msgid "Finish"
-msgstr "完成"
-
 #: apps/openhouse-installer/ui.cpp:2514
 msgid "Open Dongle Manager"
 msgstr "打开接收器管理器"

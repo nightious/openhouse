@@ -1183,10 +1183,6 @@ msgstr "openhouseの更新時にドングルとデバイスも更新されます
 msgid "If a device doesn't connect, make sure both the dongle and the device were flashed with Doorman"
 msgstr "デバイスがつながらない場合は、ドングルとデバイスの両方にDoormanを書き込んだか確認してください"
 
-#: apps/openhouse-installer/ui.cpp:2511
-msgid "Finish"
-msgstr "完了"
-
 #: apps/openhouse-installer/ui.cpp:2514
 msgid "Open Dongle Manager"
 msgstr "ドングルマネージャーを開く"

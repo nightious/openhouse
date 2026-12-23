@@ -737,7 +737,7 @@ TEST(IndexInput, TriggerChangesNeedIndependentConfirmedUpdatesAcrossRadioGaps) {
   auto pull = travel, click = buttons;
   pull.trigger = 128;
   click.buttons = 1;
-  auto hold = [&](bool blocked) {
+  auto hold = [&](bool blocked, bool pulled = false) {
     for (int i = 0; i < 5; ++i) delivery->OnUsbInput(id, a1, 1 + i * .125);
     FingerBatch batch;
     ASSERT_TRUE(source->TakeFingers(id, batch));
@@ -746,7 +746,8 @@ TEST(IndexInput, TriggerChangesNeedIndependentConfirmedUpdatesAcrossRadioGaps) {
     calibration.Begin(.6);
     for (size_t i = batch.count - 5; i < batch.count; ++i)
       ASSERT_TRUE(calibration.Receive(batch.reports[i]));
-    EXPECT_STREQ(calibration.error, blocked ? "trigger" : "");
+    EXPECT_STREQ(calibration.guidance, pulled ? "release" : blocked ? "trigger" : "");
+    EXPECT_EQ(calibration.measuring, blocked);
     EXPECT_EQ(calibration.step, blocked ? 0 : 1);
   };
   auto select = [&] {
@@ -793,9 +794,9 @@ TEST(IndexInput, TriggerChangesNeedIndependentConfirmedUpdatesAcrossRadioGaps) {
   hold(true);
   input->OnInput(id, pull);
   input->OnInput(id, click);
-  hold(true);
+  hold(true, true);
   input->OnInput(id, travel);
-  hold(true);
+  hold(true, true);
   input->OnInput(id, buttons);
   hold(false);
 
