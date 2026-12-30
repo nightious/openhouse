@@ -156,8 +156,7 @@ inline std::vector<std::string> JsonStringList(const std::string& text, const st
   return out;
 }
 inline std::string SteamVRFromOpenVRPaths() {
-  std::ifstream in(FsPath(OpenVRPathsFile()), std::ios::binary);
-  const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+  const auto text = ReadDiscoveryFile(FsPath(OpenVRPathsFile())).value_or("");
   std::error_code ec;
   for (const auto& dir : JsonStringList(text, "runtime"))
     if (std::filesystem::exists(FsPath(dir) / "drivers/lighthouse", ec)) return dir;
@@ -208,8 +207,7 @@ inline std::string SteamVRFromLibraryFoldersText(const std::string& text) {
   return {};
 }
 inline std::string SteamVRFromLibraryFolders() {
-  std::ifstream in(SteamRoot() + "/steamapps/libraryfolders.vdf", std::ios::binary);
-  const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+  const auto text = ReadDiscoveryFile(FsPath(SteamRoot()) / "steamapps/libraryfolders.vdf").value_or("");
   return SteamVRFromLibraryFoldersText(text);
 }
 inline std::string SteamVRDirectory() {
