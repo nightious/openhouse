@@ -621,6 +621,19 @@ if(LH_BUILD_TESTS)
     add_dependencies(lh_openvr_host_test driver_lighthouse)
     add_test(NAME openvr_driver COMMAND lh_openvr_host_test $<TARGET_FILE:driver_lighthouse>
       ${CMAKE_SOURCE_DIR}/tests/data/captures/session-20261016-142931Z-147083/input.lhraw 14)
+    if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND Python3_Interpreter_FOUND)
+      add_library(lh_capture_fixture MODULE tests/openvr/capture_session.cpp)
+      target_include_directories(lh_capture_fixture PRIVATE src)
+      target_link_options(lh_capture_fixture PRIVATE -Wl,--wrap=gzopen)
+      target_link_libraries(lh_capture_fixture PRIVATE lh_driver_objs lh lh_usb nlohmann_json::nlohmann_json)
+      set_target_properties(lh_capture_fixture PROPERTIES CXX_VISIBILITY_PRESET hidden)
+      add_dependencies(lh_openvr_host_test lh_capture_fixture)
+      add_test(NAME openvr_tracker_commands COMMAND ${Python3_EXECUTABLE}
+        ${CMAKE_SOURCE_DIR}/tests/openvr/tracker_commands.py $<TARGET_FILE:lh_openvr_host_test>
+        $<TARGET_FILE:driver_lighthouse> ${CMAKE_SOURCE_DIR}/tests/data/captures/lh2-five-devices/input.lhraw
+        $<TARGET_FILE:lh_capture_fixture>)
+      set_tests_properties(openvr_tracker_commands PROPERTIES TIMEOUT 75)
+    endif()
   endif()
   add_executable(lh_runtime_tests tests/runtime/test_runtime.cpp)
   target_include_directories(lh_runtime_tests PRIVATE src tests)
