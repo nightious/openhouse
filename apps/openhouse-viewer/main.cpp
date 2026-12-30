@@ -98,12 +98,14 @@ class BugReport {
 
  private:
   static std::string Summary(const TelemetryClient& client) {
-    if (!client.Connected()) return "viewer: not connected to the driver\n";
+    if (!client.Connected()) return "viewer: not connected to the driver\n\nTracker assignments\n  Unavailable (disconnected)\n";
+    if (!client.HaveState()) return "viewer: waiting for driver state\n\nTracker assignments\n  Unavailable\n";
     const State& s = client.Current();
     std::string out = "driver " + (client.Version().empty() ? std::string("(older than 1.0)") : client.Version()) + " in " +
                       client.Host() + "\nroom " + s.room.id + (s.room.settled ? ", settled" : ", not settled") + "\n\ndevices:\n";
     for (const auto& d : s.devices)
       out += "  " + d.serial + " " + d.role + " " + d.model + ": " + (d.connected ? d.state : "disconnected") + "\n";
+    out += s.TrackerAssignments(lh::telemetry::HostClockSeconds());
     out += "\nbase stations:\n";
     char line[160];
     for (const auto& b : s.bases) {
