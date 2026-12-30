@@ -42,6 +42,7 @@
 #include <thread>
 #include <vector>
 #ifndef _WIN32
+#include <cerrno>
 #include <fcntl.h>
 #include <spawn.h>
 #include <sys/wait.h>
@@ -64,16 +65,36 @@ constexpr const char* kStockFile = "driver_lighthouse.dll.stock";
 constexpr const char* kStockFile = "driver_lighthouse.so.stock";
 #endif
 
-// openhouse-updater (installed with the overlay), started on its own: the host's session gives it the
-// desktop (vrserver and monado-service run in it). Detached, so it outlives neither waits on the host.
-// A desktop notification (Linux, notify-send; nothing elsewhere): under Monado, where no SteamVR app can show
-// one. Detached, never waited for.
+#ifndef _WIN32
+// Reap only the short launcher. The desktop app may outlive the host and the driver module.
+// Pass every argument positionally, never as shell source.
+bool StartDetached(const std::string& exe, const std::vector<std::string>& args) {
+  std::vector<std::string> argv{"/bin/sh", "-c", "\"$@\" &", "openhouse", exe};
+  argv.insert(argv.end(), args.begin(), args.end());
+  std::vector<char*> cargv;
+  for (auto& a : argv) cargv.push_back(a.data());
+  cargv.push_back(nullptr);
+  posix_spawn_file_actions_t files;
+  posix_spawn_file_actions_init(&files);
+  for (int fd : {0, 1, 2}) posix_spawn_file_actions_addopen(&files, fd, "/dev/null", fd ? O_WRONLY : O_RDONLY, 0);
+  posix_spawnattr_t attr;
+  posix_spawnattr_init(&attr);
+  posix_spawnattr_setflags(&attr, POSIX_SPAWN_SETSID);
+  pid_t pid = 0;
+  const bool ok = posix_spawn(&pid, cargv[0], &files, &attr, cargv.data(), environ) == 0;
+  posix_spawnattr_destroy(&attr);
+  posix_spawn_file_actions_destroy(&files);
+  if (!ok) return false;
+  int status = 0;
+  while (waitpid(pid, &status, 0) < 0)
+    if (errno != EINTR) return errno == ECHILD;  // the host may reap children itself
+  return WIFEXITED(status) && WEXITSTATUS(status) == 0;
+}
+#endif
+
 void DesktopNotify(const std::string& text) {
 #ifndef _WIN32
-  std::string q = "'";
-  for (char c : text) q += c == '\'' ? std::string("'\\''") : std::string(1, c);
-  q += "'";
-  std::thread([cmd = "notify-send -a openhouse openhouse " + q + " >/dev/null 2>&1"] { [[maybe_unused]] int r = std::system(cmd.c_str()); }).detach();
+  StartDetached("notify-send", {"-a", "openhouse", "openhouse", text});
 #else
   (void)text;
 #endif
@@ -99,24 +120,7 @@ bool StartApp(const std::string& name, const std::vector<std::string>& args) {
   return false;
 #else
   const std::string exe = lh::platform::DataDirectory() + "/" + name;
-  if (access(exe.c_str(), X_OK) != 0) return false;
-  std::vector<std::string> argv{exe};
-  argv.insert(argv.end(), args.begin(), args.end());
-  std::vector<char*> cargv;
-  for (auto& a : argv) cargv.push_back(a.data());
-  cargv.push_back(nullptr);
-  posix_spawn_file_actions_t files;
-  posix_spawn_file_actions_init(&files);
-  for (int fd : {0, 1, 2}) posix_spawn_file_actions_addopen(&files, fd, "/dev/null", fd ? O_WRONLY : O_RDONLY, 0);
-  posix_spawnattr_t attr;
-  posix_spawnattr_init(&attr);
-  posix_spawnattr_setflags(&attr, POSIX_SPAWN_SETSID);
-  pid_t pid = 0;
-  const bool ok = posix_spawn(&pid, cargv[0], &files, &attr, cargv.data(), environ) == 0;
-  posix_spawnattr_destroy(&attr);
-  posix_spawn_file_actions_destroy(&files);
-  if (ok) std::thread([pid] { int status = 0; waitpid(pid, &status, 0); }).detach();   // reaped, no zombie
-  return ok;
+  return access(exe.c_str(), X_OK) == 0 && StartDetached(exe, args);
 #endif
 }
 bool StartUpdaterApp(const std::vector<std::string>& args) { return StartApp("openhouse-updater", args); }
@@ -1432,15 +1436,19 @@ class Provider : public IServerTrackedDeviceProvider {
   // A throw escaping Init ends vrserver (Error 301, then safe mode blocks every driver):
   // it's logged and the driver doesn't load instead.
   EVRInitError Init(IVRDriverContext* context) override {
+    EVRInitError result = VRInitError_Init_HmdNotFound;
     try {
-      return InitImpl(context);
+      result = InitImpl(context);
     } catch (const std::exception& e) {
-      Log(std::string("openhouse failed to start: ") + e.what());
+      try { if (context_) Log(std::string("openhouse failed to start: ") + e.what()); } catch (...) {}
     } catch (...) {
-      Log("openhouse failed to start");
+      try { if (context_) Log("openhouse failed to start"); } catch (...) {}
     }
-    session_.reset();
-    return VRInitError_Init_HmdNotFound;
+    // A host need not call Cleanup after a failed Init.
+    if (result != VRInitError_None) {
+      try { Cleanup(); } catch (...) {}
+    }
+    return result;
   }
   EVRInitError InitImpl(IVRDriverContext* context) {
     VR_INIT_SERVER_DRIVER_CONTEXT(context);
@@ -1463,13 +1471,9 @@ class Provider : public IServerTrackedDeviceProvider {
     settings_.Clear();   // a session starts with what the files say now
     if (steamvrHost) {
       MigrateSteamVRSettings();  // older versions' SteamVR settings page
-      const nlohmann::json settings = ReadSettings();
-      const auto rep = settings.find("showRepeatersInSteamVR");
-      if (rep == settings.end() || !rep->is_boolean() || rep->get<bool>()) InstallRepeaterIcons();  // no value: on
-      if (hostFrameMode.empty()) {
-        const auto on = settings.find("useSteamVRRooms");
-        steamRooms_ = on == settings.end() || !on->is_boolean() || on->get<bool>();  // no value: on
-      }
+      const auto settings = settings_.Get(SettingsPath());
+      if (Flag(settings, "showRepeatersInSteamVR", true)) InstallRepeaterIcons();
+      if (hostFrameMode.empty()) steamRooms_ = Flag(settings, "useSteamVRRooms", true);
     }
     if (const char* force = std::getenv("LH_STEAMVR_ROOMS"); force && *force && hostFrameMode.empty())
       steamRooms_ = std::string(force) == "1";  // any host (tests)
@@ -1578,7 +1582,6 @@ class Provider : public IServerTrackedDeviceProvider {
     poweredOffForExit_ = false;
     if (!session_->Start(&error)) {
       Log("could not start: " + error);
-      session_.reset();
       return VRInitError_Init_HmdNotFound;
     }
     ApplyTuning(true);
@@ -1661,24 +1664,36 @@ class Provider : public IServerTrackedDeviceProvider {
   }
 
   void Cleanup() override {
+    if (!context_) {
+      VR_CLEANUP_SERVER_DRIVER_CONTEXT();
+      return;
+    }
+    // Starting the pose thread is the last step of Init. Rollback must not power down devices.
+    const bool started = thread_.joinable();
     // SteamVR aborts (a "critical error") when quitting takes over ~11 s: each step's time is logged.
     const double t0 = SteadyNow();
     double last = t0;
     std::string steps;
     auto step = [&](const char* name) {
+      if (!started) return;
       const double now = SteadyNow();
       steps += std::string(steps.empty() ? "" : ", ") + name + " " + std::to_string(int((now - last) * 1000)) + " ms";
       last = now;
     };
-    PowerOffForExit("SteamVR exiting");  // if EnterStandby didn't already
+    if (started) PowerOffForExit("SteamVR exiting");  // if EnterStandby didn't already
     step("power-off");
-    StopHeadpose();
     stop_ = true;
-    if (thread_.joinable()) thread_.join();
+    if (started) thread_.join();
+    {
+      std::lock_guard lock(radioMutex_);  // waits for a request being answered
+      radioSession_ = nullptr;
+    }
+    StopHeadpose();
+    headposeStarted_ = -1e300;
     step("main thread");
     if (baseStations_) {
       // The room's stations off (2.0: standby, or off as set) by the helper, after we've gone: not waited for.
-      const BaseSettings b = ReadBaseSettings();
+      const BaseSettings b = started ? ReadBaseSettings() : BaseSettings{};
       if (b.manage && b.autoPower) {
         Log("base stations: turning them " + std::string(b.sleep == "off" ? "off" : "to standby / off"));
         if (!steamvrHostNow()) DesktopNotify("Base stations standing by...");
@@ -1690,10 +1705,6 @@ class Provider : public IServerTrackedDeviceProvider {
     if (reportThread_.joinable()) reportThread_.join();  // a report being saved finishes first
     g_telemetry.Stop();
     step("report, telemetry");
-    {
-      std::lock_guard lock(radioMutex_);  // waits for a request being answered
-      radioSession_ = nullptr;
-    }
     if (session_) session_->Stop();
     step("session");
     session_.reset();
@@ -1722,8 +1733,9 @@ class Provider : public IServerTrackedDeviceProvider {
     // Last, after the final reads: the DLL's global destructors are no place to wait for a thread (loader lock).
     settings_.Clear();
     step("settings");
-    Log("shutdown took " + std::to_string(int((SteadyNow() - t0) * 1000)) + " ms (" + steps + ")");
+    if (started) Log("shutdown took " + std::to_string(int((SteadyNow() - t0) * 1000)) + " ms (" + steps + ")");
     g_writer.Stop();   // the last line written; the DLL's global destructors are no place to wait for a thread
+    context_ = nullptr;
     VR_CLEANUP_SERVER_DRIVER_CONTEXT();
   }
 
@@ -2511,9 +2523,9 @@ class Provider : public IServerTrackedDeviceProvider {
     BaseSettings b;
     const nlohmann::json s = settings_.Get(SettingsPath());
     if (const auto it = s.find("baseStations"); it != s.end() && it->is_object()) {
-      b.manage = it->value("manage", false);
-      b.autoPower = it->value("autoPower", false);
-      b.sleep = it->value("sleep", std::string("standby")) == "off" ? "off" : "standby";
+      b.manage = Flag(*it, "manage", false);
+      b.autoPower = Flag(*it, "autoPower", false);
+      b.sleep = it->contains("sleep") && it->at("sleep") == "off" ? "off" : "standby";
       if (const auto n = it->find("noAutoOn"); n != it->end() && n->is_array())
         for (const auto& x : *n)
           if (x.is_string()) b.noAutoOn.insert(x.get<std::string>());
@@ -3129,49 +3141,18 @@ class Provider : public IServerTrackedDeviceProvider {
   static std::string SettingsPath() { return lh::platform::ConfigDirectory() + "/settings.json"; }
   // Body roles set in the overlay, {"LHR-…": "left foot"}: by serial, so a role goes with its tracker.
   static std::string TrackerRolesPath() { return lh::platform::ConfigDirectory() + "/tracker_roles.json"; }
-  static std::optional<nlohmann::json> ReadSettingsFile(const std::string& file) {
-    const auto path = lh::platform::FsPath(file);
-    std::ifstream in(path);
-    if (!in) {
-      std::error_code ec;
-      if (std::filesystem::exists(path, ec) || ec) return std::nullopt;
-      return nlohmann::json::object();
-    }
-    nlohmann::json j = nlohmann::json::parse(in, nullptr, false);
-    if (!j.is_object()) return std::nullopt;
-    return j;
+  static bool Flag(const nlohmann::json& j, const char* key, bool fallback) {
+    const auto it = j.find(key);
+    return it != j.end() && it->is_boolean() ? it->get<bool>() : fallback;
   }
-  // From the disk, now: only where no poses wait for it. The driver thread takes settings_.Get().
-  static nlohmann::json ReadSettings(const std::string& file = SettingsPath()) {
-    return ReadSettingsFile(file).value_or(nlohmann::json::object());
-  }
-  lh::openvr::SettingsCache settings_{&ReadSettingsFile};
+  lh::openvr::SettingsCache settings_{[](const std::string& path) { return lh::platform::ReadSettingsFile(path); }};
   // Preserve unrelated settings and skip the write if the callback reports no change.
   bool UpdateSettings(const std::function<bool(nlohmann::json&)>& change) { return UpdateSettings(SettingsPath(), change); }
   bool UpdateSettings(const std::string& settingsPath, const std::function<bool(nlohmann::json&)>& change) {
     try {
-      const auto path = lh::platform::FsPath(settingsPath);
-      nlohmann::json j = nlohmann::json::object();
-      {
-        std::ifstream in(path);
-        if (in) {
-          j = nlohmann::json::parse(in, nullptr, false);
-          // Never overwrite a file we can't read: its controllers and roles would be lost.
-          if (!j.is_object()) { Log("settings " + settingsPath + " isn't valid JSON: not changed"); return false; }
-        }
-      }
-      if (!change(j)) return true;
-      std::filesystem::create_directories(path.parent_path());
-      auto temp = path;
-      temp += ".tmp";
-      {
-        std::ofstream out(temp);
-        out << j.dump(2) << "\n";
-        out.close();
-        if (!out) { Log("cannot write " + settingsPath + ".tmp"); return false; }
-      }
-      lh::platform::ReplaceFile(temp, path);
-      settings_.Put(settingsPath, std::move(j));
+      auto contents = lh::platform::EditSettingsFile(settingsPath, change);
+      if (!contents) return false;
+      settings_.Put(settingsPath, std::move(*contents));
       return true;
     } catch (const std::exception& e) {
       Log(std::string("saving settings failed: ") + e.what());
@@ -3203,34 +3184,26 @@ class Provider : public IServerTrackedDeviceProvider {
   void MigrateSteamVRSettings() {
     // <Steam>/config/, not SteamConfigDirectory() (<Steam>/config/lighthouse): there it was never found.
     const std::string path = lh::platform::SteamRoot() + "/config/steamvr.vrsettings";
-    std::ifstream in(std::filesystem::u8path(path));
-    if (!in) return;
-    const nlohmann::json vr = nlohmann::json::parse(in, nullptr, false);
-    if (!vr.is_object() || !vr.contains("driver_openhouse") || !vr["driver_openhouse"].is_object()) return;
-    const nlohmann::json& old = vr["driver_openhouse"];
-    const nlohmann::json current = ReadSettings();
-    auto has = [&](const std::string& key) {
-      if (const char* field = MixedField(key))
-        return current.contains("mixedLight") && (current["mixedLight"].is_object() ? current["mixedLight"].contains(field) : std::string(field) == "enabled");
-      return current.contains(key);
-    };
-    std::vector<std::string> moved;
-    nlohmann::json values = nlohmann::json::object();
-    for (const char* key : {"positionSmoothingMs", "rotationSmoothingMs", "predictWithAcceleration", "hideLostDevices",
-                            "useSteamVRRooms", "mixedLight", "mixedLightControllers", "mixedLightTrackers",
-                            "mixedLightScout", "mixedLightPreferLh2", "mixedLightRotorReference"}) {
-      if (!old.contains(key) || has(key)) continue;
-      const auto& v = old[key];
-      if (!v.is_boolean() && !v.is_number()) continue;
-      values[key] = v;
-      moved.push_back(key);
-    }
-    if (moved.empty()) return;
-    if (UpdateSettings([&](nlohmann::json& j) {
-          for (const auto& [k, v] : values.items()) SetSetting(j, k, v);
-          return true;
-        }))
-      Log("moved " + std::to_string(moved.size()) + " settings from SteamVR's settings to " + SettingsPath());
+    const auto settings = lh::platform::ReadSettingsFile(path);
+    if (!settings || !settings->contains("driver_openhouse") || !settings->at("driver_openhouse").is_object()) return;
+    const nlohmann::json& old = settings->at("driver_openhouse");
+    int moved = 0;
+    const bool saved = UpdateSettings(SettingsPath(), [&](nlohmann::json& current) {
+      for (const char* key : {"positionSmoothingMs", "rotationSmoothingMs", "predictWithAcceleration", "hideLostDevices",
+                              "useSteamVRRooms", "mixedLight", "mixedLightControllers", "mixedLightTrackers",
+                              "mixedLightScout", "mixedLightPreferLh2", "mixedLightRotorReference"}) {
+        const auto value = old.find(key);
+        if (value == old.end() || !(value->is_boolean() || value->is_number())) continue;
+        if (const char* field = MixedField(key)) {
+          const auto mixed = current.find("mixedLight");
+          if (mixed != current.end() && (mixed->is_object() ? mixed->contains(field) : std::string(field) == "enabled")) continue;
+        } else if (current.contains(key)) continue;
+        SetSetting(current, key, *value);
+        ++moved;
+      }
+      return moved != 0;
+    });
+    if (saved && moved) Log("moved " + std::to_string(moved) + " settings from SteamVR's settings to " + SettingsPath());
   }
 
   // On the driver thread: a throw from here (a filesystem call when recording starts or
