@@ -3373,7 +3373,7 @@ class Provider : public IServerTrackedDeviceProvider {
       if (const auto it = file.find(serial); it != file.end() && it->is_string()) role = lh::runtime::BodyRoleFromName(it->get<std::string>());
       if (present.count(serial)) candidates[serial] = role;
     }
-    const auto resolved = lh::runtime::ResolveBodyRoles(candidates, bodyRoleOwners_);
+    const auto resolved = lh::runtime::ResolveBodyRoles(present, bodyRoleOwners_, candidates, {}, {}, {}, {});
     std::map<std::string, lh::BodyRole> roles = resolved.roles;
     roles.insert(hands.begin(), hands.end());
     nlohmann::json unused = nlohmann::json::object();
