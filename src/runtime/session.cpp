@@ -271,9 +271,19 @@ class SessionImpl final : public DriverSession, public InputSinkBase {
     return false;
 #endif
   }
-  void FinishCapture() override {
+  void FinishCapture() override { FinishRecording(); }
+  Preferences PreferencesLocked(const DeviceId& id) const {
+    return {disableImuDevices_.count(id) != 0, !holdCoveredExcept_.count(id)};
+  }
+  Preferences DevicePreferences(const DeviceId& id) const override {
+    std::lock_guard lock(mutex_);
+    return PreferencesLocked(id);
+  }
+  bool FinishRecording() override {
 #ifdef LH_RUNTIME_USB
-    if (usb_) usb_->FinishCapture();
+    return usb_ && usb_->FinishCapture();
+#else
+    return false;
 #endif
   }
   bool SaveRecentCapture(const std::string& path, std::string* error) override {
@@ -2537,8 +2547,9 @@ SessionSnapshot SessionImpl::Snapshot() const {
     s.info = d.info;
     s.info.connected = d.preinitConnected || (d.attached && now_ - d.lastData < 1.0);
     s.info.enabled = Enabled(id);
-    s.info.imuDisabled = disableImuDevices_.count(id) > 0;
-    s.info.holdCovered = !holdCoveredExcept_.count(id);
+    const auto preferences = PreferencesLocked(id);
+    s.info.imuDisabled = preferences.imuDisabled;
+    s.info.holdCovered = preferences.holdCovered;
     s.pose = MakePose(d);
     if (!s.info.connected || !s.info.enabled || d.preinitConnected) {
       s.pose.state = TrackingState::Disconnected;

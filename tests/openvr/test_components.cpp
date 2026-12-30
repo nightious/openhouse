@@ -732,6 +732,68 @@ TEST(Skeleton, ThumbReleasesAndGlidesBetweenButtons) {
   EXPECT_LT((last - tip(hand.Evaluate(stick, false))).norm(), 2e-3f) << "settles on the stick";
 }
 
+TEST(Telemetry, HeadposeRequiresParentHelloAndCurrentRegistration) {
+  lh::openvr::HeadposePeer peer;
+  const nlohmann::json hello{{"type", "hello"}, {"protocol", 1}, {"pid", 42}, {"name", "openhouse"}};
+  const nlohmann::json state{{"type", "state"}, {"settings", {{"headposeSerials", {"LHR-A", "Maker", ""}}}}};
+  EXPECT_FALSE(peer.Accept(state, 42));
+  EXPECT_FALSE(peer.Accept(hello, 43));
+  for (const auto key : {"name", "protocol", "pid"}) {
+    auto bad = hello;
+    bad.erase(key);
+    EXPECT_FALSE(peer.Accept(bad, 42));
+  }
+  EXPECT_FALSE(peer.hello);
+  EXPECT_TRUE(peer.keys.empty());
+  ASSERT_TRUE(peer.Accept(hello, 42));
+  ASSERT_TRUE(peer.Accept(state, 42));
+  EXPECT_EQ(peer.keys, (std::set<std::string>{"\"LHR-A\":", "\"Maker\":"}));
+  EXPECT_TRUE(peer.Accept({{"type", "state"}}, 42));
+  EXPECT_TRUE(peer.keys.empty());
+}
+
+TEST(Telemetry, LegacyParentCanOnlyAlignItsLiveRadioDevices) {
+  lh::openvr::HeadposePeer peer;
+  const nlohmann::json hello{{"type", "hello"}, {"protocol", 1}, {"pid", 42}, {"name", "openhouse"}};
+  const nlohmann::json device{{"serial", "LHR-0123ABCD"}, {"enabled", true}, {"connected", true}, {"state", "tracking"}};
+  nlohmann::json state{{"type", "state"}, {"settings", {{"live", true}}}, {"devices", {device}}};
+  auto& devices = state["devices"];
+  const nlohmann::json invalid{{"connected", false}, {"enabled", false}, {"state", "disconnected"}};
+  for (const auto& [field, value] : invalid.items()) {
+    auto other = device;
+    other["serial"] = "LHR-11111111";
+    other[field] = value;
+    devices.push_back(other);
+  }
+  for (const auto serial : {"unrelated", "LHR-ZZZZZZZZ", "LHR-12345678other"}) {
+    auto other = device;
+    other["serial"] = serial;
+    devices.push_back(other);
+  }
+  EXPECT_FALSE(peer.Accept(state, 42));
+  EXPECT_TRUE(peer.keys.empty());
+  ASSERT_TRUE(peer.Accept(hello, 42));
+  ASSERT_TRUE(peer.Accept(state, 42));
+  EXPECT_EQ(peer.keys, (std::set<std::string>{"\"LHR-0123ABCD\":"}));
+  state["settings"]["live"] = false;
+  ASSERT_TRUE(peer.Accept(state, 42));
+  EXPECT_TRUE(peer.keys.empty());
+  state["settings"]["live"] = true;
+  for (const auto& ids : {nlohmann::json::array(), nlohmann::json("invalid"), nlohmann::json(nullptr)}) {
+    state["settings"]["headposeSerials"] = ids;
+    ASSERT_TRUE(peer.Accept(state, 42));
+    EXPECT_TRUE(peer.keys.empty());
+  }
+  state["settings"].erase("headposeSerials");
+  ASSERT_TRUE(peer.Accept(state, 42));  // a modern parent can withdraw its list
+  EXPECT_TRUE(peer.keys.empty());
+  peer = {};
+  ASSERT_TRUE(peer.Accept(hello, 42));
+  state["settings"]["roleDetection"] = {{"status", "idle"}};
+  ASSERT_TRUE(peer.Accept(state, 42));
+  EXPECT_TRUE(peer.keys.empty());
+}
+
 TEST(Telemetry, ServesHelloBacklogStateAndLogsOnLoopback) {
   lh::openvr::TelemetryServer server;
   const int port = 36840 + 100 + int(lh::platform::ProcessId() % 500);
@@ -782,11 +844,29 @@ TEST(Telemetry, ServesHelloBacklogStateAndLogsOnLoopback) {
   dongles[0].repeaters = {{0, true, 0.1, 60, 55}};
   dongles[1].serial = "OHDG-B"; dongles[1].role = 1; dongles[1].mainBase = 0x21436587; dongles[1].mainSerial = "OHDG-A";
   dongles[1].following = true; dongles[1].heardPerSec[2] = 100; dongles[1].heardRssi[2] = -62;
-  server.PublishState(2.0, snapshot, {}, receivers, {false, 3, 0.005}, dongles);
+  snapshot.devices.emplace_back().info.serial = "A";
+  snapshot.devices.emplace_back().info.serial = "next-tick";
+  lh::DeviceUpdate disabled;
+  disabled.serial = "A";
+  disabled.enabled = false;
+  lh::DeviceUpdate arrived;
+  arrived.serial = "B";  // not registered in the slower snapshot yet
+  server.SetSettings({{"trackerRoles", {{"B", "waist"}}}});
+  server.SetSettings(nullptr);  // ignore a malformed replacement
+  auto session = lh::runtime::DriverSession::Create({}, {});
+  session->SetDeviceImuDisabled("B", true);
+  session->SetDeviceHoldCovered("B", false);
+  server.PublishState(2.0, snapshot, {disabled, arrived}, receivers, {false, 3, 0.005}, dongles, *session);
   server.Log(2.1, lh::LogLevel::Debug, "", "[multi] chatter");
   auto next = readLines(2);
   ASSERT_GE(next.size(), 2u);
   EXPECT_EQ(next[0]["type"], "state");
+  ASSERT_EQ(next[0]["devices"].size(), 2u);
+  EXPECT_EQ(next[0]["devices"][0]["enabled"], false);
+  EXPECT_EQ(next[0]["devices"][1]["serial"], "B");
+  EXPECT_EQ(next[0]["devices"][1]["imuDisabled"], true);
+  EXPECT_EQ(next[0]["devices"][1]["holdCovered"], false);
+  EXPECT_EQ(next[0]["settings"]["trackerRoles"]["B"], "waist");
   EXPECT_EQ(next[0]["room"]["epoch"], 3);
   EXPECT_FALSE(next[0]["room"]["settled"].get<bool>());
   EXPECT_NEAR(next[0]["bases"][0]["sigma"].get<double>(), 0.017, 1e-9);
