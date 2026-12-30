@@ -169,11 +169,13 @@ inline std::vector<std::string> JsonStringList(const std::string& text, const st
   }
   return out;
 }
-inline std::string SteamVRFromOpenVRPaths() {
-  const auto text = ReadDiscoveryFile(FsPath(OpenVRPathsFile())).value_or("");
+inline std::string SteamVRFromOpenVRPaths(const std::atomic<bool>* cancel) {
+  const auto text = ReadDiscoveryFile(FsPath(OpenVRPathsFile()), cancel, 4u << 20, false).value_or("");
   std::error_code ec;
-  for (const auto& dir : JsonStringList(text, "runtime"))
+  for (const auto& dir : JsonStringList(text, "runtime")) {
+    if (cancel && *cancel) return {};
     if (std::filesystem::exists(FsPath(dir) / "drivers/lighthouse", ec)) return dir;
+  }
   return {};
 }
 // The values of every "key" "value" pair named `key` in Valve's KeyValues text (Steam's
@@ -212,21 +214,23 @@ inline std::vector<std::string> VdfValuesOfKey(const std::string& text, const st
 }
 // SteamVR in any Steam library of a libraryfolders.vdf: each library's "path" is asked directly
 // whether it holds SteamVR, rather than trusting the file's "apps" list (stale after moves).
-inline std::string SteamVRFromLibraryFoldersText(const std::string& text) {
+inline std::string SteamVRFromLibraryFoldersText(const std::string& text, const std::atomic<bool>* cancel = nullptr) {
   std::error_code ec;
   for (const auto& library : VdfValuesOfKey(text, "path")) {
+    if (cancel && *cancel) return {};
     const auto dir = FsPath(library) / "steamapps/common/SteamVR";
     if (std::filesystem::exists(dir / "drivers/lighthouse", ec)) return PathUtf8(dir);
   }
   return {};
 }
-inline std::string SteamVRFromLibraryFolders() {
-  const auto text = ReadDiscoveryFile(FsPath(SteamRoot()) / "steamapps/libraryfolders.vdf").value_or("");
-  return SteamVRFromLibraryFoldersText(text);
+inline std::string SteamVRFromLibraryFolders(const std::atomic<bool>* cancel) {
+  const auto text = ReadDiscoveryFile(FsPath(SteamRoot()) / "steamapps/libraryfolders.vdf", cancel, 4u << 20, false).value_or("");
+  return SteamVRFromLibraryFoldersText(text, cancel);
 }
-inline std::string SteamVRDirectory() {
+inline std::string SteamVRDirectory(const std::atomic<bool>* cancel = nullptr) {
   if (auto dir = Env("STEAMVR_PATH"); !dir.empty()) return dir;
-  if (auto dir = SteamVRFromOpenVRPaths(); !dir.empty()) return dir;
+  if (auto dir = SteamVRFromOpenVRPaths(cancel); !dir.empty()) return dir;
+  if (cancel && *cancel) return {};
 #ifdef _WIN32
   // Installed module path also handles SteamVR in another Steam library.
   HMODULE module = nullptr;
@@ -241,7 +245,8 @@ inline std::string SteamVRDirectory() {
     }
   }
 #endif
-  if (auto dir = SteamVRFromLibraryFolders(); !dir.empty()) return dir;
+  if (auto dir = SteamVRFromLibraryFolders(cancel); !dir.empty()) return dir;
+  if (cancel && *cancel) return {};
   return SteamRoot() + "/steamapps/common/SteamVR";  // last-resort guess: the default library
 }
 // Whether a file is openhouse's own driver: it carries the line it logs on start (the installers

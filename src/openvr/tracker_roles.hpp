@@ -3,7 +3,8 @@
 #include <filesystem>
 #include <string_view>
 
-#include "platform/external_file.hpp"
+#include "platform/platform.hpp"
+#include "runtime/model_scale.hpp"
 #include "runtime/covered_legs.hpp"
 
 namespace lh::openvr {
@@ -49,14 +50,11 @@ inline BodyRole SteamTrackerRole(std::string_view role) {
 
 // Standable 3.1.0 Beta 3. Only physical trackers have type zero and a matching device id.
 // The resolver further restricts these to serials connected to our driver.
-inline runtime::BodyRoles StandableRoles(const std::filesystem::path& path) {
-  auto in = lh::platform::OpenExternalFile(path);
-  if (!in) return {};
-  const auto file = nlohmann::json::parse(in.get(), nullptr, false);
-  if (!file.is_object()) return {};
+inline runtime::BodyRoles StandableRoles(const nlohmann::json& file) {
   using R = BodyRole;
-  static constexpr R roles[] = {R::None, R::None, R::Chest, R::Waist, R::None, R::LeftElbow, R::None, R::LeftKnee,
-                                R::None, R::LeftFoot, R::RightElbow, R::None, R::None, R::RightKnee, R::None, R::RightFoot};
+  // Steam build 26843454, Standable.exe role table RVA 0x157420: 4/5 left upper arm/forearm, 10/11 right upper arm/forearm.
+  static constexpr R roles[] = {R::None, R::None, R::Chest, R::Waist, R::LeftElbow, R::LeftElbow, R::None, R::LeftKnee,
+                                R::None, R::LeftFoot, R::RightElbow, R::RightElbow, R::None, R::RightKnee, R::None, R::RightFoot};
   runtime::BodyRoles out;
   for (const auto& [serial, d] : file.items()) {
     if (serial.empty() || !d.is_object() || !d.contains("id") || d["id"] != serial ||
@@ -66,5 +64,38 @@ inline runtime::BodyRoles StandableRoles(const std::filesystem::path& path) {
   }
   return out;
 }
+
+struct StandableProfile {
+  using Clock = std::chrono::steady_clock;
+  std::filesystem::path path;
+  runtime::BodyRoles roles;
+  std::optional<Clock::time_point> missingSince;
+
+  void Poll(const std::atomic<bool>* cancel = nullptr, std::optional<Clock::time_point> at = {}) {
+    if (cancel && *cancel) return;
+    if (path.empty()) {
+      const auto dir = runtime::DriverResourceDirectory("standable", cancel);
+      if (dir.empty()) return;
+      path = platform::FsPath(dir).parent_path() / "saves" / "dm_devices.json";
+    }
+    std::error_code ec;
+    if (std::filesystem::status(path, ec).type() == std::filesystem::file_type::not_found) {
+      // A file replacement can briefly leave no profile at all.
+      const auto now = at.value_or(Clock::now());
+      if (!missingSince) missingSince = now;
+      else if (now - *missingSince >= std::chrono::seconds(1)) {
+        roles.clear();
+        path.clear();
+        missingSince.reset();
+      }
+      return;
+    }
+    missingSince.reset();
+    const auto text = platform::ReadDiscoveryFile(path, cancel, 4u << 20, false);
+    if (!text || (cancel && *cancel)) return;
+    const auto file = nlohmann::json::parse(*text, nullptr, false);
+    if (file.is_object()) roles = StandableRoles(file);
+  }
+};
 
 }  // namespace lh::openvr

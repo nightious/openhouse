@@ -1751,7 +1751,9 @@ class Provider : public IServerTrackedDeviceProvider {
     measuredHeightCm_ = heightLogged_ = 0;
     bodyRoleLogged_.clear();
     detected_.clear();
+    retained_.clear();
     standable_.clear();
+    standableProfile_ = {};
     roleSources_.clear();
     bodyRoleOwners_.clear();
     bodyCalibrationSaved_ = -1;
@@ -2109,6 +2111,17 @@ class Provider : public IServerTrackedDeviceProvider {
       if (sampled || now - lastTuning_ >= 1.0) {
         lastTuning_ = now;
         ApplyTuning(false);
+        if (!standableBusy_ && !stop_) {
+          standableBusy_ = true;
+          try {
+            g_writer.Post([this] {
+              try { standableProfile_.Poll(&stop_); } catch (...) {}  // retry next pass
+              standableBusy_ = false;
+            });
+          } catch (...) {
+            standableBusy_ = false;
+          }
+        }
       } else if (membershipChanged || registered != devices_.size()) {
         ApplyBodyRoles(heightLogged_);
       }
@@ -3430,11 +3443,11 @@ class Provider : public IServerTrackedDeviceProvider {
   void ApplyTuningOnce(bool first) {
     if (!session_) return;
     if (first) try {
-      const auto dir = lh::runtime::DriverResourceDirectory("standable");
-      if (!dir.empty()) standable_ = lh::openvr::StandableRoles(lh::platform::FsPath(dir).parent_path() / "saves" / "dm_devices.json");
+      standableProfile_.Poll();
     } catch (...) {
       Log("Standable assignments unavailable");
     }
+    if (!standableBusy_) standable_ = standableProfile_.roles;
     const nlohmann::json f = settings_.Get(SettingsPath(), &preferencesLoaded_);
     auto number = [&](const char* key, double fallback) {
       const auto it = f.find(key);
@@ -3538,14 +3551,15 @@ class Provider : public IServerTrackedDeviceProvider {
   std::map<lh::BodyRole, std::string> bodyRoleOwners_;
   double heightLogged_ = 0;
   lh::runtime::RoleSources roleSources_;
-  lh::runtime::BodyRoles detected_, standable_;
+  lh::runtime::BodyRoles detected_, retained_, standable_;
+  lh::openvr::StandableProfile standableProfile_;
+  std::atomic<bool> standableBusy_{false};  // writer owns the profile until done, drained before cleanup
   std::optional<lh::runtime::RoleDetection> detection_;
   std::string detectionStatus_ = "idle";
   std::optional<Eigen::Isometry3d> hostHead_;
 
   void StartDetection(const std::string& calibration) {
-    // Only a fresh setup or explicit retry replaces session guesses. A partial calibration fills gaps.
-    if (calibration.empty()) detected_.clear();
+    if (calibration.empty()) retained_.merge(detected_);
     if (!detection_) detection_.emplace();
     detection_->Restart(session_->HostNow(), calibration);
     ApplyTuning(false);
@@ -3610,6 +3624,8 @@ class Provider : public IServerTrackedDeviceProvider {
         bodyRoleOwners_[role] = serial;
       }
     }
+    roleSources_ = resolved.sources;
+    if (rolesLoaded_) RetainDetectedRoles(detected_, retained_, eligible, resolved, bodyRoleOwners_);
     auto& effective = applied_["trackerRoles"] = nlohmann::json::object();
     auto& sources = applied_["trackerRoleSources"] = nlohmann::json::object();
     auto& unused = applied_["bodyRoles"] = nlohmann::json::object();
@@ -3632,7 +3648,6 @@ class Provider : public IServerTrackedDeviceProvider {
       if (logged != text && !(logged.empty() && text == "body role none")) Log(serial + ": " + text);
       logged = text;
     }
-    roleSources_ = std::move(resolved.sources);
     needsDetectionHead_ = rolesLoaded_ && roleSources_.size() < eligible.size();
     resolved.roles.merge(hands);
     session_->SetBodyRoles(resolved.roles);

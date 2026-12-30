@@ -637,7 +637,7 @@ if(LH_BUILD_TESTS)
         ${CMAKE_SOURCE_DIR}/tests/openvr/tracker_commands.py $<TARGET_FILE:lh_openvr_host_test>
         $<TARGET_FILE:driver_lighthouse> ${CMAKE_SOURCE_DIR}/tests/data/captures/lh2-five-devices/input.lhraw
         $<TARGET_FILE:lh_capture_fixture>)
-      set_tests_properties(openvr_tracker_commands PROPERTIES TIMEOUT 75)
+      set_tests_properties(openvr_tracker_commands PROPERTIES TIMEOUT 90)
     endif()
   endif()
   add_executable(lh_runtime_tests tests/runtime/test_runtime.cpp)

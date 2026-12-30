@@ -3605,6 +3605,35 @@ TEST(BodyCalibration, FootReconnectedBeforeFirstSampleKeepsDetectionOpen) {
   EXPECT_TRUE(window.RolesApplied(true, owners).empty());
 }
 
+TEST(BodyCalibration, RetryKeepsOnlyUncontestedGuesses) {
+  using R = BodyRole;
+  BodyRoles retained{{"L", R::LeftFoot}, {"R", R::RightFoot}, {"torso", R::Chest}, {"old", R::Waist},
+                     {"excluded", R::LeftKnee}, {"manual", R::RightKnee}, {"elbow", R::LeftElbow}};
+  std::map<R, std::string> owners;
+  const std::set<std::string> present{"L", "R", "torso", "old", "new", "excluded", "manual", "elbow", "arm"};
+  auto claims = ResolveBodyRoles(present, owners, {{"excluded", R::None}, {"manual", R::RightElbow}}, {}, {},
+                                 {{"arm", R::LeftElbow}}, {});
+  RoleDetection window;
+  window.Restart(0, {});
+  window.stable = {{"L", {0.12, -1.54, 0}}, {"R", {-0.12, -1.54, 0}}, {"new", {0, -0.70, 0}}};
+  auto fresh = window.Match(1.75, claims);
+  ASSERT_EQ(fresh, (BodyRoles{{"L", R::RightFoot}, {"R", R::LeftFoot}, {"new", R::Waist}}));
+  claims = ResolveBodyRoles(present, owners, {{"excluded", R::None}, {"manual", R::RightElbow}}, {}, {},
+                            {{"arm", R::LeftElbow}}, fresh);
+  RetainDetectedRoles(fresh, retained, present, claims, owners);
+  EXPECT_EQ(retained, (BodyRoles{{"torso", R::Chest}}));
+  EXPECT_EQ(claims.roles.at("torso"), R::Chest);
+  EXPECT_EQ(claims.roles.at("manual"), R::RightElbow);
+  EXPECT_FALSE(claims.roles.count("excluded"));
+  // Later changes invalidate both kinds of guess, even without another retry.
+  const std::set<std::string> remaining{"L", "new", "arm", "torso"};
+  claims = ResolveBodyRoles(remaining, owners, {{"L", R::Chest}, {"torso", R::None}}, {{"arm", R::Waist}}, {}, {}, fresh);
+  RetainDetectedRoles(fresh, retained, remaining, claims, owners);
+  EXPECT_TRUE(fresh.empty());
+  EXPECT_TRUE(retained.empty());
+  EXPECT_FALSE(claims.sources.count("new"));
+}
+
 TEST(BodyCalibration, GuessOnlyRetryPreservesAPendingMeasurementExactlyOnce) {
   using R = BodyRole;
   for (const std::string reason : {"VRChat", "button"}) {

@@ -2140,10 +2140,14 @@ TEST(TrackerRoles, StandableAndVrchat) {
   using R = lh::BodyRole;
   const auto path = std::filesystem::temp_directory_path() / "lh_test_dm_devices.json";
   std::filesystem::remove(path);
-  EXPECT_TRUE(StandableRoles(path).empty());
+  StandableProfile profile;
+  profile.path = path;
+  profile.Poll();
+  EXPECT_TRUE(profile.roles.empty());
   for (const char* invalid : {"{", "[]", "null", R"({"tracker":{"role":"3","deviceType":0,"id":"tracker"}})"}) {
     std::ofstream(path) << invalid;
-    EXPECT_TRUE(StandableRoles(path).empty());
+    profile.Poll();
+    EXPECT_TRUE(profile.roles.empty());
   }
   std::ofstream(path) << R"({
     "LHR-A":{"deviceType":0,"id":"LHR-A","lockRole":false,"role":3},
@@ -2162,8 +2166,29 @@ TEST(TrackerRoles, StandableAndVrchat) {
   })";
   const lh::runtime::BodyRoles expected{{"LHR-A", R::Waist}, {"LHR-B", R::LeftFoot}, {"LHR-C", R::RightElbow},
       {"LHR-D", R::LeftKnee}, {"LHR-E", R::RightFoot}, {"LHR-F", R::RightKnee}, {"LHR-G", R::LeftElbow}, {"LHR-H", R::Chest}};
-  EXPECT_EQ(StandableRoles(path), expected);
+  profile.Poll();
+  EXPECT_EQ(profile.roles, expected);
+  for (const char* invalid : {"", "{", "[]", "null"}) {
+    std::ofstream(path) << invalid;
+    profile.Poll();
+    EXPECT_EQ(profile.roles, expected);
+  }
   std::filesystem::remove(path);
+  const auto now = StandableProfile::Clock::now();
+  profile.Poll(nullptr, now);
+  profile.Poll(nullptr, now + std::chrono::milliseconds(5));
+  EXPECT_EQ(profile.roles, expected);
+  std::ofstream(path) << R"({"L":{"id":"L","deviceType":0,"role":4},"R":{"id":"R","deviceType":0,"role":11}})";
+  std::atomic<bool> stopped{true};
+  profile.Poll(&stopped);
+  EXPECT_EQ(profile.roles, expected);
+  profile.Poll();
+  EXPECT_EQ(profile.roles, (lh::runtime::BodyRoles{{"L", R::LeftElbow}, {"R", R::RightElbow}}));
+  std::filesystem::remove(path);
+  profile.Poll(nullptr, now + std::chrono::seconds(1));
+  EXPECT_FALSE(profile.roles.empty());
+  profile.Poll(nullptr, now + std::chrono::seconds(2));
+  EXPECT_TRUE(profile.roles.empty());
   VrchatCalibration event;
   for (const char* assignment : {"LHR-A as 13", "LHR-B as 11", "LHR-C as 19", "LHR-D as 20",
                                  "LHR-E as 12", "LHR-F as 21", "LHR-G as 18", "LHR-H as 24"})

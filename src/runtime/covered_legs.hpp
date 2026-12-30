@@ -170,6 +170,7 @@ inline ResolvedBodyRoles ResolveBodyRoles(const std::set<std::string>& present, 
   std::map<BodyRole, std::string> kept;
   const auto assign = [&](RoleSource source, const BodyRoles& roles) {
     for (const auto& [serial, role] : roles) {
+      if (source == RoleSource::Detected && kept.count(role) && out.sources.at(kept.at(role)) != source) continue;
       if (!present.count(serial) || !out.sources.emplace(serial, source).second || role == BodyRole::None) continue;
       out.roles[serial] = role;
       auto& winner = kept[role];
@@ -186,6 +187,22 @@ inline ResolvedBodyRoles ResolveBodyRoles(const std::set<std::string>& present, 
   for (const auto& [serial, winner] : out.unusedBy) out.roles.erase(serial);
   owners = std::move(kept);
   return out;
+}
+
+// A retry's old guesses stay visible but cannot reserve roles or count toward completion.
+inline void RetainDetectedRoles(BodyRoles& detected, BodyRoles& retained, const std::set<std::string>& present,
+                                ResolvedBodyRoles& current, const std::map<BodyRole, std::string>& owners) {
+  std::erase_if(detected, [&](const auto& guess) {
+    const auto it = current.roles.find(guess.first);
+    return it == current.roles.end() || it->second != guess.second || current.sources.at(guess.first) == RoleSource::Manual;
+  });
+  std::erase_if(retained, [&](const auto& guess) {
+    return !present.count(guess.first) || current.sources.count(guess.first) || owners.count(guess.second);
+  });
+  for (const auto& [serial, role] : retained) {
+    current.roles[serial] = role;
+    current.sources[serial] = RoleSource::Detected;
+  }
 }
 
 // A host headset (a streamed one) under SteamVR: our devices' raw poses

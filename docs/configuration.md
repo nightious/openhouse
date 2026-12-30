@@ -115,10 +115,12 @@ For each connected tracker, openhouse uses the first available assignment in thi
 1. A manual override in `tracker_roles.json`
 2. The latest confirmed VRChat calibration this session, if enabled
 3. SteamVR's **Manage Trackers** assignment, refreshed every second under SteamVR
-4. Standable's saved `saves/dm_devices.json` profile, read at driver startup even if Standable is closed
+4. Standable's saved `saves/dm_devices.json` profile, checked at startup and in the background even if Standable is closed
 5. A standing pose detected this session
 
-SteamVR wrist and ankle assignments map to hands and feet. Standable role numbers follow 3.1.0 Beta 3. Unknown roles are ignored. If two trackers claim the same role, the higher source in this list wins. For equal sources the connected owner keeps the role, with the lower serial winning a simultaneous tie. The overlay identifies the owner and leaves the other tracker without a role.
+SteamVR wrist and ankle assignments map to hands and feet. Standable upper arm and forearm assignments map to the elbow on that side (3.1.0 Beta 3). Unknown roles are ignored. Openhouse picks up a new or changed Standable profile without a restart. It keeps the last readable assignments through a failed read and drops them if the file is missing on checks at least a second apart.
+
+If two trackers claim the same role, the higher source in this list wins. For equal sources the connected owner keeps the role, with the lower serial winning a simultaneous tie. The overlay identifies the owner and leaves the other tracker without a role.
 
 Only manual choices are saved. Existing entries such as `{"LHR-XXXXXXXX": "left foot"}` work on SteamVR, Monado and WiVRn. Valid names are `chest`, `waist`, `left elbow`, `right elbow`, `left hand`, `right hand`, `left knee`, `right knee`, `left foot` and `right foot`. **No role** stores `none` to exclude a tracker. **Automatic** removes its override.
 

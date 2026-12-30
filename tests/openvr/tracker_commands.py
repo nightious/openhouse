@@ -243,6 +243,7 @@ def exercise(home, connection, log, settings, steam=None, capture=False, edits=N
         helper = home / ".local/share/openhouse/openhouse-headpose"
         silent = helper.read_text()
         pose = dict(type="command", cmd="hostPose", head=[0, 1.65, 0, 1, 0, 0, 0], devices={waist: [0, 1, 0, 1, 0, 0, 0]})
+        chest = dict(pose, devices={waist: [0, 1.29, 0, 1, 0, 0, 0]})
         tilted = dict(pose, head=[0, 1.65, 0, 0.70710678, 0.70710678, 0, 0])
         helper.write_text(f"""#!{sys.executable}
 import os, socket, time
@@ -253,29 +254,63 @@ with socket.create_connection(("127.0.0.1", int(os.environ["LH_TELEMETRY_PORT"])
         if os.path.exists(os.environ["HOME"] + "/lost"):
             time.sleep(0.04)
             continue
-        data = {json.dumps(tilted).encode()!r} if os.path.exists(os.environ["HOME"] + "/tilted") else {json.dumps(pose).encode()!r}
+        data = {json.dumps(pose).encode()!r}
+        if os.path.exists(os.environ["HOME"] + "/tilted"):
+            data = {json.dumps(tilted).encode()!r}
+        elif os.path.exists(os.environ["HOME"] + "/chest"):
+            data = {json.dumps(chest).encode()!r}
         s.sendall(data + b"\\n")
         time.sleep(0.04)
 """)
         batch(dict(cmd="set", key="vrchatCalibration", value=False))
-        # A working helper loses tracking before the window ends. Restart immediately, even
-        # though no current pose survives the loss.
-        (home / "tilted").touch()  # aligned, but cannot finish standing detection before the loss
-        lost = home / "lost"
-        batch(dict(cmd="detectRoles"))
-        state(lambda s: s["hostHeadset"])
-        lost.touch()
-        state(lambda s: not s["hostHeadset"] and s["roleDetection"]["status"] == "uncertain")
-        lost.unlink()
-        (home / "tilted").unlink()
-        for number in (9, 10):
-            batch(dict(cmd="detectRoles"))
-            detected = state(lambda s: s["trackerRoleSources"].get(waist) == "Detected")["settings"]
-            assert detected["trackerRoles"][waist] == "waist" and detected["roleDetection"]["status"] == "complete"
+        def detect(number, role, automatic=False):
+            batch(dict(change, role="") if automatic else dict(cmd="detectRoles"))
+            sampling = state()["settings"]
+            assert sampling["roleDetection"]["status"] == "sampling"
+            if automatic:
+                assert waist not in sampling["trackerRoles"]
+            detected = state(lambda s: s["roleDetection"]["status"] == "complete")["settings"]
+            assert detected["trackerRoles"][waist] == role and detected["trackerRoleSources"][waist] == "Detected"
             batch(dict(cmd="saveRecent"))
-            assert waist + " Waist Detected" in report(number, b"recent recording")
+            assert f"{waist} {role.title()} Detected" in report(number, b"recent recording")
             assert waist not in json.loads(roles.read_text())
-        assert len(launches.read_text().splitlines()) == 3
+
+        def failed_retry():
+            (home / "tilted").touch()
+            batch(dict(cmd="detectRoles"))
+            current = state(lambda s: s["hostHeadset"])
+            (home / "lost").touch()
+            while current["settings"]["roleDetection"]["status"] == "sampling":
+                assert current["settings"]["trackerRoles"][waist] == "waist"
+                current = state()
+            assert not current["settings"]["hostHeadset"]
+            assert current["settings"]["roleDetection"]["status"] == "uncertain"
+            assert current["settings"]["trackerRoleSources"][waist] == "Detected"
+            assert current["settings"]["trackerRoles"][waist] == "waist"
+            (home / "lost").unlink()
+            (home / "tilted").unlink()
+            (home / "chest").touch()
+
+        detect(9, "waist")
+        failed_retry()
+        # A normal settings refresh cannot turn a retained guess into a fresh match.
+        deadline = state()["t"] + 1.1
+        while (current := state())["t"] < deadline:
+            assert current["settings"]["roleDetection"]["status"] == "uncertain"
+        detect(10, "chest")
+        (home / "chest").unlink()
+        detect(11, "waist")
+        failed_retry()
+        batch(dict(change, role="none"))
+        assert waist not in state()["settings"]["trackerRoles"]
+        detect(12, "chest", automatic=True)  # No role -> Automatic, without another detectRoles
+        (home / "chest").unlink()
+        detect(13, "waist")
+        batch(dict(change, role="waist"))
+        assert state()["settings"]["trackerRoleSources"][waist] == "Manual"
+        (home / "chest").touch()
+        detect(14, "chest", automatic=True)  # A matching manual choice also retires the old guess.
+        assert len(launches.read_text().splitlines()) == 8
         launches.unlink()
         helper.write_text(silent)
         # A helper that never supplied a pose still backs off.
@@ -290,7 +325,7 @@ with socket.create_connection(("127.0.0.1", int(os.environ["LH_TELEMETRY_PORT"])
         assert launches.read_text().splitlines() == [str(pid)]
         sidecar.write_text("fail")
         batch(start, stop)
-        failure = state(lambda s: s["report"]["count"] == 11)["settings"]["report"]
+        failure = state(lambda s: s["report"]["count"] == 15)["settings"]["report"]
         sidecar.unlink()
         assert not failure["path"] and "finish driver log" in failure["error"]
         assert all(replies[i] for i in range(good, sent+1)), replies
@@ -306,12 +341,26 @@ with socket.create_connection(("127.0.0.1", int(os.environ["LH_TELEMETRY_PORT"])
     if steam:
         # Start with an unreadable manual baseline, then let the cache recover.
         current = state(lambda s: s["steamvr"])
+        external = home / "Standable"
+        (external / "saves").mkdir(parents=True)
+        (external / "driver.vrdrivermanifest").write_text('{"name":"standable"}')
+        paths = home / ".config/openvr/openvrpaths.vrpath"
+        paths.parent.mkdir(exist_ok=True)
+        paths.write_text(json.dumps(dict(external_drivers=[str(external)]), ensure_ascii=False))
+        profile = external / "saves/dm_devices.json"
+        profile.write_text(json.dumps({waist: dict(id=waist, deviceType=0, role=4),
+                                       third: dict(id=third, deviceType=0, role=11)}))
         deadline = current["t"] + 1.25
         while current["t"] < deadline:
             current = state()
             assert not current["settings"]["trackerRoleSources"]
         roles.write_text(json.dumps({third: "none"}))
-        state(lambda s: s["trackerRoleSources"].get(third) == "Manual")
+        current = state(lambda s: s["trackerRoleSources"].get(third) == "Manual" and
+                        s["trackerRoleSources"].get(waist) == "Standable")
+        assert current["settings"]["trackerRoles"][waist] == "left elbow"
+        assert third not in current["settings"]["trackerRoles"]
+        profile.write_text(json.dumps({waist: dict(id=waist, deviceType=0, role=11),
+                                       third: dict(id=third, deviceType=0, role=4)}))
         roles.write_text("{")
         current = state()
         deadline = current["t"] + 1.25
@@ -323,7 +372,21 @@ with socket.create_connection(("127.0.0.1", int(os.environ["LH_TELEMETRY_PORT"])
         current = state(lambda s: s["trackerRoleSources"].get(third) == "SteamVR")
         assert current["settings"]["trackerRoles"][third] == "waist"
         steam.write_text("TrackerRole_Chest")
-        state(lambda s: s["trackerRoles"].get(third) == "chest")
+        state(lambda s: s["trackerRoles"].get(third) == "chest" and s["trackerRoles"].get(waist) == "right elbow")
+        # The startup guess was the default library. Only a late runtime entry locates this profile.
+        runtime = home / "unlisted/steamapps/common/SteamVR"
+        (runtime / "drivers/lighthouse").mkdir(parents=True)
+        standable = runtime / "drivers/standable"
+        (standable / "resources").mkdir(parents=True)
+        (standable / "saves").mkdir()
+        (standable / "saves/dm_devices.json").write_text(json.dumps({waist: dict(id=waist, deviceType=0, role=3)}))
+        paths.write_text(json.dumps(dict(runtime=[str(runtime)]), ensure_ascii=False))
+        profile.unlink()
+        current = state(lambda s: waist not in s["trackerRoleSources"])
+        assert waist not in current["settings"]["trackerRoles"]
+        assert current["settings"]["trackerRoles"][third] == "chest"
+        current = state(lambda s: s["trackerRoleSources"].get(waist) == "Standable")
+        assert current["settings"]["trackerRoles"][waist] == "waist"
         assert all(replies.values()) and json.loads(roles.read_text()) == {}
         return
 
@@ -596,7 +659,7 @@ for _ in range(250):
     initial_roles = roles.read_text()
     env.update(LH_TEST_SIDECAR=str(home / "sidecar"), LH_TEST_DELAY_STORAGE=str(home / "delay-storage"), LH_TEST_FAIL_THREAD=str(home / "fail-thread"), LH_TEST_FAIL_CAPTURE=str(home / "fail-capture"))
     env["LH_REPLAY"] = ""  # empty and unset both use the live clock
-    replay(sys.argv[1], 17, capture=True)
+    replay(sys.argv[1], 29, capture=True)
     del env["LH_REPLAY"]
     roles.write_text(initial_roles)  # the helper test clears the waist override
     helper.unlink()
@@ -615,7 +678,19 @@ for _ in range(250):
     migration = home / ".local/share/Steam/config/steamvr.vrsettings"
     migration.parent.mkdir(exist_ok=True)
     os.mkfifo(migration)
-    replay(vrserver, 7, steam)
+    env.pop("STEAMVR_PATH")
+    replay(vrserver, 12, steam)
+    # A late external search must not block shutdown on a leased manifest.
+    paths = config.parent / "openvr/openvrpaths.vrpath"
+    paths.unlink()
+    with (home / "Standable/driver.vrdrivermanifest").open("a") as output:
+        fcntl.fcntl(output, fcntl.F_SETLEASE, fcntl.F_WRLCK)
+        with subprocess.Popen([sys.argv[1], sys.argv[4], "live", "1.5", "--telemetry"], env=env) as host:
+            time.sleep(0.3)
+            paths.write_text(json.dumps(dict(external_drivers=[str(home / "Standable")] * 32), ensure_ascii=False))
+            assert signal.sigtimedwait({signal.SIGIO}, 2), "no external discovery"
+            assert host.wait(timeout=3) == 0
+    paths.unlink()
     migration.unlink()
     migration.write_text(json.dumps(dict(driver_openhouse=dict(useSteamVRRooms=True, mixedLight=False,
                                                                 mixedLightTrackers=False, mixedLightControllers=False))))
