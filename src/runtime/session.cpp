@@ -2479,7 +2479,7 @@ void SessionImpl::SaverMain() {
     {
       std::lock_guard file(fileMutex_);
       std::error_code ec;
-      const bool exists = std::filesystem::exists(roomPath_, ec);
+      const bool exists = std::filesystem::exists(platform::FsPath(roomPath_), ec);
       const bool deleted = !ec && !exists && roomFileSeen_;
       if (!ec) roomFileSeen_ = exists;
       std::optional<std::string> text;
@@ -3009,6 +3009,7 @@ void SessionImpl::SetDeviceEnabled(const std::string& serial, bool enabled) {
       d.tracker->SetSmoothing(smoothPosition_, smoothRotation_);
       d.tracker->SetReportAcceleration(reportAcceleration_);
       d.tracker->SetHoldStill(d.info.role != DeviceRole::Hmd);  // a still head must not freeze the view
+      d.tracker->SetImpactStops(d.info.role == DeviceRole::Tracker);
       ApplyHold(d);
       if (disableImuDevices_.count(serial)) {
         d.tracker->SetImuDisabled(true);
@@ -3051,6 +3052,7 @@ void SessionImpl::ResetRoomLocked(const std::string& why) {
     d.tracker->SetSmoothing(smoothPosition_, smoothRotation_);
     d.tracker->SetReportAcceleration(reportAcceleration_);
     d.tracker->SetHoldStill(d.info.role != DeviceRole::Hmd);  // a still head must not freeze the view
+    d.tracker->SetImpactStops(d.info.role == DeviceRole::Tracker);
     ApplyHold(d);
     if (disableImuDevices_.count(id)) {
       d.tracker->SetImuDisabled(true);
