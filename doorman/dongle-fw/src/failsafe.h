@@ -15,8 +15,8 @@
 #define FS_BACK_MS    10000u
 
 typedef struct {
-    uint32_t seen, tries[FS_TRIES], conf_ms, quiet_since, back_ms;   /* the times are 0 for none */
-    uint8_t unconf, n;
+    uint32_t seen, tries[FS_TRIES], conf_ms, quiet_since, back_ms;   /* conf_ms and back_ms are 0 for none */
+    uint8_t unconf, n, was_quiet;
 } failsafe_t;
 
 /* Every main loop pass. resets: bus resets so far; quiet: suspended or no VBUS; armed: a host uses the dongle.
@@ -31,11 +31,12 @@ static inline int failsafe_step(failsafe_t *f, uint32_t now, int mounted, int qu
     /* Unplugged (a receiver hub that keeps its own power stays on) or the PC asleep: the bus goes quiet, then the host
        sets the dongle up again with a few resets. Those aren't a failing port: the count starts over, and resets in
        the first FS_BACK_MS after it don't count. A host retrying a failing setup leaves the bus idle only briefly. */
-    if (quiet) { if (!f->quiet_since) f->quiet_since = now | 1u; }
-    else if (f->quiet_since) {
-        if (now - f->quiet_since >= 1000u) { f->n = 0; f->conf_ms = 0; f->unconf = 0; f->back_ms = now | 1u; }
-        f->quiet_since = 0;
+    /* Keep the exact tick, including zero: rounding up would underflow on a same-tick return. */
+    if (quiet && !f->was_quiet) f->quiet_since = now;
+    if (!quiet && f->was_quiet && now - f->quiet_since >= 1000u) {
+        f->n = 0; f->conf_ms = 0; f->unconf = 0; f->back_ms = now | 1u;
     }
+    f->was_quiet = quiet != 0;
     if (f->back_ms && now - f->back_ms >= FS_BACK_MS && now - f->back_ms < 0x80000000u) f->back_ms = 0;
     if (resets == f->seen) return 0;
     const uint32_t fresh = resets - f->seen;
