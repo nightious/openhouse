@@ -398,6 +398,7 @@ void Ui::Remember(const DongleState& d) {
 void Ui::Poll(double now) {
   now_ = now;
   manager_.Poll(Now());
+  if (bank_) PollBank();
   driver_.Poll(now);
   {
     std::lock_guard lock(resultsMutex_);
@@ -1582,39 +1583,35 @@ void Ui::ReceiverFirmware(const std::vector<RadioView>& radios) {
 }
 
 // Each radio updates itself (its bank), one after another; it stops at the first that fails.
-void Ui::StartReceiverUpdate(std::vector<RadioView> radios, const fs::path& dir) {
+void Ui::StartReceiverUpdate(const std::vector<RadioView>& radios, const fs::path& dir) {
   if (updating_ || radios.empty()) return;
   if (updater_.joinable()) updater_.join();
-  updating_ = true;
-  auto set = [this](const std::string& s, bool error = false) {
-    std::lock_guard lock(updateMutex_);
-    updateStatus_ = s;
-    updateError_ = error;
-  };
-  // Each step's done callback holds the chain (no cycle: it refers to itself weakly).
-  using Step = std::function<void(size_t)>;
-  auto next = std::make_shared<Step>();
-  *next = [this, radios, dir, set, self = std::weak_ptr<Step>(next)](size_t k) {
-    if (k >= radios.size()) { set(TR("Updated")); updating_ = false; return; }
-    const auto& r = radios[k];
-    const DongleState d = r.dongle->Snapshot();
-    const std::string name = lh::i18n::Fmt(TR("Radio %d"), r.radio);
-    const auto* board = d.FirmwareBoard();
-    std::vector<uint8_t> image;
-    if (!board || !d.Banked() || !lh::dongle_firmware::Read(dir, *board, lh::doorman_boards::BankEntry(d.bank), &image) || image.size() < 1024) {
-      set(name + ": " + TR("Firmware not found next to the app"), true);
-      updating_ = false;
-      return;
-    }
-    r.dongle->BankUpdate(std::move(image),
-                         [set, name](float f) { set(name + ": " + lh::i18n::Fmt(TR("Writing the firmware... %d%%"), int(f * 100))); },
-                         [this, set, name, keep = self.lock(), k](bool ok, const std::string& message) {
-                           if (!ok) { set(name + ": " + lh::i18n::Fmt(TR("Update failed: %s"), message.c_str()), true); updating_ = false; return; }
-                           if (keep) (*keep)(k + 1);
-                         });
-  };
-  set(TR("Writing the firmware..."));
-  (*next)(0);
+  receiverDir_ = dir;
+  for (const auto& r : radios) pendingRadios_.emplace_back(r.radio, r.dongle);
+  WriteNextRadio();
+}
+
+void Ui::WriteNextRadio() {
+  const auto [number, target] = pendingRadios_.front();
+  pendingRadios_.pop_front();
+  const std::string prefix = lh::i18n::Fmt(TR("Radio %d"), number) + ": ";
+  auto dongle = target.lock();
+  if (!dongle || !dongle->Alive()) {
+    updateStatus_ = prefix + lh::i18n::Fmt(TR("Update failed: %s"), TR("Dongle unplugged."));
+    updateError_ = true;
+    pendingRadios_.clear();
+    return;
+  }
+  const DongleState d = dongle->Snapshot();
+  const auto* board = d.FirmwareBoard();
+  std::vector<uint8_t> image;
+  if (!board || !d.Banked() || !lh::dongle_firmware::Read(receiverDir_, *board, lh::doorman_boards::BankEntry(d.bank), &image) || image.size() < 1024) {
+    updateStatus_ = prefix + TR("Firmware not found next to the app");
+    updateError_ = true;
+    pendingRadios_.clear();
+    return;
+  }
+  WriteBank(*dongle, std::move(image), prefix);
 }
 
 void Ui::Radio(const DongleState& d) {
@@ -4655,21 +4652,47 @@ void Ui::StartBankUpdate(std::shared_ptr<Dongle> dongle, const fs::path& dir, co
                          const std::string& entry) {
   if (updating_) return;
   if (updater_.joinable()) updater_.join();
-  const auto set = [this](const std::string& s, bool error = false) {
-    std::lock_guard lock(updateMutex_);
-    updateStatus_ = s;
-    updateError_ = error;
-  };
   std::vector<uint8_t> image;
   if (!lh::dongle_firmware::Read(dir, board, entry, &image) || image.size() < 1024) {
-    set(lh::i18n::Fmt(TR("Can't read %s from %s"), entry.c_str(), lh::doorman_boards::ZipName(board).c_str()), true);
+    updateStatus_ = lh::i18n::Fmt(TR("Can't read %s from %s"), entry.c_str(), lh::doorman_boards::ZipName(board).c_str());
+    updateError_ = true;
     return;
   }
+  WriteBank(*dongle, std::move(image));
+}
+
+void Ui::WriteBank(Dongle& dongle, std::vector<uint8_t> image, std::string prefix) {
   updating_ = true;
-  set(TR("Writing the firmware..."));
-  dongle->BankUpdate(std::move(image),
-                     [set](float f) { char t[256]; std::snprintf(t, sizeof t, TR("Writing the firmware... %d%%"), int(f * 100)); set(t); },
-                     [this, set](bool ok, const std::string& message) { set(ok ? message : lh::i18n::Fmt(TR("Update failed: %s"), message.c_str()), !ok); updating_ = false; });
+  updateError_ = false;
+  updateStatus_ = TR("Writing the firmware...");
+  bankPrefix_ = std::move(prefix);
+  bank_ = std::make_shared<BankResult>();
+  dongle.BankUpdate(std::move(image),
+                    [result = bank_](float f) { result->percent = int(f * 100); },
+                    [result = bank_](bool ok, const std::string& message) {
+                      result->ok = ok;
+                      result->message = message;
+                      result->ready = true;
+                    });
+}
+
+void Ui::PollBank() {
+  if (!bank_->ready) {
+    const int percent = bank_->percent.exchange(-1);
+    if (percent >= 0) updateStatus_ = bankPrefix_ + lh::i18n::Fmt(TR("Writing the firmware... %d%%"), percent);
+    return;
+  }
+  auto result = std::move(bank_);
+  updating_ = false;
+  if (!result->ok) {
+    updateStatus_ = bankPrefix_ + lh::i18n::Fmt(TR("Update failed: %s"), result->message.c_str());
+    updateError_ = true;
+    pendingRadios_.clear();
+  } else if (!pendingRadios_.empty()) {
+    WriteNextRadio();
+  } else {
+    updateStatus_ = bankPrefix_.empty() ? result->message : TR("Updated");
+  }
 }
 
 void Ui::StartUpdate(std::shared_ptr<Dongle> dongle, const std::string& file, bool nordicDfu) {

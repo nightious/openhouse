@@ -84,9 +84,15 @@ DongleState Dongle::Snapshot() const {
   return state_;
 }
 
-void Dongle::Queue(std::function<void()> action) {
-  std::lock_guard lock(mutex_);
-  actions_.push_back(std::move(action));
+void Dongle::Queue(std::function<void()> action, std::function<void()> cancel) {
+  {
+    std::lock_guard lock(mutex_);
+    if (!fake_ && alive_ && !stop_) {
+      actions_.push_back({std::move(action), std::move(cancel)});
+      return;
+    }
+  }
+  if (cancel) cancel();
 }
 
 void Dongle::SetHub(const std::string& hub, int port) {
@@ -1037,16 +1043,17 @@ void Dongle::Run() {
     std::lock_guard lock(mutex_);
     state_.error = "can't open it (in use, or no permission: see the udev rule in the README)";
     alive_ = false;
-    return;
+  } else {
+    std::lock_guard lock(mutex_);
+    state_.open = true;
   }
-  { std::lock_guard lock(mutex_); state_.open = true; }
   while (!stop_ && alive_) {
-    std::function<void()> action;
+    Action action;
     {
       std::lock_guard lock(mutex_);
       if (!actions_.empty()) { action = std::move(actions_.front()); actions_.pop_front(); }
     }
-    if (action) action();
+    if (action.run) action.run();
     const double now = Now();
     Poll(now);
     PollDiag(now);
@@ -1055,8 +1062,15 @@ void Dongle::Run() {
   }
   if (diagActive_) FinishDiag(Now());
   Close();
-  std::lock_guard lock(mutex_);
-  state_.open = false;
+  // Queue either sees the closed worker or leaves its action here, never both.
+  std::deque<Action> pending;
+  {
+    std::lock_guard lock(mutex_);
+    state_.open = false;
+    pending.swap(actions_);
+  }
+  for (auto& action : pending)
+    if (action.cancel) action.cancel();
 }
 
 // ---- actions ----
@@ -1540,7 +1554,7 @@ void Dongle::BankUpdate(std::vector<uint8_t> image, std::function<void(float)> p
     }
     if (!Command(lh::dongle_bank::kCommit, nullptr, 0, &r, 2000) || r.status) { if (done) done(false, TR("the new firmware didn't check out")); return; }
     if (done) done(true, TR("Done: the dongle restarts with the new firmware"));
-  });
+  }, [done] { if (done) done(false, TR("Dongle unplugged.")); });
 }
 
 std::vector<uint8_t> Dongle::AirRequest(int slot, char sub, const std::string& payload,

@@ -316,7 +316,7 @@ class Dongle {
   void Reset(Done done);
   void EnterBootloader(Done done);              // UF2 drive (firmware update)
   // Writes `image` (built for the bank not running) and restarts into it (lh/dongle_bank.hpp).
-  // progress gets 0..1 while it writes; done ends it.
+  // progress gets 0..1 while it writes; done runs once, inline if the worker is already gone.
   void BankUpdate(std::vector<uint8_t> image, std::function<void(float)> progress, Done done);
   void ClearCrash(Done done);
   // Updates a slot's device radio over the air (radio-fw air_update): sends `image`, has the radio check
@@ -379,7 +379,7 @@ class Dongle {
   void FinishDiag(double now);
   void PollStats(int slot, double now);
   bool FeatureRead(int slot, uint8_t* data, size_t size);
-  void Queue(std::function<void()> action);
+  void Queue(std::function<void()> action, std::function<void()> cancel = {});
   void Ident(int slot);
   void PollTiming(double now);
   void PollRepeater(double now);
@@ -403,7 +403,8 @@ class Dongle {
 
   mutable std::mutex mutex_;  // state_, actions_, known_
   DongleState state_;
-  std::deque<std::function<void()>> actions_;
+  struct Action { std::function<void()> run, cancel; };
+  std::deque<Action> actions_;
   std::vector<std::pair<std::string, Identity>> known_;
 
   // worker-thread only
