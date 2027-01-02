@@ -10,6 +10,7 @@
 #include <latch>
 
 #include "../../apps/doorman-dongle-manager/dongle.hpp"
+#include "../../apps/openhouse-updater/dongle_job.hpp"
 #include "common/dongle_bank.hpp"
 
 struct hid_device_ {
@@ -48,6 +49,50 @@ void HID_API_CALL hid_close(hid_device* d) { d->closed.count_down(); }
 namespace {
 using openhouse::dongle::Dongle;
 using openhouse::dongle::BankResult;
+using openhouse::updater::DongleJob;
+
+TEST(DongleManagerBankTest, DuplicateRequestKeepsHeldWriteAndItsResult) {
+  DongleJob job;
+  ASSERT_TRUE(job.TryStart(0, true));
+  EXPECT_FALSE(job.TryStart(1, true));
+  EXPECT_EQ(job.startT, 0);
+  auto result = std::make_shared<BankResult>();
+  job = {"writing", 0, "", 2, job.held, false, result};
+  result->progress = 0.5f;
+  job.PollBank(3);
+  EXPECT_FALSE(job.TryStart(3, true));  // another --device after the run handed off to the job
+  EXPECT_FALSE(job.TryStart(3, false));
+  EXPECT_EQ(job.bank, result);
+  EXPECT_EQ(job.progress, 0.5f);
+  EXPECT_FALSE(job.TakeRelease(true));  // a write can finish after the view disappears
+  result->ok = true;
+  result->ready = true;
+  job.PollBank(4);
+  EXPECT_EQ(job.state, "restarting");
+  EXPECT_FALSE(job.TryStart(4, true));
+  EXPECT_FALSE(job.TakeRelease(true));
+  job.state = "done";
+  EXPECT_TRUE(job.TakeRelease(false));
+  EXPECT_FALSE(job.TakeRelease(false));
+}
+
+TEST(DongleManagerBankTest, UnplugDuringHoldReleasesOnceAndAllowsRetry) {
+  DongleJob job;
+  ASSERT_TRUE(job.TryStart(0, true));
+  EXPECT_FALSE(job.TakeRelease(false));
+  EXPECT_TRUE(job.Busy());
+  EXPECT_TRUE(job.TakeRelease(true));
+  EXPECT_EQ(job.state, "failed");
+  EXPECT_FALSE(job.error.empty());
+  EXPECT_FALSE(job.held);
+  EXPECT_FALSE(job.Busy());
+  EXPECT_FALSE(job.TakeRelease(true));
+  ASSERT_TRUE(job.TryStart(1, true));
+  EXPECT_EQ(job.state, "holding");
+  EXPECT_EQ(job.startT, 1);
+  EXPECT_TRUE(job.held);
+  EXPECT_TRUE(job.error.empty());
+}
 
 TEST(DongleManagerBankTest, PendingRadioMustStillBeOwnedByManager) {
   openhouse::dongle::DongleState state;

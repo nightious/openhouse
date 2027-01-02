@@ -126,7 +126,7 @@ fs::path Ui::PackageFolder(const char* sub) const {
 bool Ui::Busy() const {
   std::lock_guard lock(*jobMutex_);
   for (const auto& [s, j] : dongleJobs_)
-    if (j.state == "holding" || j.state == "writing" || j.state == "restarting") return true;
+    if (j.Busy()) return true;
   for (const auto& [s, jobs] : radioJobs_)
     for (const auto& j : jobs)
       if (j.state == "sending" || j.state == "checking") return true;
@@ -169,6 +169,7 @@ void Ui::Poll(double now) {
     int devices = 0;
     for (auto& v : views_) {
       const std::string serial = v.state.serial;
+      if (DongleBusy(serial)) continue;   // leave new devices eligible for --auto after the restart
       const auto& run = runs_[serial];
       std::vector<int> slots;
       for (const auto& d : v.devices) {
@@ -385,17 +386,23 @@ void Ui::StartRadio(DongleView& v, int slot) {
       });
 }
 
+bool Ui::DongleBusy(const std::string& serial) const {
+  std::lock_guard lock(*jobMutex_);
+  const auto it = dongleJobs_.find(serial);
+  return it != dongleJobs_.end() && it->second.Busy();
+}
+
 // The driver lets go of the dongle first (it would keep sending its own commands between ours, and
 // the dongle's erase stalls them): the firmware goes in once it has.
 void Ui::StartDongleUpdate(DongleView& v) {
   const std::string serial = v.state.serial;
-  if (DriverRunning()) {
-    telemetry_.SendCommand("{\"cmd\":\"holdDongle\",\"receiver\":\"" + serial + "\",\"seconds\":120}");
+  const bool hold = DriverRunning();
+  {
     std::lock_guard lock(*jobMutex_);
-    dongleJobs_[serial] = {"holding", 0, "", now_, true};
-    return;
+    if (!dongleJobs_[serial].TryStart(now_, hold)) return;
   }
-  WriteDongle(v);
+  if (hold) telemetry_.SendCommand("{\"cmd\":\"holdDongle\",\"receiver\":\"" + serial + "\",\"seconds\":120}");
+  else WriteDongle(v);
 }
 
 void Ui::ReleaseDongle(const std::string& serial) {
@@ -508,6 +515,7 @@ void Ui::MigrateRadio(DongleView& v) {
 }
 
 void Ui::StartRun(DongleView& v, bool ask, bool automatic) {
+  if (DongleBusy(v.state.serial)) return;
   // Devices that are off would miss their update: asked first.
   int off = 0;
   for (const auto& d : v.devices) off += !d.on;
@@ -532,16 +540,7 @@ void Ui::AdvanceRuns(double now) {
   // A disconnected dongle can finish after its view has gone.
   {
     std::lock_guard lock(*jobMutex_);
-    for (auto& [serial, job] : dongleJobs_) {
-      if (!job.bank) continue;
-      const bool ready = job.bank->ready;
-      job.progress = job.bank->progress;
-      if (!ready) continue;
-      job.state = job.bank->ok ? "restarting" : "failed";
-      if (!job.bank->ok) job.error = job.bank->message;
-      job.startT = now;
-      job.bank.reset();
-    }
+    for (auto& [serial, job] : dongleJobs_) job.PollBank(now);
   }
   // Local radio jobs: waiting ones start once their device is on; restarted ones are done once it's
   // back on the new radio.
@@ -582,8 +581,9 @@ void Ui::AdvanceRuns(double now) {
     for (auto& [serial, j] : dongleJobs_) {
       // gone and never back with the new firmware
       if (j.state == "restarting" && now - j.startT > (j.valve ? 90 : 30)) { j.state = "failed"; j.error = TR("it didn't come back: unplug it and plug it back in"); }
-      // over: the driver takes it back
-      if (j.held && (j.state == "done" || j.state == "failed")) { j.held = false; release.push_back(serial); }
+      const bool missing = j.state == "holding" && std::none_of(views_.begin(), views_.end(),
+          [&](const auto& v) { return v.state.serial == serial; });
+      if (j.TakeRelease(missing)) release.push_back(serial);
     }
   }
   for (const auto& serial : release) ReleaseDongle(serial);
@@ -792,7 +792,7 @@ void Ui::DrawDongle(DongleView& v, float width) {
     return;
   }
   if (off) ImGui::TextColored(kWarn, TRN("%d paired device is off", "%d paired devices are off", off), off);
-  ImGui::BeginDisabled(running || job.state == "holding" || job.state == "writing" || job.state == "restarting");
+  ImGui::BeginDisabled(running || job.Busy());
   if (TintButton(running ? TR("Updating...") : TR("Update"), kGood, width)) StartRun(v, true);
   ImGui::EndDisabled();
   ImGui::PushTextWrapPos(0);
@@ -864,7 +864,7 @@ void Ui::DrawReceiver(const std::vector<DongleView*>& radios, float width) {
     running |= runs_[v->state.serial].active;
     const DongleJob& job = jobs[v->state.serial];
     dongleOld |= v->firmwareOld && v->canUpdateHere && job.state != "done";
-    busy |= job.state == "holding" || job.state == "writing" || job.state == "restarting";
+    busy |= job.Busy();
     for (const auto& d : v->devices) {
       old += d.outdated && d.update != "done";
       off += !d.on;
