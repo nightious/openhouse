@@ -772,17 +772,6 @@ msgstr ""
 msgid "Every device drops for a few seconds"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:1611
-#: apps/doorman-dongle-manager/ui.cpp:4658
-#, c-format
-msgid "Writing the firmware... %d%%"
-msgstr ""
-
-#: apps/doorman-dongle-manager/ui.cpp:1617
-#: apps/doorman-dongle-manager/ui.cpp:4656
-msgid "Writing the firmware..."
-msgstr ""
-
 #: apps/doorman-dongle-manager/ui.cpp:1629
 msgid "Polls/s"
 msgstr ""
@@ -1604,11 +1593,6 @@ msgstr ""
 msgid "Return to normal##confirm"
 msgstr ""
 
-#: apps/doorman-dongle-manager/ui.cpp:3229
-#: apps/doorman-dongle-manager/ui.cpp:3244
-msgid "Dongle unplugged."
-msgstr ""
-
 #: apps/doorman-dongle-manager/ui.cpp:3232
 #, c-format
 msgid "%s becomes %s of %s."
@@ -2176,6 +2160,15 @@ msgstr ""
 #: apps/doorman-dongle-manager/ui.cpp:4652
 #, c-format
 msgid "Can't read %s from %s"
+msgstr ""
+
+#: apps/doorman-dongle-manager/ui.cpp:4667
+msgid "Writing the firmware..."
+msgstr ""
+
+#: apps/doorman-dongle-manager/ui.cpp:4675
+#, c-format
+msgid "Writing the firmware... %d%%"
 msgstr ""
 
 #: apps/doorman-dongle-manager/ui.cpp:4671

@@ -21,6 +21,13 @@ msgstr "Dongle güncellemeyi başlatmadı"
 msgid "the new firmware didn't check out"
 msgstr "Yeni firmware doğrulanamadı"
 
+#: apps/doorman-dongle-manager/dongle.cpp:1575
+#: apps/doorman-dongle-manager/ui.cpp:1600
+#: apps/doorman-dongle-manager/ui.cpp:3239
+#: apps/doorman-dongle-manager/ui.cpp:3254
+msgid "Dongle unplugged."
+msgstr "Dongle çıkarıldı."
+
 #: apps/doorman-dongle-manager/ui.cpp:150
 #: apps/openhouse-overlay/ui.cpp:170
 #: apps/openhouse-overlay/ui.cpp:1218
@@ -183,6 +190,7 @@ msgstr "Ad"
 
 #: apps/doorman-dongle-manager/ui.cpp:1251
 #: apps/doorman-dongle-manager/ui.cpp:1532
+#: apps/doorman-dongle-manager/ui.cpp:1769
 #: apps/openhouse-installer/ui.cpp:2333
 msgid "Reading..."
 msgstr "Okunuyor..."
@@ -226,13 +234,6 @@ msgstr "Güncelle"
 #: apps/openhouse-updater/ui.cpp:801
 msgid "Updating..."
 msgstr "Güncelleniyor..."
-
-#: apps/doorman-dongle-manager/ui.cpp:1599
-#: apps/openhouse-installer/ui.cpp:4075
-#: apps/openhouse-installer/ui.cpp:4098
-#: apps/openhouse-installer/ui.cpp:4105
-msgid "Updated"
-msgstr "Güncellendi"
 
 #: apps/doorman-dongle-manager/ui.cpp:1613
 #: apps/doorman-dongle-manager/ui.cpp:4659
@@ -306,6 +307,13 @@ msgstr "Dongle"
 #: apps/openhouse-installer/ui.cpp:98
 msgid "USB"
 msgstr "USB"
+
+#: apps/doorman-dongle-manager/ui.cpp:1599
+#: apps/openhouse-installer/ui.cpp:4075
+#: apps/openhouse-installer/ui.cpp:4098
+#: apps/openhouse-installer/ui.cpp:4105
+msgid "Updated"
+msgstr "Güncellendi"
 
 #: apps/openhouse-installer/ui.cpp:522
 #: apps/openhouse-installer/ui.cpp:862

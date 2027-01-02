@@ -22,6 +22,13 @@ msgstr "接收器未开始更新"
 msgid "the new firmware didn't check out"
 msgstr "新固件校验失败"
 
+#: apps/doorman-dongle-manager/dongle.cpp:1575
+#: apps/doorman-dongle-manager/ui.cpp:1600
+#: apps/doorman-dongle-manager/ui.cpp:3239
+#: apps/doorman-dongle-manager/ui.cpp:3254
+msgid "Dongle unplugged."
+msgstr "接收器已拔出"
+
 #: apps/doorman-dongle-manager/ui.cpp:150
 #: apps/openhouse-overlay/ui.cpp:170
 #: apps/openhouse-overlay/ui.cpp:1218
@@ -184,6 +191,7 @@ msgstr "名称"
 
 #: apps/doorman-dongle-manager/ui.cpp:1251
 #: apps/doorman-dongle-manager/ui.cpp:1532
+#: apps/doorman-dongle-manager/ui.cpp:1769
 #: apps/openhouse-installer/ui.cpp:2333
 msgid "Reading..."
 msgstr "正在读取..."
@@ -227,13 +235,6 @@ msgstr "更新"
 #: apps/openhouse-updater/ui.cpp:801
 msgid "Updating..."
 msgstr "正在更新..."
-
-#: apps/doorman-dongle-manager/ui.cpp:1599
-#: apps/openhouse-installer/ui.cpp:4075
-#: apps/openhouse-installer/ui.cpp:4098
-#: apps/openhouse-installer/ui.cpp:4105
-msgid "Updated"
-msgstr "已更新"
 
 #: apps/doorman-dongle-manager/ui.cpp:1613
 #: apps/doorman-dongle-manager/ui.cpp:4659
@@ -307,6 +308,13 @@ msgstr "接收器"
 #: apps/openhouse-installer/ui.cpp:98
 msgid "USB"
 msgstr "USB"
+
+#: apps/doorman-dongle-manager/ui.cpp:1599
+#: apps/openhouse-installer/ui.cpp:4075
+#: apps/openhouse-installer/ui.cpp:4098
+#: apps/openhouse-installer/ui.cpp:4105
+msgid "Updated"
+msgstr "已更新"
 
 #: apps/openhouse-installer/ui.cpp:522
 #: apps/openhouse-installer/ui.cpp:862

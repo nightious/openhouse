@@ -18,6 +18,7 @@
 #include <vector>
 
 #include "dongle.hpp"
+#include "dongle_job.hpp"
 #include "imgui.h"
 #include "telemetry_client.hpp"
 
@@ -71,15 +72,6 @@ class Ui {
     bool firmwareOld = false, canUpdateHere = false;
     std::vector<DeviceRow> devices;
   };
-  // The dongle's own firmware update.
-  struct DongleJob {
-    std::string state;   // "", "holding" (the driver letting go of it), "writing", "restarting", "done", "failed"
-    float progress = 0;
-    std::string error;
-    double startT = 0;
-    bool held = false;   // asked the driver to let go of it (given back when it's over)
-    bool valve = false;  // an Index or NekoVR radio moving onto its bank build through Valve's bootloader
-  };
   // A radio update run here (no driver): the dongle's worker sends it, then we watch the slot.
   struct LocalRadioJob {
     std::string state;   // as DeviceRow::update
@@ -119,6 +111,7 @@ class Ui {
   double deviceT_ = -1;   // when the --device request came
   void StartRun(DongleView& v, bool ask, bool automatic = false);
   void StartRadio(DongleView& v, int slot);
+  bool DongleBusy(const std::string& serial) const;
   void StartDongleUpdate(DongleView& v);
   void WriteDongle(DongleView& v);
   void MigrateRadio(DongleView& v);

@@ -3,6 +3,7 @@
 // Same look as openhouse-overlay (pixel font, sidebar pages, status bar).
 #pragma once
 #include <array>
+#include <deque>
 #include <filesystem>
 #include "common/device_health.hpp"
 #include "common/doorman_boards.hpp"
@@ -15,6 +16,7 @@
 #include <mutex>
 #include <string>
 #include <thread>
+#include <utility>
 #include <vector>
 
 #include "dongle.hpp"
@@ -62,7 +64,8 @@ class Ui {
   void ReceiverPaired(const std::vector<RadioView>& radios);
   void ReceiverFirmware(const std::vector<RadioView>& radios);
   void ReceiverPairBar(const std::vector<RadioView>& radios);
-  void StartReceiverUpdate(std::vector<RadioView> radios, const std::filesystem::path& dir);
+  void StartReceiverUpdate(const std::vector<RadioView>& radios, const std::filesystem::path& dir);
+  void WriteNextRadio();
   int pendingEntry_ = -1;
   std::string pairSpareFor_;   // the dongle pairing a device as a spare (the bar says so)
   void Radio(const DongleState& d);
@@ -159,6 +162,13 @@ class Ui {
   std::mutex updateMutex_;
   std::string updateStatus_;
   bool updateError_ = false;
+  // Only the result crosses threads. Pending radios must not keep disconnected workers alive.
+  std::shared_ptr<BankResult> bank_;
+  std::string bankPrefix_;
+  std::deque<std::pair<int, std::weak_ptr<Dongle>>> pendingRadios_;
+  std::filesystem::path receiverDir_;
+  void WriteBank(Dongle& dongle, std::vector<uint8_t> image, std::string prefix = {});
+  void PollBank();
   // Channels page: user channel blacklist / whitelist and firmware hop tuning (openhouse settings.json)
   lh::DoormanChannelPolicy channelPolicy_;
   bool policyLoaded_ = false;
