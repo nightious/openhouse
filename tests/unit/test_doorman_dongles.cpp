@@ -3142,6 +3142,34 @@ TEST(UsbFailsafe, AGoodStretchStartsTheCountOver) {
   EXPECT_EQ(r.why, 0);
 }
 
+TEST(UsbFailsafe, BriefQuietKeepsTwoTriesEvenOnTheSameTick) {
+  for (const uint32_t elapsed : {0u, 999u}) {
+    failsafe_t f{};
+    ASSERT_EQ(failsafe_step(&f, 4999, false, false, 4, true), 0);
+    ASSERT_EQ(f.n, 2);   // two pairs of resets without configuring
+    failsafe_step(&f, 5000, false, true, 4, true);
+    EXPECT_EQ(failsafe_step(&f, 5000 + elapsed, false, false, 6, true), 2);
+  }
+}
+
+TEST(UsbFailsafe, ASecondOrMoreOfQuietRestartsCountingAfterGrace) {
+  for (const uint32_t start : {0u, UINT32_MAX - 499u}) {
+    for (const uint32_t elapsed : {1000u, UINT32_MAX}) {
+      failsafe_t f{};
+      failsafe_step(&f, start, false, false, 4, true);
+      failsafe_step(&f, start, false, true, 4, true);
+      const uint32_t back = start + elapsed;
+      EXPECT_EQ(failsafe_step(&f, back, false, false, 6, true), 0);
+      EXPECT_EQ(f.n, 0);
+      const uint32_t grace_end = f.back_ms + FS_BACK_MS;
+      failsafe_step(&f, grace_end - 1, false, false, 8, true);
+      EXPECT_EQ(f.n, 0);
+      failsafe_step(&f, grace_end, false, false, 10, true);
+      EXPECT_EQ(f.n, 1);
+    }
+  }
+}
+
 TEST(UsbFailsafe, ReplugsSleepAndUnusedDonglesDontCount) {
   FailsafeRun r;
   r.Plug();
