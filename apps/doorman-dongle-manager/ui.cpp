@@ -1595,7 +1595,7 @@ void Ui::WriteNextRadio() {
   const auto [number, target] = pendingRadios_.front();
   pendingRadios_.pop_front();
   const std::string prefix = lh::i18n::Fmt(TR("Radio %d"), number) + ": ";
-  auto dongle = target.lock();
+  auto* dongle = FindBankTarget(manager_.Dongles(), target);
   if (!dongle || !dongle->Alive()) {
     updateStatus_ = prefix + lh::i18n::Fmt(TR("Update failed: %s"), TR("Dongle unplugged."));
     updateError_ = true;
@@ -4666,20 +4666,13 @@ void Ui::WriteBank(Dongle& dongle, std::vector<uint8_t> image, std::string prefi
   updateError_ = false;
   updateStatus_ = TR("Writing the firmware...");
   bankPrefix_ = std::move(prefix);
-  bank_ = std::make_shared<BankResult>();
-  dongle.BankUpdate(std::move(image),
-                    [result = bank_](float f) { result->percent = int(f * 100); },
-                    [result = bank_](bool ok, const std::string& message) {
-                      result->ok = ok;
-                      result->message = message;
-                      result->ready = true;
-                    });
+  bank_ = dongle.BankUpdate(std::move(image));
 }
 
 void Ui::PollBank() {
   if (!bank_->ready) {
-    const int percent = bank_->percent.exchange(-1);
-    if (percent >= 0) updateStatus_ = bankPrefix_ + lh::i18n::Fmt(TR("Writing the firmware... %d%%"), percent);
+    const float progress = bank_->progress.exchange(0);
+    if (progress > 0) updateStatus_ = bankPrefix_ + lh::i18n::Fmt(TR("Writing the firmware... %d%%"), int(progress * 100));
     return;
   }
   auto result = std::move(bank_);

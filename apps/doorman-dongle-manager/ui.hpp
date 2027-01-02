@@ -163,12 +163,6 @@ class Ui {
   std::string updateStatus_;
   bool updateError_ = false;
   // Only the result crosses threads. Pending radios must not keep disconnected workers alive.
-  struct BankResult {
-    std::atomic<int> percent{-1};
-    std::atomic<bool> ready{false};
-    bool ok = false;
-    std::string message;
-  };
   std::shared_ptr<BankResult> bank_;
   std::string bankPrefix_;
   std::deque<std::pair<int, std::weak_ptr<Dongle>>> pendingRadios_;

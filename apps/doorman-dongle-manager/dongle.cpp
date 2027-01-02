@@ -1537,6 +1537,24 @@ void Dongle::EnterBootloader(Done done) {
   });
 }
 
+Dongle* FindBankTarget(const std::vector<std::shared_ptr<Dongle>>& current, const std::weak_ptr<Dongle>& target) {
+  // Locking a removed radio could leave the UI joining its worker instead of DropLater.
+  for (const auto& d : current)
+    if (!target.owner_before(d) && !d.owner_before(target)) return d.get();
+  return nullptr;
+}
+
+std::shared_ptr<BankResult> Dongle::BankUpdate(std::vector<uint8_t> image) {
+  auto result = std::make_shared<BankResult>();
+  BankUpdate(std::move(image), [result](float f) { result->progress = f; },
+             [result](bool ok, const std::string& message) {
+               result->ok = ok;
+               result->message = message;
+               result->ready = true;
+             });
+  return result;
+}
+
 void Dongle::BankUpdate(std::vector<uint8_t> image, std::function<void(float)> progress, Done done) {
   Queue([=, this, image = std::move(image)]() mutable {
     image.resize((image.size() + 3) & ~size_t(3), 0xFF);

@@ -79,6 +79,7 @@ class Ui {
     double startT = 0;
     bool held = false;   // asked the driver to let go of it (given back when it's over)
     bool valve = false;  // an Index or NekoVR radio moving onto its bank build through Valve's bootloader
+    std::shared_ptr<dongle::BankResult> bank{};
   };
   // A radio update run here (no driver): the dongle's worker sends it, then we watch the slot.
   struct LocalRadioJob {

@@ -404,35 +404,16 @@ void Ui::ReleaseDongle(const std::string& serial) {
 
 void Ui::WriteDongle(DongleView& v) {
   if (v.state.ValveSingleImage()) { MigrateRadio(v); return; }
-  const std::string serial = v.state.serial;
-  bool held = false;
-  {
-    std::lock_guard lock(*jobMutex_);
-    held = dongleJobs_[serial].held;
-  }
   const auto* board = lh::doorman_boards::Find(v.state.board, v.state.softdeviceVariant);
   const fs::path dir = PackageFolder("dongle");
   std::vector<uint8_t> image;
-  auto& job = dongleJobs_[serial];
-  if (!board || dir.empty() || !lh::dongle_firmware::Read(dir, *board, lh::doorman_boards::BankEntry(v.state.bank), &image) || image.size() < 1024) {
-    std::lock_guard lock(*jobMutex_);
-    job = {"failed", 0, TR("The dongle's firmware is missing next to the app"), now_, held};
-    return;
-  }
-  {
-    std::lock_guard lock(*jobMutex_);
-    job = {"writing", 0, "", now_, held};
-  }
-  v.dongle->BankUpdate(
-      std::move(image),
-      [mutex = jobMutex_, this, serial](float p) { std::lock_guard lock(*mutex); dongleJobs_[serial].progress = p; },
-      [mutex = jobMutex_, this, serial](bool ok, const std::string& message) {
-        std::lock_guard lock(*mutex);
-        auto& j = dongleJobs_[serial];
-        j.state = ok ? "restarting" : "failed";
-        j.error = ok ? std::string() : message;
-        j.startT = now_;
-      });
+  const bool have = board && !dir.empty() &&
+                    lh::dongle_firmware::Read(dir, *board, lh::doorman_boards::BankEntry(v.state.bank), &image) && image.size() >= 1024;
+  auto bank = have ? v.dongle->BankUpdate(std::move(image)) : nullptr;
+  std::lock_guard lock(*jobMutex_);
+  auto& job = dongleJobs_[v.state.serial];
+  if (bank) job = {"writing", 0, "", now_, job.held, false, std::move(bank)};
+  else job = {"failed", 0, TR("The dongle's firmware is missing next to the app"), now_, job.held};
 }
 
 namespace {
@@ -548,6 +529,20 @@ void Ui::StartRun(DongleView& v, bool ask, bool automatic) {
 }
 
 void Ui::AdvanceRuns(double now) {
+  // A disconnected dongle can finish after its view has gone.
+  {
+    std::lock_guard lock(*jobMutex_);
+    for (auto& [serial, job] : dongleJobs_) {
+      if (!job.bank) continue;
+      const bool ready = job.bank->ready;
+      job.progress = job.bank->progress;
+      if (!ready) continue;
+      job.state = job.bank->ok ? "restarting" : "failed";
+      if (!job.bank->ok) job.error = job.bank->message;
+      job.startT = now;
+      job.bank.reset();
+    }
+  }
   // Local radio jobs: waiting ones start once their device is on; restarted ones are done once it's
   // back on the new radio.
   for (auto& v : views_) {

@@ -279,6 +279,14 @@ struct DongleState {
   std::array<int, kSlots> satHeardRssi{};
 };
 
+// Workers publish ok and message with ready. The window can go away before the worker.
+struct BankResult {
+  std::atomic<float> progress{0};
+  std::atomic<bool> ready{false};
+  bool ok = false;
+  std::string message;
+};
+
 class Dongle {
  public:
   Dongle(std::array<std::string, kInterfaces> paths, std::string serial);
@@ -318,6 +326,7 @@ class Dongle {
   // Writes `image` (built for the bank not running) and restarts into it (lh/dongle_bank.hpp).
   // progress gets 0..1 while it writes; done runs once, inline if the worker is already gone.
   void BankUpdate(std::vector<uint8_t> image, std::function<void(float)> progress, Done done);
+  std::shared_ptr<BankResult> BankUpdate(std::vector<uint8_t> image);
   void ClearCrash(Done done);
   // Updates a slot's device radio over the air (radio-fw air_update): sends `image`, has the radio check
   // it and restart into it. done(true, "restarting"): it rejoins on the new radio; done(true, "turnOn"):
@@ -481,6 +490,9 @@ class Dongle {
   std::array<uint32_t, kScanBins> diagRfCnt_{};
   std::array<uint32_t, kScanBins> diagRfBusy_{};
 };
+
+// Borrow only the original radio from the current list, valid until the manager polls again.
+Dongle* FindBankTarget(const std::vector<std::shared_ptr<Dongle>>& current, const std::weak_ptr<Dongle>& target);
 
 // Every Doorman Dongle plugged in, found again every two seconds.
 class DongleManager {
