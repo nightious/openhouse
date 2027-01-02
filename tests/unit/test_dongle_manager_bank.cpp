@@ -1,7 +1,7 @@
 // Standalone Linux gtest with the manager's dongle.cpp. Fake HID calls hold the worker in
 // OpenControl until the test has queued its updates, then disconnect on the first unhandled write.
 // From the repo root, with lh_i18n built (combine these lines):
-// c++ -std=c++20 -ffunction-sections -Wl,--gc-sections -Iinclude -Isrc -Isrc/transport/usb -Ithird_party/hidapi
+// c++ -std=c++20 -O1 -ffunction-sections -fdata-sections -Wl,--gc-sections -Iinclude -Isrc -Isrc/transport/usb -Ithird_party/hidapi
 // tests/unit/test_dongle_manager_bank.cpp apps/doorman-dongle-manager/dongle.cpp src/transport/usb/device_config.cpp
 // -L<build-dir> -llh_i18n -lz -lgtest_main -lgtest -pthread -o test_dongle_manager_bank
 #include <gtest/gtest.h>
