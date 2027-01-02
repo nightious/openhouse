@@ -112,13 +112,6 @@ msgid "Done: the dongle restarts with the new firmware"
 msgstr "완료: 동글이 새 펌웨어로 재시작합니다"
 
 #: apps/doorman-dongle-manager/dongle.cpp:1575
-#: apps/doorman-dongle-manager/ui.cpp:1600
-#: apps/doorman-dongle-manager/ui.cpp:3239
-#: apps/doorman-dongle-manager/ui.cpp:3254
-msgid "Dongle unplugged."
-msgstr "동글이 분리되었습니다."
-
-#: apps/doorman-dongle-manager/dongle.cpp:1575
 msgid "it's paired with another dongle's key: pair it again, then it updates"
 msgstr "다른 동글의 키로 페어링되어 있습니다. 다시 페어링하면 업데이트됩니다"
 

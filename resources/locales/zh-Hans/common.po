@@ -22,6 +22,13 @@ msgstr "接收器未开始更新"
 msgid "the new firmware didn't check out"
 msgstr "新固件校验失败"
 
+#: apps/doorman-dongle-manager/dongle.cpp:1575
+#: apps/doorman-dongle-manager/ui.cpp:1600
+#: apps/doorman-dongle-manager/ui.cpp:3239
+#: apps/doorman-dongle-manager/ui.cpp:3254
+msgid "Dongle unplugged."
+msgstr "接收器已拔出"
+
 #: apps/doorman-dongle-manager/ui.cpp:150
 #: apps/openhouse-overlay/ui.cpp:170
 #: apps/openhouse-overlay/ui.cpp:1218

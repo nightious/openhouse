@@ -101,13 +101,6 @@ msgid "Done: the dongle restarts with the new firmware"
 msgstr ""
 
 #: apps/doorman-dongle-manager/dongle.cpp:1575
-#: apps/doorman-dongle-manager/ui.cpp:1600
-#: apps/doorman-dongle-manager/ui.cpp:3239
-#: apps/doorman-dongle-manager/ui.cpp:3254
-msgid "Dongle unplugged."
-msgstr ""
-
-#: apps/doorman-dongle-manager/dongle.cpp:1575
 msgid "it's paired with another dongle's key: pair it again, then it updates"
 msgstr ""
 

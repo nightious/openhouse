@@ -30,6 +30,13 @@ msgstr "동글이 업데이트를 시작하지 않았습니다"
 msgid "the new firmware didn't check out"
 msgstr "새 펌웨어 검증에 실패했습니다"
 
+#: apps/doorman-dongle-manager/dongle.cpp:1575
+#: apps/doorman-dongle-manager/ui.cpp:1600
+#: apps/doorman-dongle-manager/ui.cpp:3239
+#: apps/doorman-dongle-manager/ui.cpp:3254
+msgid "Dongle unplugged."
+msgstr "동글이 분리되었습니다."
+
 #: apps/doorman-dongle-manager/ui.cpp:150
 #: apps/openhouse-overlay/ui.cpp:170
 #: apps/openhouse-overlay/ui.cpp:1218
