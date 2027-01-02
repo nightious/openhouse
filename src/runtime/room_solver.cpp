@@ -447,6 +447,7 @@ RoomSolveOutput SolveRoom(const RoomSolveInput& in) {
         const auto at = std::find(freeBases.begin(), freeBases.end(), bases.at(base).v) - freeBases.begin();
         if (haveCov) {
           const auto& c = covs[size_t(at)];  // tangent: [rotation(3), translation(3)]
+          sb.covarianceValid = c.allFinite() && c.diagonal().minCoeff() > 0;
           sb.rotationVariance = 4 * c.diagonal().head<3>().sum();  // tangent δ is a half angle
           sb.positionVariance = c.diagonal().tail<3>().sum();
         } else {
@@ -650,17 +651,45 @@ bool KeyframeStore::Add(std::shared_ptr<const Keyframe> keyframe, const std::opt
   return true;
 }
 
+void KeyframeStore::SetModel(const std::string& device, std::shared_ptr<const TrackedObjectModel> model) {
+  auto& current = models_[device];
+  if (current && *current == *model) return;  // same calibration, even across a radio reconnect
+  if (current) std::erase_if(entries_, [&](const Entry& e) { return e.keyframe->device == device; });
+  current = std::move(model);
+}
+
 void KeyframeStore::DropBase(uint32_t base) {
   entries_.erase(std::remove_if(entries_.begin(), entries_.end(),
                                 [&](const Entry& e) { return e.keyframe->primary == base || e.keyframe->samples.contains(base); }),
                  entries_.end());
 }
 
-std::vector<std::shared_ptr<const Keyframe>> KeyframeStore::All() const {
-  std::vector<std::shared_ptr<const Keyframe>> out;
-  out.reserve(entries_.size());
-  for (const auto& e : entries_) out.push_back(e.keyframe);
-  return out;
+RoomSolveInput KeyframeStore::TakeInput() {
+  RoomSolveInput in;
+  in.models = models_;
+  in.keyframes.reserve(entries_.size());
+  in.fresh = 0;
+  for (auto& entry : entries_) {
+    in.keyframes.push_back(entry.keyframe);
+    entry.state = entry.state == State::Fresh ? State::Submitted : State::Old;
+    if (entry.state == State::Submitted) ++in.fresh;
+  }
+  return in;
+}
+
+void KeyframeStore::RetrySubmitted() {
+  // Only one solve runs at a time. Its surviving submissions precede any later arrivals.
+  for (auto& entry : entries_)
+    if (entry.state == State::Submitted) entry.state = State::Fresh;
+}
+
+bool KeyframeStore::ModelsCurrent(const RoomSolveInput& input) const {
+  for (const auto& frame : input.keyframes) {
+    const auto then = input.models.find(frame->device);
+    const auto now = models_.find(frame->device);
+    if (then == input.models.end() || now == models_.end() || then->second != now->second) return false;
+  }
+  return true;
 }
 
 }  // namespace lh::runtime

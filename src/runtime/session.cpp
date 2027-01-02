@@ -32,11 +32,13 @@
 #include "index_input.hpp"
 #include "lh/angles.hpp"
 #include "lh/input_sink.hpp"
-#include "runtime/air_experiment.hpp"
 #include "mixed_light.hpp"
 #include "model_scale.hpp"
 #include "room_map.hpp"
 #include "room_solver.hpp"
+#ifdef LH_RUNTIME_TESTS
+#include "session_test.hpp"
+#endif
 #include "rotor_reference.hpp"
 #include "sob_channels.hpp"
 #include "tracking/disambiguator_sob.hpp"
@@ -45,6 +47,7 @@
 #include "common/host_load.hpp"
 #ifdef LH_RUNTIME_USB
 #include "raw_capture.hpp"
+#include "runtime/air_experiment.hpp"
 #include "usb_transport.hpp"
 #endif
 
@@ -204,10 +207,12 @@ class SessionImpl final : public DriverSession, public InputSinkBase {
   }
   explicit SessionImpl(SessionOptions options, SettingsReader reader = {})
       : options_(std::move(options)), settingsReader_(std::move(reader)) {
+#ifdef LH_RUNTIME_USB
     air_ = AirExperiment::FromEnv({
         [this](const DeviceId& id, const ImuSample& s) { airForward_ = true; OnImu(id, s); airForward_ = false; },
         [this](const DeviceId& id, const Lh2BeamWord& w) { airForward_ = true; OnLh2BeamWord(id, w); airForward_ = false; },
         [this](const DeviceId& id, const Lh2SensorWord& w) { airForward_ = true; OnLh2SensorWord(id, w); airForward_ = false; }});
+#endif
   }
   ~SessionImpl() override { Stop(); }
 
@@ -228,6 +233,7 @@ class SessionImpl final : public DriverSession, public InputSinkBase {
   void SetDeviceImuDisabled(const std::string& serial, bool disabled) override;
   std::vector<Receiver> Receivers() const override {
     std::vector<Receiver> out;
+#ifdef LH_RUNTIME_USB
     if (usb_)
       for (const auto& r : usb_->Receivers()) {
         Receiver o;
@@ -245,6 +251,7 @@ class SessionImpl final : public DriverSession, public InputSinkBase {
         o.port = r.port;
         out.push_back(o);
       }
+#endif
     return out;
   }
   std::string HostReport() const override {
@@ -268,9 +275,11 @@ class SessionImpl final : public DriverSession, public InputSinkBase {
 #endif
     return out;
   }
+#ifdef LH_RUNTIME_USB
   std::vector<DoormanRepeaterStatus> DoormanDongles() const override {
     return usb_ ? usb_->DoormanRepeaters() : std::vector<DoormanRepeaterStatus>();
   }
+#endif
   bool SetCapture(const std::string& path) override {
 #ifdef LH_RUNTIME_USB
     if (!usb_) return false;
@@ -305,6 +314,7 @@ class SessionImpl final : public DriverSession, public InputSinkBase {
     if (error) *error = "no USB devices here";
     return false;
   }
+#ifdef LH_RUNTIME_USB
   bool SetReceiverName(const std::string& receiver, const std::string& name) override {
     return usb_ && usb_->SetReceiverName(receiver, name);
   }
@@ -318,6 +328,13 @@ class SessionImpl final : public DriverSession, public InputSinkBase {
   bool HasBluetoothRadio() const override { return usb_ && usb_->HasBluetoothReceiver(); }
   bool SetBluetoothRadio(bool on) override { return usb_ && usb_->SetBluetoothRadio(on); }
   std::optional<bool> BluetoothRadioOn() override { return usb_ ? usb_->BluetoothRadioOn() : std::nullopt; }
+#else
+  bool SetReceiverName(const std::string&, const std::string&) override { return false; }
+  bool SetPairing(const std::string&, double) override { return false; }
+  bool HasBluetoothRadio() const override { return false; }
+  bool SetBluetoothRadio(bool) override { return false; }
+  std::optional<bool> BluetoothRadioOn() override { return std::nullopt; }
+#endif
   bool Haptic(const std::string& serial, double frequency, double amplitude, double duration) override;
   bool PowerOff(const std::string& serial) override;
   bool SaveRoom(std::string* error) override;
@@ -349,7 +366,7 @@ class SessionImpl final : public DriverSession, public InputSinkBase {
 
   // IInputSink (transport thread)
   void OnDeviceAttached(const DeviceId&, const std::string& configJson) override;
-  void ConfigureAttached(const DeviceId& id, const std::string& configJson, bool wasAttached = false);
+  void ConfigureAttached(const DeviceId& id, const std::string& configJson);
   // Device JSON -> tracker, role, input. False (and logged) if the config is unusable.
   bool SetUpDevice(const DeviceId& id, const std::string& config);
   // preinit/*.json: devices created at start, disconnected until they really connect.
@@ -455,6 +472,7 @@ class SessionImpl final : public DriverSession, public InputSinkBase {
   void UpdateMixedLight(const DeviceId& id, Device& d);
   void UpdateMixedRoom();
   void StartMixedLight(Device& d);
+  void ConfigureTracker(const DeviceId& id, Device& d);
   void UpdateScout();
   bool ScoutCovers(const Device& d) const;
   void PushIdentities();
@@ -467,15 +485,16 @@ class SessionImpl final : public DriverSession, public InputSinkBase {
   // the less learned of the two, is relearned.
   void TakeContradictions(const DeviceId& id, Device& d);
   std::map<std::pair<uint32_t, uint32_t>, std::deque<std::pair<double, DeviceId>>> contradictions_;
-  bool SolveDue() const;
+  bool SolveDue();
   RoomSolveInput SolveInput();
+  friend struct SessionRoomTestAccess;
   void ApplySolve(const RoomSolveOutput& out);
   void SolverMain();
   bool LoadSettings();
   bool WaitForSettings();
   void ApplySettings(const json& j);
   void LoadLearnedImu(const std::string& path);
-  void ApplyLearnedImu(const DeviceId& id, const std::string& config, TrackedObjectModel* model);
+  void ApplyLearnedImu(const DeviceId& id, const json& imu, TrackedObjectModel* model);
   // SteamVR's learned per-unit IMU calibration (lighthousedb.json "known_objects"), by serial:
   // used only for a device whose own config has none.
   struct LearnedImu { std::array<double, 3> accBias{}, accScale{1, 1, 1}, gyroBias{}; bool acc = false, scale = false, gyro = false; };
@@ -621,6 +640,16 @@ class SessionImpl final : public DriverSession, public InputSinkBase {
     std::lock_guard lock(mutex_);
     return channelPolicy_;
   }
+  // A rejected reconnect leaves the previous tracker available for a later retry.
+  auto FindAttached(const DeviceId& id) {
+    auto found = devices_.find(id);
+    return found != devices_.end() && found->second.attached ? found : devices_.end();
+  }
+  // Air can buffer reports across callbacks and calls back into the session without this lock.
+  bool AttachedForAir(const DeviceId& id) {
+    std::lock_guard lock(mutex_);
+    return FindAttached(id) != devices_.end();
+  }
   bool Enabled(const DeviceId& id) const { return !disabled_.count(id); }
   void CollectLogs(Device* d);
   void MaybeSave();
@@ -725,9 +754,6 @@ class SessionImpl final : public DriverSession, public InputSinkBase {
   std::thread replay_;
   // Room solver.
   KeyframeStore keyframes_;
-  std::map<std::string, std::shared_ptr<const TrackedObjectModel>> models_;
-  bool newKeyframes_ = false;
-  int addedKeyframes_ = 0;      // since the last SolveInput: the newest entries of the store
   bool syncSolve_ = false;
   double lastSolve_ = -1e300;   // session time of the last solve
   double solveInterval_ = 1.0;  // grows while solves stop moving the bases (see ApplySolve)
@@ -1005,90 +1031,83 @@ void SessionImpl::OnDeviceAttached(const DeviceId& id, const std::string& config
   std::lock_guard lock(mutex_);
   Tick();
   auto& d = devices_[id];
-  const bool wasAttached = d.attached;
+  if (settingsReady_) {
+    ConfigureAttached(id, configJson);
+    return;
+  }
+  d.attached = true;
+  d.info.serial = id;
+  d.lastData = now_;
+  if (!configJson.empty()) d.info.configJson = configJson;
+}
+
+void SessionImpl::ConfigureAttached(const DeviceId& id, const std::string& configJson) {
+  auto& d = devices_.at(id);
+  const std::string config = configJson.empty() ? d.info.configJson : configJson;
+  // A radio reconnect starts a new clock epoch even if the config is identical.
+  const bool duplicate = d.attached && d.tracker && d.info.configJson == config;
+  if (!config.empty() && !duplicate) {
+    Emit(SessionEventType::Log, id, id + (d.attached ? ": reattached with a new radio epoch" : ": attached"));
+    if (!SetUpDevice(id, config)) return;
+    if (!configJson.empty() && preinitFiles_.count(id)) {
+      {
+        std::lock_guard lock(saverMutex_);
+        pendingPreinit_[id] = config;
+      }
+      WakeSaver();
+    }
+  }
   d.attached = true;
   d.preinitConnected = false;
   d.info.serial = id;
   d.lastData = now_;
-  if (!settingsReady_) {
-    if (!configJson.empty()) d.info.configJson = configJson;
-    return;
-  }
-  ConfigureAttached(id, configJson, wasAttached);
-}
-
-void SessionImpl::ConfigureAttached(const DeviceId& id, const std::string& configJson, bool wasAttached) {
-  auto& d = devices_.at(id);
-  const auto& config = configJson.empty() ? d.info.configJson : configJson;
   // A device that (re)connects starts in its default light mode: the mode is chosen and sent again, here and
   // not only with its first IMU sample. A Shiftall FlipVR on a Doorman Dongle sends nothing, IMU included,
   // until the host's mode and verbosity reach it (as on a cable), so it waited for us and we for its IMU.
   d.lightMode = -1;
-  if (config.empty() || (wasAttached && d.tracker && d.info.configJson == config)) {
-    if (d.tracker) {
-      Emit(SessionEventType::DeviceConnected, id, id + " connected");
-      UpdateLightMode(id, d);
-    }
-    return;
-  }
-  // A radio reconnect is a new timestamp/protocol epoch, even when the device
-  // JSON is identical; never take the duplicate-attach shortcut above for it.
-  Emit(SessionEventType::Log, id, id + (wasAttached ? ": reattached with a new radio epoch" : ": attached"));
-  if (SetUpDevice(id, config) && !configJson.empty() && preinitFiles_.count(id)) {
-    {
-      std::lock_guard lock(saverMutex_);
-      pendingPreinit_[id] = configJson;
-    }
-    WakeSaver();
-  }
+  if (duplicate) Emit(SessionEventType::DeviceConnected, id, id + " connected");
   if (d.tracker) UpdateLightMode(id, d);
 }
 
 bool SessionImpl::SetUpDevice(const DeviceId& id, const std::string& config) {
-  auto& d = devices_[id];
+  DeviceInfo info;
+  std::unique_ptr<DeviceTracker> tracker;
+  Eigen::Isometry3d imuFromHead;
   try {
     const json j = json::parse(config);
     TrackedObjectModel model;
     std::string err;
     if (!TrackedObjectModel::FromJson(config, &model, &err)) throw std::runtime_error(err);
-    ApplyModelScale(id, &model);
-    ApplyLearnedImu(id, config, &model);
-    // A radio reconnect is a new timestamp/protocol epoch, not a duplicate attach.
-    d.haveClock = false;
-    d.clockOffset = 0;
-    d.info.batteryPercent.reset();
-    d.info.charging = false;
-    d.input.reset();
-    d.info.configJson = config;
-    d.info.role = RoleFromConfig(config);
-    d.info.controllerType = ControllerTypeFromConfig(config);
-    d.info.deviceClass = j.value("device_class", "");
-    d.info.model = j.value("model_number", "");
-    d.info.manufacturer = j.value("manufacturer", "");
-    d.info.renderModel = j.value("render_model", "");
-    d.info.resourceRoot = j.value("resource_root", "");
-    d.info.inputProfile = j.value("input_profile", "");
-    d.info.registeredType = j.value("registered_device_type", "");
-    d.info.configSerial = j.value("device_serial_number", "");
-    d.info.controllerRole = j.value("tracked_controller_role", "");
-    if (const auto r = roles_.find(id); r != roles_.end() && d.info.role != DeviceRole::Hmd) {
+    info.serial = id;
+    info.configJson = config;
+    info.role = RoleFromConfig(config);
+    info.controllerType = ControllerTypeFromConfig(config);
+    info.deviceClass = j.value("device_class", "");
+    info.model = j.value("model_number", "");
+    info.manufacturer = j.value("manufacturer", "");
+    info.renderModel = j.value("render_model", "");
+    info.resourceRoot = j.value("resource_root", "");
+    info.inputProfile = j.value("input_profile", "");
+    info.registeredType = j.value("registered_device_type", "");
+    info.configSerial = j.value("device_serial_number", "");
+    info.controllerRole = j.value("tracked_controller_role", "");
+    if (const auto r = roles_.find(id); r != roles_.end() && info.role != DeviceRole::Hmd) {
       // settings.json "roles": the values of tracked_controller_role.
       if (r->second == "generic_tracker") {
-        d.info.role = DeviceRole::Tracker;
-        d.info.controllerRole.clear();
+        info.role = DeviceRole::Tracker;
+        info.controllerRole.clear();
       } else {
-        d.info.role = DeviceRole::Controller;
-        d.info.controllerRole = r->second;
+        info.role = DeviceRole::Controller;
+        info.controllerRole = r->second;
       }
-    } else if (explicitControllers_ && d.info.role != DeviceRole::Hmd) {
-      d.info.controllerRole.clear();
-      d.info.role = DeviceRole::Tracker;
+    } else if (explicitControllers_ && info.role != DeviceRole::Hmd) {
+      info.controllerRole.clear();
+      info.role = DeviceRole::Tracker;
       if (id == leftController_ || id == rightController_) {
-        d.info.role = DeviceRole::Controller;
-        d.info.controllerRole = id == leftController_ ? "left_hand" : "right_hand";
+        info.role = DeviceRole::Controller;
+        info.controllerRole = id == leftController_ ? "left_hand" : "right_hand";
       }
     }
-    d.info.sensors = model.InImuFrame().points;
     // imuFromHead = (objectFromImu)^-1 * objectFromHead.
     Eigen::Isometry3d objectFromImu = Eigen::Isometry3d::Identity();
     const auto& r = model.objectFromImuRotation;
@@ -1100,7 +1119,7 @@ bool SessionImpl::SetUpDevice(const DeviceId& id, const std::string& config) {
     // Tundra Trackers ship an identity head, so their pose (and model) came out bottom-up.
     // The stock driver replaces exactly that case (in 0x1dec60): plus_x -1,0,0,
     // plus_z 0,0,-1 (180 deg about Y), position 0,0,0.001577.
-    if (d.info.IsTundraTracker() &&
+    if (info.IsTundraTracker() &&
         objectFromHead.isApprox(Eigen::Isometry3d::Identity(), 1e-9)) {
       AxesRotation(json{{"plus_x", {-1.0, 0.0, 0.0}}, {"plus_z", {0.0, 0.0, -1.0}}, {"position", {0.0, 0.0, 0.001577}}},
                    &objectFromHead);
@@ -1109,47 +1128,45 @@ bool SessionImpl::SetUpDevice(const DeviceId& id, const std::string& config) {
     // stock driver gives them the Index controller's (same function, from "EV2.0" in the
     // model number, "Right" for the right one): without it the model came out tilted about
     // 25 deg and a few cm off the controller.
-    if (d.info.model.find("Knuckles") != std::string::npos && d.info.model.find("EV2.0") != std::string::npos &&
+    if (info.model.find("Knuckles") != std::string::npos && info.model.find("EV2.0") != std::string::npos &&
         objectFromHead.translation().isZero(1e-9)) {
-      const bool right = d.info.model.find("Right") != std::string::npos;
+      const bool right = info.model.find("Right") != std::string::npos;
       AxesRotation(json{{"plus_x", {right ? 0.984808 : 0.979413, right ? 0.0217501 : -0.0217501, right ? 0.200692 : -0.200692}},
                         {"plus_z", {right ? -0.173648 : 0.173648, -0.416198, 0.892539}},
                         {"position", {right ? 0.010757 : -0.010757, 0.021781, -0.04214}}},
                    &objectFromHead);
     }
-    d.imuFromHead = objectFromImu.inverse() * objectFromHead;
+    imuFromHead = objectFromImu.inverse() * objectFromHead;
+    ApplyModelScale(id, &model);
+    ApplyLearnedImu(id, j.contains("imu") ? j.at("imu") : j, &model);
     model.serial = id;
-    d.tracker = std::make_unique<DeviceTracker>(id, model, &room_);
-    d.tracker->SetSmoothing(smoothPosition_, smoothRotation_);
-    d.tracker->SetReportAcceleration(reportAcceleration_);
-    d.tracker->SetHoldStill(d.info.role != DeviceRole::Hmd);  // a still head must not freeze the view
-    d.tracker->SetImpactStops(d.info.role == DeviceRole::Tracker);
-    ApplyHold(d);
-    if (disableImuDevices_.count(id)) {
-      d.tracker->SetImuDisabled(true);
-      Emit(SessionEventType::Log, id, id + ": IMU disabled (optical-only mode via disableImuDevices)", LogLevel::Info);
-    }
-    StartMixedLight(d);
-    models_[id] = d.tracker->ImuModel();
-    for (const auto& [serial, b] : bases_)
-      if (!room_.Conflicted(serial)) d.tracker->OnBaseConfig(b.config, b.dynamic);
-    d.tracker->Source().SetMultiLayout(roomMulti_);   // the room's layout, from the devices before it
-    d.multiLayout = roomMulti_;
-    PushIdentities();
-    // HTC and Tundra tracker inputs (their expansion pins and power button) use the wand's button bits.
-    const bool htc = d.info.manufacturer.empty() || Lower(d.info.manufacturer) == "htc";
-    if (d.info.role == DeviceRole::Controller) d.input.emplace(d.info.controllerType);
-    else if (d.info.role == DeviceRole::Tracker && (htc || d.info.IsTundraTracker()))
-      d.input.emplace(ControllerType::ViveWand);
-    else d.input.reset();
-    Emit(SessionEventType::DeviceActivated, id,
-         id + " activated as " + ToString(d.info.role) + (d.info.model.empty() ? "" : " (" + d.info.model + ")") +
-             (Enabled(id) ? "" : " [disabled]"));
-    return true;
+    tracker = std::make_unique<DeviceTracker>(id, std::move(model), &room_);
+    info.sensors = tracker->ImuModel()->points;
   } catch (const std::exception& e) {
     Emit(SessionEventType::Log, id, id + ": unusable device configuration: " + e.what());
     return false;
   }
+
+  // Commit only a complete replacement. A new clock epoch need not change the optical model.
+  auto& d = devices_[id];
+  keyframes_.SetModel(id, tracker->ImuModel());
+  d.haveClock = false;
+  d.clockOffset = 0;
+  d.info = std::move(info);
+  d.imuFromHead = imuFromHead;
+  d.tracker = std::move(tracker);
+  ConfigureTracker(id, d);
+  PushIdentities();
+  // HTC and Tundra tracker inputs (their expansion pins and power button) use the wand's button bits.
+  const bool htc = d.info.manufacturer.empty() || Lower(d.info.manufacturer) == "htc";
+  if (d.info.role == DeviceRole::Controller) d.input.emplace(d.info.controllerType);
+  else if (d.info.role == DeviceRole::Tracker && (htc || d.info.IsTundraTracker()))
+    d.input.emplace(ControllerType::ViveWand);
+  else d.input.reset();
+  Emit(SessionEventType::DeviceActivated, id,
+       id + " activated as " + ToString(d.info.role) + (d.info.model.empty() ? "" : " (" + d.info.model + ")") +
+           (Enabled(id) ? "" : " [disabled]"));
+  return true;
 }
 
 std::map<DeviceId, std::string> SessionImpl::ReadPreinit() {
@@ -1211,10 +1228,12 @@ void SessionImpl::UpdatePreinit(const DeviceId& id, const std::string& config) {
 void SessionImpl::OnDeviceDetached(const DeviceId& id) {
   std::lock_guard lock(mutex_);
   Tick();
+#ifdef LH_RUNTIME_USB
   // Free the receiver that was carrying this device. SteamVR asks which dongles are still
   // occupied before it offers a pairing, and a stale "connected" there means the dongle looks
   // busy until the receiver is physically unplugged.
   if (usb_) usb_->OnDeviceGone(id);
+#endif
   auto found = devices_.find(id);
   if (found == devices_.end()) return;
   found->second.attached = false;
@@ -1225,7 +1244,9 @@ void SessionImpl::OnDeviceDetached(const DeviceId& id) {
 void SessionImpl::OnClockOffset(const DeviceId& id, double offset) {
   if (!std::isfinite(offset)) return;
   std::lock_guard lock(mutex_);
-  auto& d = devices_[id];
+  auto found = FindAttached(id);
+  if (found == devices_.end()) return;
+  auto& d = found->second;
   d.clockOffset = offset;
   d.haveClock = true;
 }
@@ -1236,13 +1257,18 @@ void SessionImpl::Touch(Device& d, double deviceTime) {
 }
 
 void SessionImpl::OnImu(const DeviceId& id, const ImuSample& sample) {
-  if (air_ && !airForward_) { air_->OnImu(id, sample); return; }
+#ifdef LH_RUNTIME_USB
+  if (air_ && !airForward_) {
+    if (AttachedForAir(id)) air_->OnImu(id, sample);
+    return;
+  }
+#endif
   if (warming_) return;
   std::lock_guard lock(mutex_);
-  Tick();
   if (!Enabled(id)) return;
-  auto found = devices_.find(id);
+  auto found = FindAttached(id);
   if (found == devices_.end() || !found->second.tracker) return;
+  Tick();
   Touch(found->second, sample.time);
   found->second.tracker->OnImu(sample);
   Process(id, found->second);
@@ -1264,6 +1290,7 @@ void SessionImpl::OnImu(const DeviceId& id, const ImuSample& sample) {
 //    light (runtime::ChooseLightMode, which decides all of the above).
 // With 1.0 and 2.0 stations used together (MixedLightOptions), UpdateMixedLight decides instead.
 void SessionImpl::UpdateLightMode(const DeviceId& id, Device& d) {
+#ifdef LH_RUNTIME_USB
   if (!usb_ || !d.attached) return;
   if (mixedActive_ && !d.lh1Only) {
     UpdateMixedLight(id, d);
@@ -1298,6 +1325,7 @@ void SessionImpl::UpdateLightMode(const DeviceId& id, Device& d) {
     Emit(SessionEventType::Log, id, id + ": light mode " + (step.mode ? "LH2" : "LH1") + " (" + step.why + ")");
   d.lightMode = step.mode;
   d.modeSince = now_;
+#endif
 }
 
 // runtime/mixed_light.hpp (Lh1KeyframesUsable): keeps LH1 frames that may hold unsorted 2.0 sweeps out of
@@ -1326,6 +1354,7 @@ void SessionImpl::UpdateLh1Keyframes(const DeviceId& id, Device& d) {
   Emit(SessionEventType::Log, id, text, LogLevel::Debug);
 }
 
+#ifdef LH_RUNTIME_USB
 // runtime/mixed_light.hpp: LH1 mode once the rotors in view are known, LH2 mode now and then to
 // time them again, and LH2 mode throughout for the kinds of device left out.
 void SessionImpl::UpdateMixedLight(const DeviceId& id, Device& d) {
@@ -1388,6 +1417,7 @@ void SessionImpl::UpdateMixedLight(const DeviceId& id, Device& d) {
   d.lightMode = step.mode;
   d.modeSince = now_;
 }
+#endif
 
 // The scout (runtime/mixed_light.hpp), live and in replays alike: which light a device is in comes from
 // what it sends, not from what was asked of it.
@@ -1473,10 +1503,10 @@ bool SessionImpl::ScoutCovers(const Device& d) const {
 void SessionImpl::OnLightPulse(const DeviceId& id, const LightPulse& pulse) {
   if (warming_) return;
   std::lock_guard lock(mutex_);
-  Tick();
   if (!Enabled(id)) return;
-  auto found = devices_.find(id);
+  auto found = FindAttached(id);
   if (found == devices_.end() || !found->second.tracker) return;
+  Tick();
   Touch(found->second, pulse.time);
   if (LightHidden(found->second, pulse.sensor)) return;
   if (pulse.width >= 56e-6 && pulse.width <= 140e-6) found->second.lastGoodLight = now_;  // a sync flash
@@ -1490,13 +1520,18 @@ void SessionImpl::OnLightPulse(const DeviceId& id, const LightPulse& pulse) {
 }
 
 void SessionImpl::OnLh2BeamWord(const DeviceId& id, const Lh2BeamWord& word) {
-  if (air_ && !airForward_) { air_->OnBeam(id, word); return; }
+#ifdef LH_RUNTIME_USB
+  if (air_ && !airForward_) {
+    if (AttachedForAir(id)) air_->OnBeam(id, word);
+    return;
+  }
+#endif
   if (warming_) return;
   std::lock_guard lock(mutex_);
-  Tick();
   if (!Enabled(id)) return;
-  auto found = devices_.find(id);
+  auto found = FindAttached(id);
   if (found == devices_.end() || !found->second.tracker) return;
+  Tick();
   Touch(found->second, word.time);
   if (LightHidden(found->second)) return;
   found->second.lastGoodLight = now_;
@@ -1522,13 +1557,18 @@ void SessionImpl::OnLh2BeamWord(const DeviceId& id, const Lh2BeamWord& word) {
 }
 
 void SessionImpl::OnLh2SensorWord(const DeviceId& id, const Lh2SensorWord& word) {
-  if (air_ && !airForward_) { air_->OnSensor(id, word); return; }
+#ifdef LH_RUNTIME_USB
+  if (air_ && !airForward_) {
+    if (AttachedForAir(id)) air_->OnSensor(id, word);
+    return;
+  }
+#endif
   if (warming_) return;
   std::lock_guard lock(mutex_);
-  Tick();
   if (!Enabled(id)) return;
-  auto found = devices_.find(id);
+  auto found = FindAttached(id);
   if (found == devices_.end() || !found->second.tracker) return;
+  Tick();
   Touch(found->second, word.time);
   if (LightHidden(found->second)) return;
   found->second.tracker->OnLh2SensorWord(word);
@@ -1536,20 +1576,20 @@ void SessionImpl::OnLh2SensorWord(const DeviceId& id, const Lh2SensorWord& word)
 
 void SessionImpl::OnInput(const DeviceId& id, const InputReport& report) {
   std::lock_guard lock(mutex_);
-  Tick();
   if (!Enabled(id)) return;
-  auto found = devices_.find(id);
+  auto found = FindAttached(id);
   if (found == devices_.end() || !found->second.input) return;  // no input decoder for this device
+  Tick();
   auto& d = found->second;
   d.input->Apply(report, d.haveClock ? HostTime(d, report.time) : now_);
 }
 
 void SessionImpl::OnBattery(const DeviceId& id, const BatteryReport& b) {
   std::lock_guard lock(mutex_);
-  Tick();
   if (!Enabled(id)) return;
-  auto found = devices_.find(id);
+  auto found = FindAttached(id);
   if (found == devices_.end()) return;
+  Tick();
   const int percent = b.raw & 0x7f;
   const bool charging = b.raw & 0x80;
   if (percent == 0 && !charging) return;
@@ -2072,28 +2112,39 @@ void SessionImpl::TakeContradictions(const DeviceId& id, Device& d) {
   }
 }
 
+static void DropRelearned(RoomMap& room, KeyframeStore& store) {
+  for (uint32_t base : room.TakeRelearned()) store.DropBase(base);
+}
+
+static void RetryRoomSolve(RoomMap& room, KeyframeStore& store) {
+  DropRelearned(room, store);
+  store.RetrySubmitted();
+}
+
 void SessionImpl::TakeKeyframes(Device& d) {
-  for (uint32_t base : room_.TakeRelearned()) keyframes_.DropBase(base);
-  for (auto& k : d.tracker->TakeKeyframes()) {
+  auto views = d.tracker->TakeKeyframes();
+  if (!views.empty()) DropRelearned(room_, keyframes_);
+  for (auto& k : views) {
     if (room_.Conflicted(k->primary) ||
         std::any_of(k->samples.begin(), k->samples.end(), [&](const auto& entry) { return room_.Conflicted(entry.first); }))
       continue;
     std::optional<Eigen::Isometry3d> pose;
     if (const RoomBase* primary = room_.Base(k->primary)) pose = primary->worldFromBase * k->primaryFromDevice;
-    if (keyframes_.Add(std::move(k), pose)) { newKeyframes_ = true; ++addedKeyframes_; }
+    keyframes_.Add(std::move(k), pose);
   }
-  if (!newKeyframes_ || !SolveDue()) return;
+  if (!SolveDue()) return;
   if (syncSolve_) {
     lastSolve_ = now_;
-    newKeyframes_ = false;
     ApplySolve(SolveRoom(SolveInput()));
   } else {
     solverWake_.notify_one();
   }
 }
 
-bool SessionImpl::SolveDue() const {
-  if (!room_.Active() || !room_.Origin()) return false;
+bool SessionImpl::SolveDue() {
+  // A station can move after the device wakes the solver and before it takes the lock.
+  DropRelearned(room_, keyframes_);
+  if (!keyframes_.HasFresh() || !room_.Active() || !room_.Origin()) return false;
   // Locating a seen base quickly matters most; refinement can be slower.
   bool missing = false;
   for (const auto& [serial, b] : bases_) missing |= b.seen && !room_.Conflicted(serial) && !room_.Base(serial);
@@ -2101,9 +2152,7 @@ bool SessionImpl::SolveDue() const {
 }
 
 RoomSolveInput SessionImpl::SolveInput() {
-  RoomSolveInput in;
-  in.keyframes = keyframes_.All();
-  in.fresh = std::min(addedKeyframes_, int(in.keyframes.size()));
+  RoomSolveInput in = keyframes_.TakeInput();
   for (const auto& b : room_.Bases()) in.known[b.serial] = b.worldFromBase;
   // A knocked origin is relearned against another placed base, held fixed meanwhile.
   in.origin = room_.OriginRelearning() && room_.OriginGauge() ? room_.OriginGauge() : room_.Origin();
@@ -2129,11 +2178,24 @@ RoomSolveInput SessionImpl::SolveInput() {
       in.calibration[serial] = cal;
       in.baseModels[serial] = b.config.model;
     }
-  in.models = models_;
   in.refineBases = !std::getenv("LH_EVALUATE_ROOM");  // diagnostics: score a fixed room
-  addedKeyframes_ = 0;
   return in;
 }
+
+#ifdef LH_RUNTIME_TESTS
+std::optional<double> SessionRoomTestAccess::LastData(Session& session, const DeviceId& id) {
+  const auto& devices = static_cast<SessionImpl&>(session).devices_;
+  const auto found = devices.find(id);
+  if (found == devices.end()) return std::nullopt;
+  return found->second.lastData;
+}
+RoomMap& SessionRoomTestAccess::Map(Session& session) { return static_cast<SessionImpl&>(session).room_; }
+KeyframeStore& SessionRoomTestAccess::Store(Session& session) { return static_cast<SessionImpl&>(session).keyframes_; }
+bool SessionRoomTestAccess::Due(Session& session) { return static_cast<SessionImpl&>(session).SolveDue(); }
+void SessionRoomTestAccess::Apply(Session& session, const RoomSolveOutput& out) {
+  static_cast<SessionImpl&>(session).ApplySolve(out);
+}
+#endif
 
 void SessionImpl::ApplySolve(const RoomSolveOutput& out) {
   Emit(SessionEventType::Log, "", "room solve: " + out.summary, LogLevel::Debug);
@@ -2164,12 +2226,13 @@ void SessionImpl::ApplySolve(const RoomSolveOutput& out) {
     Emit(SessionEventType::Log, "", text, LogLevel::Debug);
   }
   if (LightMovedLockedBase(out)) {
+    RetryRoomSolve(room_, keyframes_);
     CollectLogs(nullptr);
     return;
   }
   if (room_.OriginRelearning()) {
     const auto o = out.bases.find(origin);
-    if (o != out.bases.end() && o->second.keyframes > 0)
+    if (o != out.bases.end() && o->second.keyframes > 0 && o->second.covarianceValid)
       room_.ApplyOriginSolved(o->second.worldFromBase, o->second.positionVariance, o->second.keyframes);
   } else {
     // Every other base far off at once (three or more bases): it's the origin that moved.
@@ -2186,6 +2249,7 @@ void SessionImpl::ApplySolve(const RoomSolveOutput& out) {
     }
     if (others >= 2 && farOff == others) {
       room_.Bump(origin, "every other base appears moved by it");
+      RetryRoomSolve(room_, keyframes_);
       CollectLogs(nullptr);
       return;
     }
@@ -2318,7 +2382,18 @@ bool SessionImpl::LightMovedLockedBase(const RoomSolveOutput& out) {
     lightCooldown_[serial] = now_ + kCooldown;
     bumped = true;
   }
+  // The retry reuses the peers' fresh views. Only rejection-based strikes are independent of them.
+  if (bumped) {
+    for (auto& [serial, strikes] : lightStrikes_)
+      if (!moved.at(serial).rejected) --strikes;
+  }
   return bumped;
+}
+
+bool AcceptRoomSolve(RoomMap& room, KeyframeStore& store, uint64_t bumps, const RoomSolveInput& input) {
+  if (bumps == room.Bumps() && store.ModelsCurrent(input)) return true;
+  RetryRoomSolve(room, store);
+  return false;
 }
 
 void SessionImpl::SolverMain() {
@@ -2328,18 +2403,15 @@ void SessionImpl::SolverMain() {
     solverWake_.wait_for(lock, std::chrono::milliseconds(100));
     if (stop_) break;
     Tick();
-    if (!newKeyframes_ || !SolveDue()) continue;
-    newKeyframes_ = false;
+    if (!SolveDue()) continue;
     lastSolve_ = now_;
     const RoomSolveInput input = SolveInput();
     const uint64_t resets = roomResets_, bumps = room_.Bumps();
     lock.unlock();
     const RoomSolveOutput out = SolveRoom(input);
     lock.lock();
-    // A reset meanwhile: solved against the old room. A base bumped meanwhile: solved from
-    // keyframes before the knock, it would re-place the base where it was and end the
-    // relearn. The next solve, from the fresh keyframes, is soon.
-    if (resets == roomResets_ && bumps == room_.Bumps()) ApplySolve(out);
+    if (resets != roomResets_) continue;
+    if (AcceptRoomSolve(room_, keyframes_, bumps, input)) ApplySolve(out);
   }
 }
 
@@ -2715,16 +2787,9 @@ void SessionImpl::ApplyModelScale(const DeviceId& id, TrackedObjectModel* model)
   }
 }
 
-void SessionImpl::ApplyLearnedImu(const DeviceId& id, const std::string& config, TrackedObjectModel* model) {
+void SessionImpl::ApplyLearnedImu(const DeviceId& id, const json& imu, TrackedObjectModel* model) {
   const auto found = learnedImu_.find(id);
   if (found == learnedImu_.end()) return;
-  json imu;
-  try {
-    const json j = json::parse(config);
-    if (j.contains("imu") && j.at("imu").is_object()) imu = j.at("imu");
-  } catch (const std::exception&) {
-    return;
-  }
   const auto has = [&](const char* key) { return imu.is_object() && imu.contains(key); };
   const auto& l = found->second;
   std::string used;
@@ -2939,13 +3004,15 @@ void SessionImpl::UpdateMixedRoom() {
   // making cost enough under the session's lock that the headset's USB reports were dropped (its IMU from
   // 1011 to 444-867 samples/s). Live, either way, the headset lost tracking after every switch-off.
   for (auto& [id, d] : devices_) {
-    const bool wasMixing = d.tracker && d.tracker->Source().Sorting();
+    [[maybe_unused]] const bool wasMixing = d.tracker && d.tracker->Source().Sorting();
     StartMixedLight(d);
+#ifdef LH_RUNTIME_USB
     if (active || mixed_.enabled || !wasMixing || d.lightMode != 0 || !usb_ || !d.attached) continue;
     usb_->SetOpticalSubProtocol(id, 1);
     d.lightMode = 1;
     d.modeSince = d.modeSent = now_;
     Emit(SessionEventType::Log, id, id + ": light mode LH2 (1.0 + 2.0 switched off)");
+#endif
   }
   char text[160];
   if (active)
@@ -3028,6 +3095,23 @@ void SessionImpl::SetDeviceHoldCovered(const std::string& serial, bool hold) {
   Emit(SessionEventType::Log, serial, serial + (hold ? ": kept when covered" : ": not kept when covered"), LogLevel::Info);
 }
 
+void SessionImpl::ConfigureTracker(const DeviceId& id, Device& d) {
+  d.tracker->SetSmoothing(smoothPosition_, smoothRotation_);
+  d.tracker->SetReportAcceleration(reportAcceleration_);
+  d.tracker->SetHoldStill(d.info.role != DeviceRole::Hmd);  // a still head must not freeze the view
+  d.tracker->SetImpactStops(d.info.role == DeviceRole::Tracker);
+  ApplyHold(d);
+  if (disableImuDevices_.count(id)) {
+    d.tracker->SetImuDisabled(true);
+    Emit(SessionEventType::Log, id, id + ": IMU disabled (optical-only mode via disableImuDevices)", LogLevel::Info);
+  }
+  StartMixedLight(d);
+  for (const auto& [base, b] : bases_)
+    if (!room_.Conflicted(base)) d.tracker->OnBaseConfig(b.config, b.dynamic);
+  d.tracker->Source().SetMultiLayout(roomMulti_);   // the room's layout, from the devices before it
+  d.multiLayout = roomMulti_;
+}
+
 void SessionImpl::SetDeviceEnabled(const std::string& serial, bool enabled) {
   std::lock_guard edit(deviceSettingsMutex_);
   if (!SaveDeviceSetting("disabledDevices", serial, enabled)) return;
@@ -3039,28 +3123,9 @@ void SessionImpl::SetDeviceEnabled(const std::string& serial, bool enabled) {
   if (found != devices_.end() && found->second.tracker) {
     // Start clean when re-enabled; stale filter state is worse than a fresh bootstrap.
     auto& d = found->second;
-    TrackedObjectModel model;
-    if (TrackedObjectModel::FromJson(d.info.configJson, &model)) {
-      ApplyModelScale(serial, &model);
-      ApplyLearnedImu(serial, d.info.configJson, &model);
-      model.serial = serial;
-      d.tracker = std::make_unique<DeviceTracker>(serial, model, &room_);
-      d.tracker->SetSmoothing(smoothPosition_, smoothRotation_);
-      d.tracker->SetReportAcceleration(reportAcceleration_);
-      d.tracker->SetHoldStill(d.info.role != DeviceRole::Hmd);  // a still head must not freeze the view
-      d.tracker->SetImpactStops(d.info.role == DeviceRole::Tracker);
-      ApplyHold(d);
-      if (disableImuDevices_.count(serial)) {
-        d.tracker->SetImuDisabled(true);
-        Emit(SessionEventType::Log, serial, serial + ": IMU disabled (optical-only mode via disableImuDevices)", LogLevel::Info);
-      }
-      StartMixedLight(d);
-      for (const auto& [base, b] : bases_)
-        if (!room_.Conflicted(base)) d.tracker->OnBaseConfig(b.config, b.dynamic);
-      d.tracker->Source().SetMultiLayout(roomMulti_);   // the room's layout, from the devices before it
-      d.multiLayout = roomMulti_;
-      PushIdentities();
-    }
+    d.tracker = d.tracker->FreshTracker();
+    ConfigureTracker(serial, d);
+    PushIdentities();
     d.lastState = TrackingState::Disconnected;
   }
   Emit(SessionEventType::DeviceEnabledChanged, serial, serial + (enabled ? " enabled" : " disabled"));
@@ -3078,30 +3143,11 @@ void SessionImpl::ResetRoomLocked(const std::string& why) {
   keyframes_.Clear();
   lastSolved_.clear();
   solveInterval_ = 1.0;
-  newKeyframes_ = false;
   ++roomResets_;
   for (auto& [id, d] : devices_) {
     if (!d.tracker) continue;
-    TrackedObjectModel model;
-    if (!TrackedObjectModel::FromJson(d.info.configJson, &model)) continue;
-    ApplyModelScale(id, &model);
-    ApplyLearnedImu(id, d.info.configJson, &model);
-    model.serial = id;
-    d.tracker = std::make_unique<DeviceTracker>(id, model, &room_);
-    d.tracker->SetSmoothing(smoothPosition_, smoothRotation_);
-    d.tracker->SetReportAcceleration(reportAcceleration_);
-    d.tracker->SetHoldStill(d.info.role != DeviceRole::Hmd);  // a still head must not freeze the view
-    d.tracker->SetImpactStops(d.info.role == DeviceRole::Tracker);
-    ApplyHold(d);
-    if (disableImuDevices_.count(id)) {
-      d.tracker->SetImuDisabled(true);
-      Emit(SessionEventType::Log, id, id + ": IMU disabled (optical-only mode via disableImuDevices)", LogLevel::Info);
-    }
-    StartMixedLight(d);
-    for (const auto& [base, b] : bases_)
-      if (!room_.Conflicted(base)) d.tracker->OnBaseConfig(b.config, b.dynamic);
-    d.tracker->Source().SetMultiLayout(roomMulti_);   // the room's layout, from the devices before it
-    d.multiLayout = roomMulti_;
+    d.tracker = d.tracker->FreshTracker();
+    ConfigureTracker(id, d);
     d.lastState = TrackingState::Disconnected;
   }
   PushIdentities();

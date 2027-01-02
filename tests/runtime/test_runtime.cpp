@@ -38,6 +38,7 @@
 #include "runtime/model_scale.hpp"
 #include "runtime/room_map.hpp"
 #include "runtime/room_solver.hpp"
+#include "runtime/session_test.hpp"
 #include "runtime/sob_channels.hpp"
 #include "tracking/lighthouse_model.hpp"
 #ifdef LH_TEST_USB
@@ -187,6 +188,7 @@ struct DeviceTrackerTestAccess {
   static const std::optional<direct::DirectFilter>& Calm(const DeviceTracker& d) { return d.calm_; }
   static void SetRefusedLit(DeviceTracker& d, int n) { d.refusedLit_ = n; }
   static void SetHeldPose(DeviceTracker& d, const Eigen::Isometry3d& pose) { d.heldPose_ = pose; }
+  static void Still(DeviceTracker& d, bool value) { d.still_ = value; }
   static bool HasHeldPose(const DeviceTracker& d) { return d.heldPose_.has_value(); }
   static void UpdateOutput(DeviceTracker& d) { d.UpdateOutput(); }
   static void Check(DeviceTracker& d, double now) { d.latestImu_ = now; d.CheckHealth(); }
@@ -420,6 +422,232 @@ TEST(MappedInput, ReadsTheBitsOfARecord) {
   EXPECT_DOUBLE_EQ(named.fingerMiddle, 1.0);
 }
 
+TEST(ModelScale, RejectedReplacementLeavesLastGoodConfigurationForRetry) {
+  SessionOptions options;
+  options.replayPath = "synthetic";  // Keep host time at zero while feeding reports.
+  auto session = Session::Create(options);
+  auto* input = dynamic_cast<IInputSink*>(session.get());
+  ASSERT_NE(input, nullptr);
+  const DeviceId id = kTestTracker;
+  const auto lastData = [&] { return SessionRoomTestAccess::LastData(*session, id); };
+  input->OnClockOffset(id, 1);
+  EXPECT_FALSE(lastData());
+  input->OnDeviceAttached(id, kTestTrackerConfig);
+  input->OnBattery(id, {0, 75});
+  input->OnClockOffset(id, .125);
+  auto& store = SessionRoomTestAccess::Store(*session);
+  auto view = std::make_shared<Keyframe>();
+  view->device = id;
+  ASSERT_TRUE(store.Add(view, std::nullopt));
+  const auto pending = store.TakeInput();
+  input->OnDeviceDetached(id);
+  auto replacement = nlohmann::json::parse(kTestTrackerConfig);
+  replacement["model_number"] = "replacement";
+  replacement["lighthouse_config"]["modelPoints"][0][0] = .012;
+  replacement["manufacturer"] = 12;
+  input->OnDeviceAttached(id, replacement.dump());
+
+  // A wireless endpoint continues parsing the packet that announced the reconnect.
+  const auto reports = [&](uint32_t base, bool attached) {
+    input->OnClockOffset(id, .25);
+    input->OnBattery(id, {0, 50});
+    InputReport buttons;
+    buttons.hasButtons = true;
+    buttons.buttons = 1;
+    input->OnInput(id, buttons);
+    input->OnImu(id, {.125});
+    EXPECT_EQ(lastData(), attached ? .375 : 0);
+    input->OnLightPulse(id, {.25, 70e-6, 0});
+    EXPECT_EQ(lastData(), attached ? .5 : 0);
+    input->OnLh2SensorWord(id, {.375, 0, 0});
+    EXPECT_EQ(lastData(), attached ? .625 : 0);
+    FeedSobOotx(*input, base, 0, .5);
+    EXPECT_TRUE(store.ModelsCurrent(pending));
+    EXPECT_EQ(store.Size(), 1u);
+  };
+  reports(1, false);
+  auto snap = session->Snapshot();
+  ASSERT_EQ(snap.devices.size(), 1u);
+  EXPECT_TRUE(snap.bases.empty());
+  EXPECT_DOUBLE_EQ(snap.devices.front().pose.hostTime, .125);
+  ASSERT_TRUE(snap.devices.front().input);
+  EXPECT_FALSE(snap.devices.front().input->triggerClick);
+  EXPECT_EQ(snap.devices.front().info.configJson, kTestTrackerConfig);
+  EXPECT_TRUE(snap.devices.front().info.model.empty());
+  EXPECT_EQ(snap.devices.front().info.batteryPercent, 75);
+  EXPECT_FALSE(snap.devices.front().info.connected);
+
+  input->OnDeviceAttached(id, "");
+  snap = session->Snapshot();
+  ASSERT_EQ(snap.devices.size(), 1u);
+  EXPECT_TRUE(snap.devices.front().info.connected);
+  EXPECT_FALSE(snap.devices.front().info.batteryPercent);
+  EXPECT_EQ(snap.devices.front().info.configJson, kTestTrackerConfig);
+  EXPECT_DOUBLE_EQ(snap.devices.front().pose.hostTime, 0);
+  reports(2, true);
+  snap = session->Snapshot();
+  ASSERT_EQ(snap.bases.size(), 1u);
+  EXPECT_EQ(snap.bases.front().id, 2u);
+  EXPECT_EQ(snap.devices.front().info.batteryPercent, 50);
+  ASSERT_TRUE(snap.devices.front().input);
+  EXPECT_TRUE(snap.devices.front().input->triggerClick);
+
+  // A bad second endpoint must not disconnect the working one.
+  input->OnDeviceAttached(id, replacement.dump());
+  input->OnBattery(id, {10, 89});
+  snap = session->Snapshot();
+  EXPECT_TRUE(snap.devices.front().info.connected);
+  EXPECT_EQ(snap.devices.front().info.batteryPercent, 89);
+
+  replacement["manufacturer"] = "synthetic";
+  input->OnDeviceAttached(id, replacement.dump());
+  snap = session->Snapshot();
+  ASSERT_EQ(snap.devices.size(), 1u);
+  const auto& info = snap.devices.front().info;
+  EXPECT_EQ(info.model, "replacement");
+  EXPECT_EQ(info.configJson, replacement.dump());
+  ASSERT_EQ(info.sensors.size(), 1u);
+  EXPECT_DOUBLE_EQ(info.sensors.front()[0], .012);
+}
+
+TEST(KeyframeStore, EquivalentCalibrationKeepsViewsAndPendingSolve) {
+  RoomMap room;
+  KeyframeStore store;
+  auto model = std::make_shared<TrackedObjectModel>();
+  store.SetModel("a", model);
+  auto view = std::make_shared<Keyframe>();
+  view->device = "a";
+  ASSERT_TRUE(store.Add(view, std::nullopt));
+  const auto input = store.TakeInput();
+  store.SetModel("a", std::make_shared<TrackedObjectModel>(*model));
+  store.SetModel("unused", std::make_shared<TrackedObjectModel>());
+  EXPECT_TRUE(AcceptRoomSolve(room, store, room.Bumps(), input));
+  EXPECT_EQ(store.Size(), 1u);
+  EXPECT_FALSE(store.HasFresh());
+  auto changed = std::make_shared<TrackedObjectModel>(*model);
+  changed->gyroBias[0] = .01;
+  store.SetModel("a", changed);
+  EXPECT_EQ(store.Size(), 0u);
+}
+
+TEST(KeyframeStore, RejectedSolveRetriesOnlySurvivingFreshViews) {
+  for (int arrivals : {0, 1, 4}) {
+    SCOPED_TRACE(arrivals);
+    RoomMap room;
+    KeyframeStore store(4);
+    for (auto id : {"a", "b"}) store.SetModel(id, std::make_shared<TrackedObjectModel>());
+    auto add = [&](const char* id, uint32_t base) {
+      auto view = std::make_shared<Keyframe>();
+      view->device = id;
+      view->primary = base;
+      EXPECT_TRUE(store.Add(view, std::nullopt));
+      return view;
+    };
+    add("b", 1);
+    EXPECT_EQ(store.TakeInput().fresh, 1);
+    add("a", 1);
+    const auto retained = add("b", 1);
+    add("b", 2);
+    const auto input = store.TakeInput();
+    ASSERT_EQ(input.fresh, 3);
+    store.DropBase(2);
+    auto changed = std::make_shared<TrackedObjectModel>();
+    changed->points = {{.012, 0, 0}};
+    store.SetModel("a", changed);
+    for (int i = 0; i < arrivals; ++i) add("b", 1);
+
+    EXPECT_FALSE(AcceptRoomSolve(room, store, room.Bumps(), input));
+    ASSERT_TRUE(store.HasFresh());
+    const auto retry = store.TakeInput();
+    EXPECT_EQ(retry.fresh, std::min(arrivals + 1, 4));
+    EXPECT_EQ(retry.keyframes.size(), size_t(std::min(arrivals + 2, 4)));
+    if (arrivals < 4) EXPECT_EQ(retry.keyframes.at(1), retained);
+    EXPECT_TRUE(AcceptRoomSolve(room, store, room.Bumps(), retry));
+    EXPECT_FALSE(store.HasFresh());
+  }
+}
+
+TEST(ModelScale, LaterResourcesOnlyApplyOnReattachment) {
+  namespace fs = std::filesystem;
+  const auto root = fs::path(::testing::TempDir()) / ("lh_scale_driver_" + std::to_string(platform::ProcessId()));
+  ASSERT_TRUE(fs::create_directory(root));
+  ASSERT_TRUE(fs::create_directory(root / "resources"));
+  const auto file = root / "resources" / "lighthouse_scale.json";
+  ASSERT_TRUE(std::ofstream(file) << R"({"late":{"scale":1.02,"modelPoints":[[0.1,0,0]]}})");
+  auto session = Session::Create();
+  auto* input = dynamic_cast<IInputSink*>(session.get());
+  ASSERT_NE(input, nullptr);
+  const std::string config = R"({"device_class":"generic_tracker","imu":{"position":[0.01,0,0]},
+    "lighthouse_config":{"modelPoints":[[0.1,0,0]],"modelNormals":[[0,0,1]]}})";
+  input->OnDeviceAttached("a", config);
+  auto other = nlohmann::json::parse(kTestTrackerConfig);
+  other["resource_root"] = platform::PathUtf8(fs::absolute(root));
+  input->OnDeviceAttached("b", other.dump());
+  fs::remove_all(root);
+  const auto check = [&](double expected) {
+    for (const auto& device : session->Snapshot().devices) {
+      if (device.info.serial != "a") continue;
+      ASSERT_EQ(device.info.sensors.size(), 1u);
+      EXPECT_DOUBLE_EQ(device.info.sensors[0][0], expected);
+      return;
+    }
+    FAIL() << "missing device";
+  };
+  session->PollEvents();
+  session->SetDeviceEnabled("a", false);
+  session->SetDeviceEnabled("a", true);
+  session->ResetRoom();
+  for (const auto& event : session->PollEvents()) EXPECT_EQ(event.text.find("applying scale"), std::string::npos);
+  check(.09);
+  input->OnDeviceDetached("a");
+  input->OnDeviceAttached("a", config);
+  check(.092);
+}
+
+TEST(ModelScale, LearnedImuOnlyFillsMissingFactoryFields) {
+  SessionOptions options;
+  const auto root = std::filesystem::path(::testing::TempDir()) / ("lh_imu_" + std::to_string(platform::ProcessId()));
+  ASSERT_TRUE(std::filesystem::create_directory(root));
+  options.steamDatabasePath = platform::PathUtf8(root / "database.json");
+  options.replayPath = platform::PathUtf8(root / "missing.lhraw");
+  ASSERT_TRUE(std::ofstream(root / "database.json") << R"({"known_objects":[
+    {"serialNumber":"legacy","imu":{"acc_bias":[0,0,0],"gyro_bias":[1,2,3]}},
+    {"serialNumber":"nested","imu":{"acc_bias":[0,0,0],"gyro_bias":[1,2,3]}}]})");
+  auto session = Session::Create(options);
+  // Load the synthetic database without starting a replay or live devices.
+  std::string error;
+  ASSERT_FALSE(session->Start(&error));
+  std::filesystem::remove_all(root);
+  auto* input = dynamic_cast<IInputSink*>(session.get());
+  ASSERT_NE(input, nullptr);
+  for (const std::string id : {"legacy", "nested"}) {
+    auto config = nlohmann::json::parse(kTestTrackerConfig);
+    auto& imu = id == "legacy" ? config : config["imu"];
+    imu["acc_bias"] = {1, 2, 3};
+    input->OnDeviceAttached(id, config.dump());
+    const auto events = session->PollEvents();
+    EXPECT_TRUE(std::any_of(events.begin(), events.end(), [](const auto& e) {
+      return e.text.ends_with("learned gyro_bias");
+    })) << id;
+  }
+}
+
+TEST(ModelScale, RebuildRetainsAttachmentCalibration) {
+  TrackedObjectModel model;
+  model.points = {{.1, 0, 0}};
+  model.normals = {{1, 0, 0}};
+  model.imuPosition = {.01, 0, 0};
+  std::vector<ScaleReference> refs = {{"initial", 1.02, model.points}};
+  ASSERT_TRUE(ApplyScaleReference(refs, &model.points).reference);
+  RoomMap room;
+  DeviceTracker attached("synthetic", model, &room);
+  auto tracker = attached.FreshTracker();
+  tracker = tracker->FreshTracker();
+  EXPECT_EQ(tracker->ImuModel()->points, attached.ImuModel()->points);
+  EXPECT_DOUBLE_EQ(tracker->ImuModel()->points.front()[0], .092);
+  EXPECT_EQ(tracker->ImuModel()->normals, model.normals);
+}
+
 // lighthouse_scale.json, as the stock driver applies it: a FlipVR right controller's own
 // points are Shiftall's reference to 0.4 mm, so its geometry takes the reference's scale.
 TEST(ModelScale, AppliesTheMatchingReference) {
@@ -458,6 +686,19 @@ TEST(ModelScale, AppliesTheMatchingReference) {
 
   std::vector<ScaleReference> none;
   EXPECT_FALSE(lh::runtime::ParseScaleReferences("[1, 2]", &none, &error));
+}
+
+TEST(ModelScale, FirstMatchingReferenceInFileWins) {
+  std::vector<ScaleReference> refs;
+  std::string error;
+  ASSERT_TRUE(ParseScaleReferences(R"({
+    "Z": {"scale": 1.01, "modelPoints": [[0.1, 0, 0]]},
+    "A": {"scale": 1.02, "modelPoints": [[0.1, 0, 0]]}})", &refs, &error)) << error;
+  std::vector<std::array<double, 3>> points = {{0.1, 0, 0}};
+  auto match = ApplyScaleReference(refs, &points);
+  ASSERT_NE(match.reference, nullptr);
+  EXPECT_EQ(match.reference->name, "Z");
+  EXPECT_DOUBLE_EQ(points[0][0], 0.101);
 }
 
 TEST(IndexInput, DecodesButtonsAxesAndExtendedRecord) {
@@ -652,6 +893,64 @@ TEST(RoomMap, KeepsA2StationsChannelAcrossARestart) {
   ASSERT_TRUE(restarted.Load(path));
   ASSERT_TRUE(restarted.KnownConfigs().count(7));
   EXPECT_EQ(restarted.KnownConfigs().at(7).second.sobChannel, 4);
+}
+
+TEST(RoomMap, FixedPosesCannotConfirmAPlacement) {
+  RoomMap room;
+  room.OnBaseSeen(Config(1), {});
+  ASSERT_TRUE(room.EstablishOrigin(1, {0., 0.}, 1e-6));
+  room.OnBaseSeen(Config(2), {});
+  const auto peer = Pose(0, 0, -3, 0);
+  room.ApplySolved(2, peer, 1e-6, 1e-7, 150, 1e-4);
+  ASSERT_EQ(room.OriginGauge(), 2u);
+  const auto observations = room.Base(2)->observations;
+  room.ApplySolved(2, peer, 0, 0, 150, 1e-4);
+  EXPECT_EQ(room.Base(2)->observations, observations);
+
+  room.Bump(1, "synthetic movement");
+  ASSERT_TRUE(room.OriginRelearning());
+  const auto epoch = room.OriginEpoch();
+  for (double variance : {0., -1., double(NAN)}) {
+    room.ApplyOriginSolved(room.Base(1)->worldFromBase, variance, 80);
+    EXPECT_TRUE(room.OriginRelearning());
+    EXPECT_EQ(room.OriginEpoch(), epoch);
+  }
+  room.ApplyOriginSolved(Pose(.08, 0, 0, 2), 1e-6, 80);
+  EXPECT_FALSE(room.OriginRelearning());
+  EXPECT_EQ(room.OriginEpoch(), epoch + 1);
+}
+
+TEST(SessionRoom, OriginReplacementRequiresMeasuredCovariance) {
+  auto session = Session::Create();
+  auto& room = SessionRoomTestAccess::Map(*session);
+  room.OnBaseSeen(Config(1), {});
+  ASSERT_TRUE(room.EstablishOrigin(1, {0., 0.}, 1e-6));
+  room.OnBaseSeen(Config(2), {});
+  room.ApplySolved(2, Pose(0, 0, -3, 0), 1e-6, 1e-7, 150, 1e-4);
+  ASSERT_EQ(room.OriginGauge(), 2u);
+  room.Bump(1, "synthetic movement");
+  ASSERT_TRUE(room.OriginRelearning());
+  const auto epoch = room.OriginEpoch();
+  const auto before = room.Base(1)->worldFromBase;
+
+  RoomSolveOutput out;
+  out.ok = true;
+  auto& origin = out.bases[1];
+  origin.keyframes = origin.fresh = 80;
+  origin.worldFromBase = Pose(.08, 0, 0, 2);
+  // The positive fallback can pass the variance threshold even when covariance failed.
+  origin.positionVariance = origin.rotationVariance = .0008;
+  SessionRoomTestAccess::Apply(*session, out);
+  EXPECT_TRUE(room.OriginRelearning());
+  EXPECT_EQ(room.OriginEpoch(), epoch);
+  EXPECT_TRUE(room.Base(1)->worldFromBase.isApprox(before));
+
+  origin.covarianceValid = true;
+  SessionRoomTestAccess::Apply(*session, out);
+  EXPECT_FALSE(room.OriginRelearning());
+  EXPECT_TRUE(room.Base(1)->worldFromBase.isApprox(origin.worldFromBase));
+  SessionRoomTestAccess::Apply(*session, out);
+  EXPECT_EQ(room.OriginEpoch(), epoch + 1);
 }
 
 TEST(RoomMap, LearnsRefinesAndRelearnsBases) {
@@ -1765,6 +2064,102 @@ class SupportedPoseRecovery : public testing::Test {
       Feed(2, 10.02 + i * 0.02, sensors);
     }
   }
+  void CheckIndependentCorrections(double positionTau, double rotationTau, double distance,
+                                   const Eigen::Vector3d& primary = Eigen::Vector3d::UnitX(),
+                                   const Eigen::Vector3d& ordinary = Eigen::Vector3d::UnitY()) {
+    tracker->SetSmoothing(positionTau, rotationTau);
+    DeviceTrackerTestAccess::UpdateOutput(*tracker);
+    ExpectRecovery();
+    DeviceTrackerTestAccess::UpdateOutput(*tracker);
+    const auto held = tracker->Output().worldFromImu;
+    LighthouseDirect::Seed seed;
+    seed.base = 3;
+    seed.calibrated = true;
+    for (int i = 0; i <= 48; ++i) {
+      // 512 ms into the glide, an ordinary correction arrives on a perpendicular axis.
+      seed.time = 10.216 + i * .016;
+      seed.baseFromImu = held;
+      seed.baseFromImu.translation() += .2 * primary + (i >= 32 ? distance : 0.) * ordinary;
+      seed.baseFromImu.linear() = Eigen::AngleAxisd(i >= 32 ? .02 : 0., ordinary) *
+                                Eigen::AngleAxisd(.1, primary) * held.linear();
+      ASSERT_TRUE(DeviceTrackerTestAccess::Core(*tracker).SeedPose(seed));
+      DeviceTrackerTestAccess::Now(*tracker, seed.time);
+      DeviceTrackerTestAccess::UpdateOutput(*tracker);
+      const auto& out = tracker->Output();
+      ASSERT_TRUE(out.valid);
+      ASSERT_EQ(out.primary, 3u);
+      const auto& pose = out.worldFromImu;
+      const double glide = 1 - std::exp(-(i + 1) * .016 / .25);
+      const auto shown = [i](double tau) {
+        if (i < 32) return 0.;
+        return tau == 0 ? 1. : 1 - std::exp(-(i - 31) * .016 / tau);
+      };
+      const Eigen::Vector3d correction = pose.translation() - held.translation();
+      EXPECT_NEAR(correction.dot(primary), .2 * glide, 1e-6) << i;
+      EXPECT_NEAR(correction.dot(ordinary), distance * shown(positionTau), 1e-6) << i;
+      const Eigen::Matrix3d expected = Eigen::AngleAxisd(.02 * shown(rotationTau), ordinary) *
+                                       Eigen::AngleAxisd(.1 * glide, primary) * held.linear();
+      EXPECT_LT(Eigen::AngleAxisd(pose.linear() * expected.transpose()).angle(), 1e-6) << i;
+    }
+  }
+
+  void CheckLateRelease(int start, int sign = 0, double z = 0, bool gap = false) {
+    tracker->SetSmoothing(.005, .005);
+    DeviceTrackerTestAccess::UpdateOutput(*tracker);
+    ExpectRecovery();
+    DeviceTrackerTestAccess::UpdateOutput(*tracker);
+    const auto held = tracker->Output();
+    LighthouseDirect::Seed seed;
+    seed.base = 3;
+    seed.calibrated = true;
+    const Eigen::Vector3d axis = sign ? Eigen::Vector3d(sign, 0, -2).normalized() : Eigen::Vector3d(1, 0, -1).normalized();
+    double previous = 0;
+    for (int i = 0; i <= 900; ++i) {
+      const int up = (i >= 100) + (i >= 108) + (i >= 116);
+      const int down = start ? 0 : (i >= 127) + (i >= 135) + (i >= 143);
+      const double shift = .018 * (up - down);
+      const double now = 10.204 + .004 * i + (gap && i >= 127 ? .048 : 0.);
+      seed.time = now;
+      if (gap && i >= 126 && i <= 128) {
+        // Optical time advances but prediction stops at the 52 ms IMU gap.
+        seed.time = std::array{10.705, 10.706, 10.728}[i - 126];
+        DeviceTrackerTestAccess::Core(*tracker).OnImu({now, {0, 9.80665, 0}});
+      }
+      seed.baseFromImu.translation() = held.worldFromImu.translation() + shift * axis;
+      if (sign) {
+        seed.baseFromImu.translation() = held.worldFromImu.translation() + .018 * up * axis;
+        if (i >= 127) seed.baseFromImu.translation() -= Eigen::Vector3d((z ? .016 : .018) * sign, 0, z);
+      } else {
+        seed.baseFromImu.linear() = Eigen::AngleAxisd(shift, axis) * held.worldFromImu.linear();
+      }
+      ASSERT_TRUE(DeviceTrackerTestAccess::Core(*tracker).SeedPose(seed));
+      DeviceTrackerTestAccess::Still(*tracker, start && i >= start && i <= start + 4);
+      DeviceTrackerTestAccess::Now(*tracker, now);
+      DeviceTrackerTestAccess::UpdateOutput(*tracker);
+      if (gap && (i == 127 || i == 128)) {
+        EXPECT_NEAR(tracker->Output().deviceTime, i == 127 ? 10.708 : 10.764, 1e-9);
+      }
+      const auto& pose = tracker->Output().worldFromImu;
+      const Eigen::Vector3d delta = pose.translation() - held.worldFromImu.translation();
+      if (sign) {
+        EXPECT_GE(sign * delta.x(), -1e-8) << i;
+        EXPECT_LE(sign * delta.x(), .054 * std::abs(axis.x()) + 1e-8) << i;
+        EXPECT_LE(delta.z(), 1e-8) << i;
+        EXPECT_GE(delta.z(), .054 * axis.z() - z - 1e-8) << i;
+        if (i == 900) { EXPECT_LT((pose.translation() - seed.baseFromImu.translation()).norm(), 1e-6); }
+        continue;
+      }
+      const double shown = delta.dot(axis);
+      EXPECT_GE(shown, -1e-8) << i;
+      EXPECT_LE(shown, .05400001) << i;
+      EXPECT_LT(std::abs(shown - previous), .020) << i;
+      const Eigen::AngleAxisd turn(pose.linear() * held.worldFromImu.linear().transpose());
+      EXPECT_NEAR(turn.angle() * turn.axis().dot(axis), shown, 1e-6) << i;
+      previous = shown;
+    }
+    if (!sign) { EXPECT_NEAR(previous, start ? .054 : 0, 1e-6); }
+  }
+
   void ExpectRecovery() {
     EXPECT_EQ(DeviceTrackerTestAccess::RejectedAlt(*tracker, 3), 0u);
     EXPECT_EQ(DeviceTrackerTestAccess::RejectedAlt(*tracker, 3), 3u);
@@ -1853,6 +2248,369 @@ TEST_F(SupportedPoseRecovery, ResetAndBackwardsTimeCannotReuseOldSupport) {
   Seed();
   EXPECT_EQ(DeviceTrackerTestAccess::Fitting(*tracker, 3), 0);
   ExpectRecovery();
+}
+
+TEST_F(SupportedPoseRecovery, ContradictionReacquisitionGlidesLikeAPrimaryHandover) {
+  tracker->SetSmoothing(.005, .005);
+  DeviceTrackerTestAccess::UpdateOutput(*tracker);
+  ASSERT_TRUE(tracker->Output().valid);
+  const auto before = tracker->Output().worldFromImu.translation().eval();
+  ExpectRecovery();
+  DeviceTrackerTestAccess::UpdateOutput(*tracker);
+  ASSERT_EQ(tracker->Output().state, TrackingState::Coasting);
+  LighthouseDirect::Seed seed;
+  seed.base = 3;
+  seed.calibrated = true;
+  auto previous = before;
+  for (int i = 0; i < 240; ++i) {
+    seed.time = 10.216 + i * .016;
+    const double correction = .2 + (i >= 29 ? .015 : 0) + (i >= 30 ? .015 : 0) +
+                              (i >= 46 ? .018 : 0) + (i >= 47 ? .018 : 0);
+    seed.baseFromImu.translation() = before + Eigen::Vector3d(correction, 0, 0);
+    ASSERT_TRUE(DeviceTrackerTestAccess::Core(*tracker).SeedPose(seed));
+    DeviceTrackerTestAccess::Now(*tracker, seed.time);
+    DeviceTrackerTestAccess::UpdateOutput(*tracker);
+    const auto out = tracker->Output();
+    ASSERT_TRUE(out.valid);
+    EXPECT_EQ(out.primary, 3u);
+    const double step = (out.worldFromImu.translation() - previous).norm();
+    if (!i) { EXPECT_NEAR(step, .2 * (1 - std::exp(-.016 / .25)), 1e-6); }
+    EXPECT_LT(step, .020) << i;
+    previous = out.worldFromImu.translation();
+  }
+  EXPECT_LT((previous - seed.baseFromImu.translation()).norm(), 1e-6);
+}
+
+TEST_F(SupportedPoseRecovery, HeldSwitchStartsFromLastDisplayedPoseAcrossLongFilterGap) {
+  tracker->SetSmoothing(.005, .005);
+  DeviceTrackerTestAccess::UpdateOutput(*tracker);
+  const auto before = tracker->Output().worldFromImu.translation().eval();
+  ExpectRecovery();
+  DeviceTrackerTestAccess::Now(*tracker, 10.334);
+  DeviceTrackerTestAccess::UpdateOutput(*tracker);
+  ASSERT_EQ(tracker->Output().state, TrackingState::Coasting);
+  LighthouseDirect::Seed seed;
+  seed.base = 3;
+  seed.time = 10.350;
+  seed.calibrated = true;
+  seed.baseFromImu.translation() = before + Eigen::Vector3d(.2, 0, 0);
+  ASSERT_TRUE(DeviceTrackerTestAccess::Core(*tracker).SeedPose(seed));
+  DeviceTrackerTestAccess::Now(*tracker, seed.time);
+  DeviceTrackerTestAccess::UpdateOutput(*tracker);
+  ASSERT_TRUE(tracker->Output().valid);
+  EXPECT_NEAR((tracker->Output().worldFromImu.translation() - before).norm(), .2 * (1 - std::exp(-.016 / .25)), 1e-6);
+}
+
+TEST_F(SupportedPoseRecovery, DelayedLightCannotSkipTheDisplayedHold) {
+  tracker->SetSmoothing(.005, .005);
+  DeviceTrackerTestAccess::UpdateOutput(*tracker);
+  const auto before = tracker->Output();
+  ExpectRecovery();
+  DeviceTrackerTestAccess::UpdateOutput(*tracker);
+  const auto held = tracker->Output();
+  ASSERT_DOUBLE_EQ(held.deviceTime, 10.2);
+  EXPECT_EQ(held.filterTime, before.filterTime);
+  auto& core = DeviceTrackerTestAccess::Core(*tracker);
+  core.OnImu({10.204});
+  LighthouseDirect::Seed seed;
+  seed.base = 3;
+  seed.calibrated = true;
+  seed.baseFromImu.translation() = before.worldFromImu.translation() + Eigen::Vector3d(.03, 0, 0);
+  for (double time : {10.144, 10.152}) {
+    seed.baseFromImu.translation().x() += .03;
+    seed.time = time;
+    ASSERT_TRUE(core.SeedPose(seed));
+    DeviceTrackerTestAccess::Now(*tracker, std::max(10.204, time));
+    DeviceTrackerTestAccess::UpdateOutput(*tracker);
+    const auto out = tracker->Output();
+    EXPECT_TRUE(out.valid);
+    EXPECT_DOUBLE_EQ(out.deviceTime, held.deviceTime);
+    EXPECT_DOUBLE_EQ(out.filterTime, time);
+    EXPECT_LT((out.worldFromImu.translation() - held.worldFromImu.translation()).norm(), .005);
+  }
+}
+
+TEST_F(SupportedPoseRecovery, EqualTimeReturnAndSubsequentOrdinaryCorrections) {
+  tracker->SetSmoothing(.005, .005);
+  DeviceTrackerTestAccess::UpdateOutput(*tracker);
+  ExpectRecovery();
+  DeviceTrackerTestAccess::UpdateOutput(*tracker);
+  const auto held = tracker->Output();
+  LighthouseDirect::Seed seed;
+  seed.base = 3;
+  seed.calibrated = true;
+  double previous = 0;
+  for (int i = 0; i <= 318; ++i) {
+    seed.time = held.deviceTime + i * .004;
+    seed.baseFromImu.translation() = held.worldFromImu.translation();
+    seed.baseFromImu.translation().x() += .03 + (i >= 310 ? .018 : 0) + (i >= 314 ? .018 : 0);
+    ASSERT_TRUE(DeviceTrackerTestAccess::Core(*tracker).SeedPose(seed));
+    DeviceTrackerTestAccess::Now(*tracker, seed.time);
+    DeviceTrackerTestAccess::UpdateOutput(*tracker);
+    const double x = tracker->Output().worldFromImu.translation().x() - held.worldFromImu.translation().x();
+    if (i == 0) { EXPECT_NEAR(x, 0, 1e-9); }
+    if (i == 312) previous = x;
+    if (i == 318) { EXPECT_LT(x - previous, .020); }
+  }
+}
+
+TEST_F(SupportedPoseRecovery, IndependentCorrectionsAtZero) { CheckIndependentCorrections(0, 0, .018); }
+TEST_F(SupportedPoseRecovery, IndependentCorrectionsWithSmoothing) { CheckIndependentCorrections(.04, .06, .018); }
+TEST_F(SupportedPoseRecovery, LargeIndependentCorrectionsWithSmoothing) { CheckIndependentCorrections(.04, .06, .09); }
+
+TEST_F(SupportedPoseRecovery, RotatedIndependentCorrectionsAtZero) {
+  CheckIndependentCorrections(0, 0, .018, Eigen::Vector3d(1, 0, -1).normalized(), Eigen::Vector3d(1, 0, 1).normalized());
+}
+
+TEST_F(SupportedPoseRecovery, RotatedIndependentCorrectionsWithSmoothing) {
+  CheckIndependentCorrections(.04, .06, .018, Eigen::Vector3d(1, 0, -1).normalized(), Eigen::Vector3d(1, 0, 1).normalized());
+}
+
+TEST_F(SupportedPoseRecovery, LateMixedCorrectionIsContinuous) {
+  using V = Eigen::Vector3d;
+  for (bool rotated : {false, true}) {
+    const V axis = rotated ? V(2, 3, -5).normalized() : V(1, 0, 0);
+    const V lateral = rotated ? V(1, 1, 1).normalized() : V(0, 1, 0);
+    auto check = [&](double edge, double side, double tau) {
+      V previousP = V::Zero(), previousQ = V::Zero(), previousNext = V::Zero();
+      for (double delta : {-.0001, 0., .0001}) {
+        const double k = edge + delta;
+        SCOPED_TRACE(testing::Message() << "rotated=" << rotated << " tau=" << tau << " k=" << k << " side=" << side);
+        tracker = std::make_unique<DeviceTracker>("synthetic", model, &room);
+        Seed();
+        tracker->SetSmoothing(tau, tau > 0 ? .06 : 0.);
+        DeviceTrackerTestAccess::UpdateOutput(*tracker);
+        ExpectRecovery();
+        DeviceTrackerTestAccess::UpdateOutput(*tracker);
+        const auto held = tracker->Output().worldFromImu;
+        LighthouseDirect::Seed seed;
+        seed.base = 3;
+        seed.calibrated = true;
+        auto update = [&](int ms) {
+          seed.time = 10.204 + .001 * ms;
+          ASSERT_TRUE(DeviceTrackerTestAccess::Core(*tracker).SeedPose(seed));
+          DeviceTrackerTestAccess::Now(*tracker, seed.time);
+          DeviceTrackerTestAccess::UpdateOutput(*tracker);
+          ASSERT_TRUE(tracker->Output().valid);
+          ASSERT_EQ(tracker->Output().primary, 3u);
+        };
+        // Start the correction late so more is pending than shown at 500 ms.
+        seed.baseFromImu = held;
+        update(0);
+        update(200);
+        update(396);
+        seed.baseFromImu.translation() += .018 * axis;
+        seed.baseFromImu.linear() = Eigen::AngleAxisd(.018, axis) * held.linear();
+        update(400);
+        update(500);
+        const auto before = tracker->Output().worldFromImu;
+        seed.baseFromImu.translation() += side * lateral + k * 1e-5 * axis;
+        const V jump = .018 * lateral + k * 5e-6 * axis;
+        seed.baseFromImu.linear() = Eigen::AngleAxisd(jump.norm(), jump.normalized()) * seed.baseFromImu.linear();
+        update(504);
+        const auto& out = tracker->Output().worldFromImu;
+        const V p = out.translation() - before.translation();
+        const Eigen::AngleAxisd turn(out.linear() * before.linear().transpose());
+        const V q = turn.angle() * turn.axis();
+        update(508);
+        const V next = tracker->Output().worldFromImu.translation();
+        if (delta >= 0) {
+          EXPECT_NEAR(axis.dot(p - previousP), 0., 1e-7);
+          EXPECT_NEAR(axis.dot(q - previousQ), 0., 1e-7);
+          EXPECT_NEAR(lateral.dot(p - previousP), 0., 1e-5);
+          EXPECT_NEAR(lateral.dot(q - previousQ), 0., 1e-5);
+          EXPECT_LT((next - previousNext).norm(), 1e-5);
+        }
+        previousP = p;
+        previousQ = q;
+        previousNext = next;
+      }
+    };
+    for (double edge : {-2., -1., 0., 1., 2.}) {
+      check(edge, .018, 0.);
+      check(edge, .018, .04);
+    }
+    // Halfway through the blend, put either share at 100 mm now or one frame later.
+    const double pending = .018 * std::exp(-.104 / .25);
+    const double share = .5 * (1. - (.018 - pending) / pending);
+    for (double edge : {.5, 1.5}) for (double limit : {.1, .1 * std::exp(.004 / .375)}) {
+      check(edge, limit / (1. - share), .15);
+      check(edge, std::sqrt(limit * limit - pending * pending) / share, .15);
+    }
+  }
+}
+
+TEST_F(SupportedPoseRecovery, TinyCorrectionsKeepTheExistingLateralDecay) {
+  auto check = [&](int start, int axialAt, double low, double high, int end) {
+    double previous = 0;
+    for (double dx : {low, high}) {
+      tracker = std::make_unique<DeviceTracker>("synthetic", model, &room);
+      Seed();
+      tracker->SetSmoothing(.06, .06);
+      DeviceTrackerTestAccess::UpdateOutput(*tracker);
+      ExpectRecovery();
+      DeviceTrackerTestAccess::UpdateOutput(*tracker);
+      LighthouseDirect::Seed seed;
+      seed.base = 3;
+      seed.calibrated = true;
+      seed.baseFromImu = tracker->Output().worldFromImu;
+      for (int ms = 0; ms <= end; ms += 4) {
+        seed.time = 10.204 + .001 * ms;
+        if (ms == start) seed.baseFromImu.translation().x() += .054;
+        if (ms == 504) seed.baseFromImu.translation().y() += .110;
+        if (ms == axialAt) seed.baseFromImu.translation().x() += dx;
+        if (ms == 540) seed.baseFromImu.translation().y() += .015;
+        const double before = tracker->Output().worldFromImu.translation().y();
+        ASSERT_TRUE(DeviceTrackerTestAccess::Core(*tracker).SeedPose(seed));
+        DeviceTrackerTestAccess::Now(*tracker, seed.time);
+        DeviceTrackerTestAccess::UpdateOutput(*tracker);
+        const auto out = tracker->Output();
+        ASSERT_TRUE(out.valid);
+        ASSERT_EQ(out.primary, 3u);
+        if (ms != end) continue;
+        const double step = out.worldFromImu.translation().y() - before;
+        if (dx == high) EXPECT_NEAR(step, previous, 1e-5) << start << " at " << end;
+        previous = step;
+      }
+    }
+  };
+  // At 528 ms the earlier glide has caught up for the first start time only.
+  for (int start : {352, 400}) check(start, 528, 9.9e-6, 10.1e-6, 528);
+  // Straddle the end of the blend just before another 15 mm correction.
+  check(352, 504, .170e-6, .171e-6, 540);
+}
+
+TEST_F(SupportedPoseRecovery, ZeroSmoothingGlidesOnlyTheHandover) {
+  tracker->SetSmoothing(0, 0);
+  DeviceTrackerTestAccess::UpdateOutput(*tracker);
+  ExpectRecovery();
+  DeviceTrackerTestAccess::UpdateOutput(*tracker);
+  const auto held = tracker->Output().worldFromImu;
+  LighthouseDirect::Seed seed;
+  seed.base = 3;
+  seed.calibrated = true;
+  for (int i = 0; i <= 220; ++i) {
+    // After the glide settles, apply an ordinary correction on the same station.
+    const bool ordinary = i == 220;
+    seed.time = 10.216 + i * .016;
+    seed.baseFromImu = held;
+    seed.baseFromImu.translation().x() += ordinary ? .218 : .2;
+    seed.baseFromImu.linear() = Eigen::AngleAxisd(ordinary ? .12 : .1, Eigen::Vector3d::UnitX()) * held.linear();
+    ASSERT_TRUE(DeviceTrackerTestAccess::Core(*tracker).SeedPose(seed));
+    DeviceTrackerTestAccess::Now(*tracker, seed.time);
+    DeviceTrackerTestAccess::UpdateOutput(*tracker);
+    const auto& out = tracker->Output();
+    ASSERT_TRUE(out.valid);
+    ASSERT_EQ(out.primary, 3u);
+    const auto& pose = out.worldFromImu;
+    const double glide = 1 - std::exp(-(i + 1) * .016 / .25);
+    EXPECT_NEAR(pose.translation().x() - held.translation().x(), ordinary ? .218 : .2 * glide, 1e-6) << i;
+    EXPECT_NEAR(Eigen::AngleAxisd(pose.linear() * held.linear().transpose()).angle(),
+                ordinary ? .12 : .1 * glide, 1e-6) << i;
+  }
+}
+
+TEST_F(SupportedPoseRecovery, LargeHandoverKeepsTheConfiguredSlowGlide) {
+  tracker->SetSmoothing(.15, .005);
+  DeviceTrackerTestAccess::UpdateOutput(*tracker);
+  ExpectRecovery();
+  DeviceTrackerTestAccess::UpdateOutput(*tracker);
+  const auto held = tracker->Output();
+  LighthouseDirect::Seed seed;
+  seed.base = 3;
+  seed.calibrated = true;
+  seed.time = 10.204;
+  seed.baseFromImu.translation() = held.worldFromImu.translation() + Eigen::Vector3d(.25, 0, 0);
+  ASSERT_TRUE(DeviceTrackerTestAccess::Core(*tracker).SeedPose(seed));
+  DeviceTrackerTestAccess::Now(*tracker, seed.time);
+  DeviceTrackerTestAccess::UpdateOutput(*tracker);
+  const auto delta = (tracker->Output().worldFromImu.translation() - held.worldFromImu.translation()).norm();
+  EXPECT_NEAR(delta, .25 * (1 - std::exp(-.004 / .375)), 1e-6);
+}
+
+TEST_F(SupportedPoseRecovery, HeldDisplacementReleasesOnTheHandoverGlide) {
+  tracker->SetSmoothing(.005, .005);
+  DeviceTrackerTestAccess::UpdateOutput(*tracker);
+  ExpectRecovery();
+  DeviceTrackerTestAccess::UpdateOutput(*tracker);
+  const auto held = tracker->Output();
+  LighthouseDirect::Seed seed;
+  seed.base = 3;
+  seed.calibrated = true;
+  seed.baseFromImu.translation() = held.worldFromImu.translation() + Eigen::Vector3d(.04, 0, 0);
+  DeviceTrackerTestAccess::SetHeldPose(*tracker, held.worldFromImu);
+  for (bool still : {true, false}) {
+    seed.time = still ? 10.204 : 10.208;
+    ASSERT_TRUE(DeviceTrackerTestAccess::Core(*tracker).SeedPose(seed));
+    DeviceTrackerTestAccess::Still(*tracker, still);
+    DeviceTrackerTestAccess::Now(*tracker, seed.time);
+    DeviceTrackerTestAccess::UpdateOutput(*tracker);
+    const auto delta = (tracker->Output().worldFromImu.translation() - held.worldFromImu.translation()).norm();
+    EXPECT_NEAR(delta, still ? 0 : .04 * (1 - std::exp(-.004 / .25)), 1e-6);
+  }
+}
+
+TEST_F(SupportedPoseRecovery, LongHoldReleasesOnlyTheRemainingDisplacement) {
+  tracker->SetSmoothing(.06, .005);
+  DeviceTrackerTestAccess::UpdateOutput(*tracker);
+  ExpectRecovery();
+  DeviceTrackerTestAccess::UpdateOutput(*tracker);
+  const auto held = tracker->Output();
+  LighthouseDirect::Seed seed;
+  seed.base = 3;
+  seed.calibrated = true;
+  DeviceTrackerTestAccess::SetHeldPose(*tracker, held.worldFromImu);
+  for (int i = 0; i <= 182; ++i) {
+    seed.time = 10.204 + .004 * i;
+    seed.baseFromImu.translation() = held.worldFromImu.translation();
+    if (i < 179) seed.baseFromImu.translation().x() += .15;
+    ASSERT_TRUE(DeviceTrackerTestAccess::Core(*tracker).SeedPose(seed));
+    DeviceTrackerTestAccess::Still(*tracker, i <= 174 || i == 179);
+    if (i == 179) DeviceTrackerTestAccess::SetHeldPose(*tracker, held.worldFromImu);
+    DeviceTrackerTestAccess::Now(*tracker, seed.time);
+    DeviceTrackerTestAccess::UpdateOutput(*tracker);
+    const auto delta = (tracker->Output().worldFromImu.translation() - held.worldFromImu.translation()).norm();
+    if (i == 178) { EXPECT_NEAR(delta, .15 * (1 - std::exp(-.016 / .25)), 1e-6); }
+    if (i >= 179) { EXPECT_NEAR(delta, 0, 1e-6); }
+  }
+}
+
+TEST_F(SupportedPoseRecovery, ResidualGlideAcrossImuGap) { CheckLateRelease(0, 1, .0082, true); }
+TEST_F(SupportedPoseRecovery, MirroredResidualGlideAcrossImuGap) { CheckLateRelease(0, -1, .0082, true); }
+TEST_F(SupportedPoseRecovery, ShallowAcuteReversalDoesNotOvershoot) { CheckLateRelease(0, 1, .008015); }
+TEST_F(SupportedPoseRecovery, ShallowObtuseReversalDoesNotOvershoot) { CheckLateRelease(0, 1, .007985); }
+TEST_F(SupportedPoseRecovery, MirroredShallowReversalAcrossImuGap) { CheckLateRelease(0, -1, .008015, true); }
+TEST_F(SupportedPoseRecovery, AcuteReversalDoesNotOvershoot) { CheckLateRelease(0, 1, .0082); }
+TEST_F(SupportedPoseRecovery, MirroredAcuteReversalDoesNotOvershoot) { CheckLateRelease(0, -1, .0082); }
+TEST_F(SupportedPoseRecovery, ObtuseReversalDoesNotOvershoot) { CheckLateRelease(0, 1, .0078); }
+TEST_F(SupportedPoseRecovery, MirroredObtuseReversalDoesNotOvershoot) { CheckLateRelease(0, -1, .0078); }
+TEST_F(SupportedPoseRecovery, ObliqueReversalDoesNotOvershoot) { CheckLateRelease(0, 1); }
+TEST_F(SupportedPoseRecovery, MirroredObliqueReversalDoesNotOvershoot) { CheckLateRelease(0, -1); }
+TEST_F(SupportedPoseRecovery, ReversalCancelsOpposingOffsets) { CheckLateRelease(0); }
+TEST_F(SupportedPoseRecovery, HoldBeforeExpiryKeepsGlide) { CheckLateRelease(124); }
+TEST_F(SupportedPoseRecovery, HoldAfterExpiryKeepsGlide) { CheckLateRelease(127); }
+
+TEST_F(SupportedPoseRecovery, MovingReturnUsesPublishedHoldTime) {
+  tracker->SetSmoothing(.005, .005);
+  DeviceTrackerTestAccess::UpdateOutput(*tracker);
+  ExpectRecovery();
+  DeviceTrackerTestAccess::UpdateOutput(*tracker);
+  const auto held = tracker->Output();
+  LighthouseDirect::Seed seed;
+  seed.base = 3;
+  seed.time = 10.216;
+  seed.calibrated = true;
+  seed.velocity.x() = .5;
+  seed.baseFromImu.translation() = held.worldFromImu.translation() + Eigen::Vector3d(.054, 0, 0);
+  ASSERT_TRUE(DeviceTrackerTestAccess::Core(*tracker).SeedPose(seed));
+  DeviceTrackerTestAccess::Now(*tracker, seed.time);
+  DeviceTrackerTestAccess::UpdateOutput(*tracker);
+  const auto out = tracker->Output();
+  ASSERT_TRUE(out.valid);
+  EXPECT_DOUBLE_EQ(out.velocity.x(), .5);
+  const auto motion = (.5 * (held.velocity + out.velocity) * (out.deviceTime - held.deviceTime)).eval();
+  EXPECT_NEAR((out.worldFromImu.translation() - held.worldFromImu.translation() - motion).norm(),
+              .05 * (1 - std::exp(-.016 / .25)), 1e-6);
 }
 
 TEST_F(SupportedPoseRecovery, PrimaryHandoverCannotReuseOldSupport) {
@@ -2177,6 +2935,18 @@ TEST(RoomMap, LightDoesNotGoBackToAStaleRoom) {
   std::filesystem::remove(a);
 }
 
+TEST(Session, NoReceiversWithoutATransport) {
+  auto session = Session::Create();
+  EXPECT_TRUE(session->Receivers().empty());
+  EXPECT_TRUE(session->DoormanDongles().empty());
+  EXPECT_FALSE(session->SetReceiverName("missing", "name"));
+  EXPECT_FALSE(session->StartRadioUpdate("missing"));
+  EXPECT_FALSE(session->SetPairing("missing", 1));
+  EXPECT_FALSE(session->HasBluetoothRadio());
+  EXPECT_FALSE(session->SetBluetoothRadio(true));
+  EXPECT_FALSE(session->BluetoothRadioOn().has_value());
+}
+
 struct ReplayResult {
   std::vector<SessionEvent> events;
   std::map<std::string, int> valid, total;
@@ -2211,6 +2981,7 @@ ReplayResult Replay(const std::string& roomPath, const std::string& capture = kC
   return result;
 }
 
+#ifdef LH_TEST_USB
 // What a host is handed while a controller is waved around and hidden: no frame-to-
 // frame jump (stock: 19.7 cm when light came back) and no inertial fly-away while it
 // is hidden (stock: 23.4 cm). captures/controller-moving-hidden, every pose at 100 Hz.
@@ -2264,6 +3035,7 @@ TEST(OutputStage, NoJumpsAndNoFlyAwayWhenHidden) {
   EXPECT_GT(valid, 1000);
   EXPECT_GT(coasting, 20) << "the capture should hide the controller";
 }
+#endif
 
 bool HasEvent(const ReplayResult& r, const std::string& text) {
   for (const auto& e : r.events)
@@ -2432,6 +3204,234 @@ namespace {
 using namespace lh;
 using namespace lh::runtime;
 
+class RoomSubmission : public testing::Test {
+ protected:
+  std::unique_ptr<Session> session = Session::Create();
+  RoomMap& room = SessionRoomTestAccess::Map(*session);
+  KeyframeStore& store = SessionRoomTestAccess::Store(*session);
+
+  void SetUp() override {
+    room.OnBaseSeen(Config(1), {});
+    ASSERT_TRUE(room.EstablishOrigin(1, {0., 0.}, 1e-6));
+    for (uint32_t base : {2u, 3u}) {
+      room.OnBaseSeen(Config(base), {});
+      room.ApplySolved(base, Pose(base, 0, -3, 0), 1e-6, 1e-7, 99, 1e-4);
+    }
+  }
+
+  void Add(uint32_t primary, uint32_t other) {
+    auto view = std::make_shared<Keyframe>();
+    view->primary = primary;
+    view->samples[other] = {};
+    ASSERT_TRUE(store.Add(view, std::nullopt));
+  }
+};
+
+TEST_F(RoomSubmission, BumpBeforeSubmissionDropsStaleViewsBeforeCheckingForWork) {
+  Add(1, 2);
+  Add(1, 3);
+  ASSERT_EQ(store.TakeInput().fresh, 2);
+  Add(3, 1);
+  ASSERT_TRUE(SessionRoomTestAccess::Due(*session));
+  room.Bump(3, "after waking solver");
+  EXPECT_FALSE(SessionRoomTestAccess::Due(*session));
+  EXPECT_EQ(store.Size(), 1u);
+
+  Add(1, 3);
+  Add(1, 2);
+  room.Bump(3, "moved again while relearning");
+  ASSERT_TRUE(SessionRoomTestAccess::Due(*session));
+  const auto input = store.TakeInput();
+  ASSERT_EQ(input.keyframes.size(), 2u);
+  EXPECT_EQ(input.fresh, 1);
+  for (const auto& view : input.keyframes) EXPECT_TRUE(view->samples.contains(2));
+}
+
+TEST_F(RoomSubmission, DiscardingViewsDuringAFitInvalidatesItsSnapshot) {
+  Add(1, 2);
+  const auto before = room.Bumps();
+  ASSERT_EQ(store.TakeInput().fresh, 1);
+  for (int i = 0; i < 10; ++i) room.Observe("dev", 1, 2, Pose(4, 0, -3, 0).inverse(), 1e-5, 1e-6, i);
+  EXPECT_FALSE(SessionRoomTestAccess::Due(*session));
+  EXPECT_EQ(store.Size(), 0u);
+  EXPECT_NE(room.Bumps(), before);
+}
+
+TEST_F(RoomSubmission, MovementDuringApplicationRetriesOnlyUnusedPeerCredit) {
+  room.ApplySolved(3, room.Base(3)->worldFromBase, 1e-6, 1e-7, 99, 1e-4, 1);
+  ASSERT_TRUE(RoomMap::Locked(*room.Base(3)));
+  RoomSolveOutput out;
+  out.ok = true;
+  auto& moved = out.bases[3];
+  moved.worldFromBase = Pose(3, 0, -3, 5);
+  moved.devices = moved.supportingDevices = 2;
+  moved.keyframes = 40;
+  moved.fresh = 1;
+  auto& peer = out.bases[2];
+  peer.worldFromBase = room.Base(2)->worldFromBase;
+  peer.keyframes = 40;
+  peer.positionVariance = peer.rotationVariance = 1e-6;
+  Add(1, 2);
+  store.TakeInput();
+  for (int vote = 1; vote <= 3; ++vote) {
+    Add(1, 3);
+    if (vote == 3) {
+      Add(1, 2);
+      peer.fresh = 1;
+    }
+    store.TakeInput();
+    SessionRoomTestAccess::Apply(*session, out);
+  }
+  ASSERT_TRUE(room.Base(3)->relearn);
+  EXPECT_EQ(room.Base(2)->observations, 99);
+  ASSERT_TRUE(SessionRoomTestAccess::Due(*session));
+  const auto retry = store.TakeInput();
+  ASSERT_EQ(retry.keyframes.size(), 2u);
+  EXPECT_EQ(retry.fresh, 1);
+  out.bases.erase(3);
+  SessionRoomTestAccess::Apply(*session, out);
+  EXPECT_EQ(room.Base(2)->observations, 100);
+  EXPECT_FALSE(store.HasFresh());
+}
+
+TEST_F(RoomSubmission, RetriedViewVotesForMovementOnlyOnce) {
+  RoomSolveOutput out;
+  out.ok = true;
+  for (uint32_t base : {2u, 3u, 4u}) {
+    room.OnBaseSeen(Config(base), {});
+    room.ApplySolved(base, Pose(base, 0, -3, 0), 1e-6, 1e-7, 150, 1e-4, 1);
+    ASSERT_TRUE(RoomMap::Locked(*room.Base(base)));
+    auto& b = out.bases[base];
+    b.worldFromBase = Pose(base, 0, -3, base == 4 ? 0 : 5);  // One steady witness rules out a moved origin.
+    b.keyframes = 40;
+    b.devices = b.supportingDevices = 2;
+  }
+  out.bases[3].fresh = 1;
+  for (int vote = 1; vote <= 3; ++vote) {
+    Add(1, 3);
+    if (vote > 1) {
+      Add(1, 2);
+      out.bases[2].fresh = 1;
+    }
+    store.TakeInput();
+    SessionRoomTestAccess::Apply(*session, out);
+  }
+  ASSERT_TRUE(room.Base(3)->relearn);
+  out.bases.erase(3);
+  ASSERT_EQ(store.TakeInput().fresh, 1);
+  SessionRoomTestAccess::Apply(*session, out);
+  ASSERT_TRUE(RoomMap::Locked(*room.Base(2)));
+  Add(1, 2);
+  ASSERT_EQ(store.TakeInput().fresh, 1);
+  SessionRoomTestAccess::Apply(*session, out);
+  EXPECT_TRUE(room.Base(2)->relearn);
+}
+
+TEST_F(RoomSubmission, MovedOriginDiscardsOnlyViewsUsingTheOrigin) {
+  Add(1, 2);
+  Add(2, 3);
+  store.TakeInput();
+  RoomSolveOutput out;
+  out.ok = true;
+  for (uint32_t base : {2u, 3u}) {
+    auto& moved = out.bases[base];
+    moved.worldFromBase = Pose(base, 0, -3, 5);
+    moved.keyframes = 40;
+    moved.fresh = 1;
+  }
+  SessionRoomTestAccess::Apply(*session, out);
+  ASSERT_TRUE(room.OriginRelearning());
+  ASSERT_TRUE(SessionRoomTestAccess::Due(*session));
+  const auto retry = store.TakeInput();
+  ASSERT_EQ(retry.keyframes.size(), 1u);
+  EXPECT_EQ(retry.keyframes.front()->primary, 2u);
+  EXPECT_EQ(retry.fresh, 1);
+}
+
+TEST(SessionRoom, BumpDuringSolveRetriesOnlySurvivingSubmissions) {
+  RoomMap room;
+  room.OnBaseSeen(Config(1), {});
+  ASSERT_TRUE(room.EstablishOrigin(1, {0., 0.}, 1e-6));
+  for (uint32_t base : {2u, 3u}) {
+    room.OnBaseSeen(Config(base), {});
+    room.ApplySolved(base, Pose(base, 0, -3, 0), 1e-6, 1e-7, 150, 1e-4);
+  }
+  KeyframeStore store;
+  for (auto id : {"a", "b"}) store.SetModel(id, std::make_shared<TrackedObjectModel>());
+  auto add = [&](uint32_t other, const char* device = "a") {
+    auto view = std::make_shared<Keyframe>();
+    view->device = device;
+    view->primary = 1;
+    view->samples[other] = {};
+    EXPECT_TRUE(store.Add(view, std::nullopt));
+    return view;
+  };
+  const auto old = add(2);
+  EXPECT_EQ(store.TakeInput().fresh, 1);
+  const auto good = add(2);
+  add(3);
+  add(2, "b");
+  const auto bumps = room.Bumps();
+  const auto input = store.TakeInput();
+  ASSERT_EQ(input.fresh, 3);
+  auto changed = std::make_shared<TrackedObjectModel>();
+  changed->gyroBias[0] = .01;
+  store.SetModel("b", changed);
+  room.Bump(3, "station turned during solve");
+  EXPECT_FALSE(AcceptRoomSolve(room, store, bumps, input));
+  ASSERT_TRUE(store.HasFresh());
+  const auto retry = store.TakeInput();
+  ASSERT_EQ(retry.keyframes.size(), 2u);
+  EXPECT_EQ(retry.keyframes.front(), old);
+  EXPECT_EQ(retry.keyframes.back(), good);
+  EXPECT_EQ(retry.fresh, 1);
+  EXPECT_TRUE(AcceptRoomSolve(room, store, room.Bumps(), retry));
+  EXPECT_FALSE(store.HasFresh());
+
+  add(2);
+  const auto before = room.Bumps();
+  const auto affected = store.TakeInput();
+  EXPECT_EQ(affected.fresh, 1);
+  room.Bump(2, "all views affected");
+  EXPECT_FALSE(AcceptRoomSolve(room, store, before, affected));
+  EXPECT_FALSE(store.HasFresh());
+  EXPECT_EQ(store.Size(), 0u);
+}
+
+TEST(KeyframeStore, DroppingAStationNeverMakesAnOldViewFresh) {
+  KeyframeStore store(3);
+  auto add = [&](uint32_t primary, uint32_t other) {
+    auto view = std::make_shared<Keyframe>();
+    view->primary = primary;
+    view->samples[other] = {};
+    EXPECT_TRUE(store.Add(view, std::nullopt));
+    return view;
+  };
+  const auto old = add(1, 2);
+  EXPECT_EQ(store.TakeInput().fresh, 1);
+  add(1, 3);
+  store.DropBase(3);  // relearn a station seen by the new view
+  EXPECT_FALSE(store.HasFresh());
+  EXPECT_EQ(store.TakeInput().fresh, 0);
+
+  add(3, 1);
+  const auto kept = add(2, 1);
+  store.DropBase(3);  // conflict on a primary
+  ASSERT_TRUE(store.HasFresh());
+  const auto input = store.TakeInput();
+  ASSERT_EQ(input.keyframes.size(), 2u);
+  EXPECT_EQ(input.keyframes.front(), old);
+  EXPECT_EQ(input.keyframes.back(), kept);
+  EXPECT_EQ(input.fresh, 1);
+
+  for (int i = 0; i < 4; ++i) add(1, 2);
+  EXPECT_EQ(store.TakeInput().fresh, 3);
+  add(2, 3);
+  store.Clear();
+  EXPECT_FALSE(store.HasFresh());
+  EXPECT_EQ(store.TakeInput().fresh, 0);
+}
+
 // Simulated room: exact LH1 angles for a real Knuckles model at known poses.
 TEST(RoomSolver, RecoversPerturbedBaseFromSimulatedSweeps) {
   const auto config = ReadFile(kCapture + "/device-configs/device-1.json");
@@ -2501,12 +3501,15 @@ TEST(RoomSolver, RecoversPerturbedBaseFromSimulatedSweeps) {
   EXPECT_LT(Eigen::AngleAxisd(solved.rotation().transpose() * worldFromB.rotation()).angle(), 0.0005);
   EXPECT_LT(out.rms, 1e-4);
   EXPECT_GT(out.bases.at(2).positionVariance, 0);
+  EXPECT_TRUE(out.bases.at(2).covarianceValid);
+  EXPECT_FALSE(out.bases.at(1).covarianceValid);
   // The origin never moves.
   EXPECT_TRUE(out.bases.at(1).worldFromBase.isApprox(worldFromA));
 }
 
 }  // namespace
 
+#ifdef LH_TEST_USB
 namespace {
 struct MsReplay {
   std::vector<SessionEvent> events;
@@ -2704,6 +3707,7 @@ TEST_P(Lh2Regression, TracksEveryDeviceWithoutJumps) {
   }
 }
 INSTANTIATE_TEST_SUITE_P(Bundled, Lh2Regression, ::testing::Values("lh2-one-controller", "lh2-five-devices"));
+#endif
 
 namespace {
 lh::MixedLightOptions MixedFromSettings(const std::string& text, bool cliOn = false) {
@@ -2780,6 +3784,7 @@ TEST(CoveredHold, ExceptListIsReadAndSaved) {
   std::filesystem::remove(path);
 }
 
+#ifdef LH_TEST_USB
 TEST(DeviceSettings, WaitsForBaselineBeforeExposingReplayedDevices) {
   SessionOptions options;
   options.replayPath = TestCapture("lh2-five-devices/input.lhraw");
@@ -2830,7 +3835,6 @@ TEST(DeviceSettings, WaitsForBaselineBeforeExposingReplayedDevices) {
   EXPECT_FALSE(devices.at("LHR-002169E6").holdCovered);
 }
 
-#ifdef LH_TEST_USB
 TEST(RawCapture, LaterRecordingReplaysOnlyCurrentEndpoints) {
   const auto root = std::filesystem::temp_directory_path() / ("lh-members-" + std::to_string(lh::platform::ProcessId()));
   std::filesystem::create_directories(root);
@@ -2861,7 +3865,6 @@ TEST(RawCapture, LaterRecordingReplaysOnlyCurrentEndpoints) {
   }
   std::filesystem::remove_all(root);
 }
-#endif
 
 TEST(DeviceSettings, DriverEditsInvalidateAnInFlightSettingsRead) {
   using namespace std::chrono_literals;
@@ -2992,6 +3995,8 @@ TEST(DeviceSettings, AttachmentsMergeWithPreinitRegardlessOfBaselineTiming) {
   std::filesystem::remove_all(root);
 }
 
+#endif
+
 TEST(CoveredHold, DeviceEditsPreserveOtherKeysAndRespectHostPersistence) {
   const auto path = std::filesystem::temp_directory_path() / ("lh-device-" + std::to_string(lh::platform::ProcessId()) + ".json");
   SessionOptions options;
@@ -3026,6 +4031,7 @@ TEST(CoveredHold, DeviceEditsPreserveOtherKeysAndRespectHostPersistence) {
   std::filesystem::remove(path);
 }
 
+#ifdef LH_TEST_USB
 // A listed tracker is never held: covered (its light hidden in a replay), it's lost; another one is held.
 TEST(CoveredHold, ListedDeviceIsNeverHeld) {
   const std::string capture = TestCapture("lh2-five-devices/input.lhraw");
@@ -3167,6 +4173,7 @@ TEST(CoveredHold, WaistChangeAcrossGapClearsLearnedKneePosesWithoutLegCalibratio
   EXPECT_TRUE(changedAt);
   EXPECT_TRUE(fallback);
 }
+#endif
 
 // A room learned before device model scales were applied (no "modelScale") keeps its
 // bases, unlocked and less certain, once: the solver refines them in the same room.
@@ -3817,15 +4824,21 @@ TEST(SessionReplay, OriginTiltedWhileNothingRan) {
   const auto result = Replay(room, dir);
   EXPECT_TRUE(HasEvent(result, "re-placed after a bump"));
   const auto now = nlohmann::json::parse(ReadFile(room));
-  for (const auto& a : learned["rooms"][0]["bases"])
-    for (const auto& b : now["rooms"][0]["bases"])
-      if (a["serial"] == b["serial"]) {
-        const Eigen::Isometry3d d = pose(a).inverse() * pose(b);
-        std::printf("%08X: %.0f mm, %.2f deg off\n", a["serial"].get<uint32_t>(), 1000 * d.translation().norm(),
-                    Eigen::AngleAxisd(d.rotation()).angle() * kDegreesPerRadian);
-        EXPECT_LT(d.translation().norm(), 0.03) << std::hex << a["serial"].get<uint32_t>();
-      }
   std::filesystem::remove_all(dir);
+  std::map<uint32_t, Eigen::Isometry3d> expected;
+  for (const auto& a : learned.at("rooms").at(0).at("bases"))
+    ASSERT_TRUE(expected.emplace(a.at("serial").get<uint32_t>(), pose(a)).second);
+  ASSERT_EQ(expected.size(), 3u);
+  for (const auto& b : now.at("rooms").at(0).at("bases")) {
+    const auto serial = b.at("serial").get<uint32_t>();
+    ASSERT_TRUE(expected.contains(serial)) << std::hex << serial;
+    const Eigen::Isometry3d d = expected.at(serial).inverse() * pose(b);
+    std::printf("%08X: %.0f mm, %.2f deg off\n", serial, 1000 * d.translation().norm(),
+                Eigen::AngleAxisd(d.rotation()).angle() * kDegreesPerRadian);
+    EXPECT_LT(d.translation().norm(), 0.03) << std::hex << serial;
+    expected.erase(serial);
+  }
+  EXPECT_TRUE(expected.empty());
 }
 
 // The room map's file on a disk that takes 1.5 s a write: poses and reports go on meanwhile. The
