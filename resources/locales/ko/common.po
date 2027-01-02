@@ -192,6 +192,7 @@ msgstr "이름"
 
 #: apps/doorman-dongle-manager/ui.cpp:1251
 #: apps/doorman-dongle-manager/ui.cpp:1532
+#: apps/doorman-dongle-manager/ui.cpp:1769
 #: apps/openhouse-installer/ui.cpp:2333
 msgid "Reading..."
 msgstr "읽는 중..."
@@ -235,13 +236,6 @@ msgstr "업데이트"
 #: apps/openhouse-updater/ui.cpp:801
 msgid "Updating..."
 msgstr "업데이트 중..."
-
-#: apps/doorman-dongle-manager/ui.cpp:1599
-#: apps/openhouse-installer/ui.cpp:4075
-#: apps/openhouse-installer/ui.cpp:4098
-#: apps/openhouse-installer/ui.cpp:4105
-msgid "Updated"
-msgstr "업데이트됨"
 
 #: apps/doorman-dongle-manager/ui.cpp:1613
 #: apps/doorman-dongle-manager/ui.cpp:4659
@@ -315,6 +309,13 @@ msgstr "동글"
 #: apps/openhouse-installer/ui.cpp:98
 msgid "USB"
 msgstr "USB"
+
+#: apps/doorman-dongle-manager/ui.cpp:1599
+#: apps/openhouse-installer/ui.cpp:4075
+#: apps/openhouse-installer/ui.cpp:4098
+#: apps/openhouse-installer/ui.cpp:4105
+msgid "Updated"
+msgstr "업데이트됨"
 
 #: apps/openhouse-installer/ui.cpp:522
 #: apps/openhouse-installer/ui.cpp:862

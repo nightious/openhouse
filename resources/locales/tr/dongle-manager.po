@@ -103,6 +103,13 @@ msgid "Done: the dongle restarts with the new firmware"
 msgstr "Tamam: dongle yeni firmware ile yeniden başlıyor"
 
 #: apps/doorman-dongle-manager/dongle.cpp:1575
+#: apps/doorman-dongle-manager/ui.cpp:1600
+#: apps/doorman-dongle-manager/ui.cpp:3239
+#: apps/doorman-dongle-manager/ui.cpp:3254
+msgid "Dongle unplugged."
+msgstr "Dongle çıkarıldı."
+
+#: apps/doorman-dongle-manager/dongle.cpp:1575
 msgid "it's paired with another dongle's key: pair it again, then it updates"
 msgstr "başka bir dongle'ın anahtarıyla eşleştirilmiş: yeniden eşleştirin, sonra güncellenir"
 
@@ -773,17 +780,6 @@ msgstr "Güncellensin mi?"
 #: apps/doorman-dongle-manager/ui.cpp:4508
 msgid "Every device drops for a few seconds"
 msgstr "Bütün cihazlar birkaç saniye kopar"
-
-#: apps/doorman-dongle-manager/ui.cpp:1611
-#: apps/doorman-dongle-manager/ui.cpp:4658
-#, c-format
-msgid "Writing the firmware... %d%%"
-msgstr "Firmware yazılıyor... %%%d"
-
-#: apps/doorman-dongle-manager/ui.cpp:1617
-#: apps/doorman-dongle-manager/ui.cpp:4656
-msgid "Writing the firmware..."
-msgstr "Firmware yazılıyor..."
 
 #: apps/doorman-dongle-manager/ui.cpp:1629
 msgid "Polls/s"
@@ -1606,11 +1602,6 @@ msgstr "Repeater olarak bağla"
 msgid "Return to normal##confirm"
 msgstr "Normale döndür##confirm"
 
-#: apps/doorman-dongle-manager/ui.cpp:3229
-#: apps/doorman-dongle-manager/ui.cpp:3244
-msgid "Dongle unplugged."
-msgstr "Dongle çıkarıldı."
-
 #: apps/doorman-dongle-manager/ui.cpp:3232
 #, c-format
 msgid "%s becomes %s of %s."
@@ -2188,6 +2179,15 @@ msgstr ""
 #, c-format
 msgid "Can't read %s from %s"
 msgstr "%s, %s içinden okunamadı"
+
+#: apps/doorman-dongle-manager/ui.cpp:4667
+msgid "Writing the firmware..."
+msgstr "Firmware yazılıyor..."
+
+#: apps/doorman-dongle-manager/ui.cpp:4675
+#, c-format
+msgid "Writing the firmware... %d%%"
+msgstr "Firmware yazılıyor... %%%d"
 
 #: apps/doorman-dongle-manager/ui.cpp:4671
 msgid "Putting the dongle in update mode..."

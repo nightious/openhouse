@@ -183,6 +183,7 @@ msgstr "Ad"
 
 #: apps/doorman-dongle-manager/ui.cpp:1251
 #: apps/doorman-dongle-manager/ui.cpp:1532
+#: apps/doorman-dongle-manager/ui.cpp:1769
 #: apps/openhouse-installer/ui.cpp:2333
 msgid "Reading..."
 msgstr "Okunuyor..."
@@ -226,13 +227,6 @@ msgstr "Güncelle"
 #: apps/openhouse-updater/ui.cpp:801
 msgid "Updating..."
 msgstr "Güncelleniyor..."
-
-#: apps/doorman-dongle-manager/ui.cpp:1599
-#: apps/openhouse-installer/ui.cpp:4075
-#: apps/openhouse-installer/ui.cpp:4098
-#: apps/openhouse-installer/ui.cpp:4105
-msgid "Updated"
-msgstr "Güncellendi"
 
 #: apps/doorman-dongle-manager/ui.cpp:1613
 #: apps/doorman-dongle-manager/ui.cpp:4659
@@ -306,6 +300,13 @@ msgstr "Dongle"
 #: apps/openhouse-installer/ui.cpp:98
 msgid "USB"
 msgstr "USB"
+
+#: apps/doorman-dongle-manager/ui.cpp:1599
+#: apps/openhouse-installer/ui.cpp:4075
+#: apps/openhouse-installer/ui.cpp:4098
+#: apps/openhouse-installer/ui.cpp:4105
+msgid "Updated"
+msgstr "Güncellendi"
 
 #: apps/openhouse-installer/ui.cpp:522
 #: apps/openhouse-installer/ui.cpp:862
